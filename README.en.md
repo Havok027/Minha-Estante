@@ -4,13 +4,14 @@ A dynamic game tracker plugin for [Decky Loader](https://decky.xyz) (SteamOS): w
 
 Languages: [Português](README.md) · [English](README.en.md) · [Español](README.es.md)
 
-## Features (v0.1.0)
+## Features (v0.2.0)
 - Incremental Steam library sync (on demand and event-driven, debounced).
-- Shelf with covers, one tab per platform (switch with L1/R1), platform badge, color and count.
-- Statuses: Playing, Beaten, Platinum, Backlog, Dropped. A opens the game menu, X sorts, Y filters.
-- Manual entries for other platforms (Switch, PlayStation, Xbox, emulators).
-- Quick access panel with summary and current game.
-- UI in Portuguese, English and Spanish.
+- Overview: monthly/yearly goal, hours, streak, current game and counters.
+- HowLongToBeat times (story and 100%) fetched in the background with cache and offline use; manual fix by name or ID.
+- "To confirm": suggests games you probably beat; you decide, nothing is marked automatically.
+- Quick access panel with the running game and colored buttons (Playing, Beat it, Dropped, Platinum).
+- Shelf with covers, one tab per platform (L1/R1), X sorts, Y filters.
+- Manual entries for other platforms. UI in Portuguese, English and Spanish.
 
 ## Development
 ```
@@ -20,4 +21,4 @@ pnpm test
 ```
 
 ## Roadmap
-HowLongToBeat estimates, cartridge opening animation, yearly goal, timeline, graveyard and JSON backup.
+Cartridge animation, timeline, graveyard, Hall of Fame and JSON backup.

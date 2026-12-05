@@ -1,0 +1,330 @@
+"""Camada de banco (SQLite). Sem dependência do Decky, para ser testável."""
+import os
+import sqlite3
+import time
+from typing import Any, Callable, Dict, List, Optional
+
+SCHEMA_VERSION = 2
+STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
+DONE_STATUSES = ("finished", "platinum")
+PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
+ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold")
+
+TTL_FOUND = 30 * 86400
+TTL_NONE = 7 * 86400
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS games (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    appid INTEGER UNIQUE,
+    name TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'steam',
+    status TEXT,
+    playtime_min INTEGER NOT NULL DEFAULT 0,
+    last_played INTEGER NOT NULL DEFAULT 0,
+    finished_at INTEGER,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    added_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_games_status ON games(status);
+CREATE INDEX IF NOT EXISTS idx_games_platform ON games(platform);
+CREATE INDEX IF NOT EXISTS idx_games_last_played ON games(last_played);
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS hltb (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    hltb_id INTEGER,
+    name TEXT,
+    main_min INTEGER NOT NULL DEFAULT 0,
+    extra_min INTEGER NOT NULL DEFAULT 0,
+    full_min INTEGER NOT NULL DEFAULT 0,
+    score REAL NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'auto',
+    dismissed INTEGER NOT NULL DEFAULT 0,
+    checked_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS hltb_cache (
+    key TEXT PRIMARY KEY,
+    payload TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL
+);
+"""
+
+GAME_SELECT = """
+SELECT g.*, h.hltb_id AS hltb_id, h.name AS hltb_name,
+       h.main_min AS hltb_main_min, h.extra_min AS hltb_extra_min,
+       h.full_min AS hltb_full_min, h.source AS hltb_source,
+       h.dismissed AS hltb_dismissed
+FROM games g LEFT JOIN hltb h ON h.game_id = g.id
+"""
+
+
+def connect(path: str) -> sqlite3.Connection:
+    conn = sqlite3.connect(path, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+def init_db(path: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    conn = connect(path)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.executescript(SCHEMA)
+        conn.execute(
+            "INSERT INTO settings(key, value) VALUES('schema_version', ?)"
+            " ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (str(SCHEMA_VERSION),),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def run(path: str, fn: Callable[..., Any], *args: Any) -> Any:
+    """Abre uma conexão curta, executa fn(conn, *args) e fecha."""
+    conn = connect(path)
+    try:
+        return fn(conn, *args)
+    finally:
+        conn.close()
+
+
+# ------------------------------------------------------------------ jogos
+
+def _next_order(conn: sqlite3.Connection) -> int:
+    row = conn.execute("SELECT COALESCE(MAX(sort_order), 0) AS m FROM games").fetchone()
+    return int(row["m"]) + 1
+
+
+def _norm_status(status: Optional[str]) -> Optional[str]:
+    if status in (None, ""):
+        return None
+    if status not in STATUSES:
+        raise ValueError(f"status inválido: {status}")
+    return status
+
+
+def get_game(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[str, Any]]:
+    row = conn.execute(GAME_SELECT + " WHERE g.id=?", (game_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_games(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
+    return [dict(r) for r in conn.execute(GAME_SELECT + " ORDER BY g.sort_order, g.id")]
+
+
+def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[str, int]:
+    """Sincronização incremental: só grava o que mudou e nunca mexe no estado."""
+    now = int(time.time())
+    existing = {
+        r["appid"]: r
+        for r in conn.execute(
+            "SELECT id, appid, playtime_min, last_played FROM games WHERE appid IS NOT NULL"
+        )
+    }
+    order = _next_order(conn)
+    added = updated = 0
+    for it in items:
+        try:
+            appid = int(it["appid"])
+            name = str(it.get("name") or "").strip()
+            minutes = max(0, int(it.get("playtime_min") or 0))
+            last = max(0, int(it.get("last_played") or 0))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not name:
+            continue
+        row = existing.get(appid)
+        if row is None:
+            conn.execute(
+                "INSERT INTO games(appid, name, platform, playtime_min, last_played, sort_order, added_at)"
+                " VALUES(?, ?, 'steam', ?, ?, ?, ?)",
+                (appid, name, minutes, last, order, now),
+            )
+            order += 1
+            added += 1
+        elif row["playtime_min"] != minutes or row["last_played"] != last:
+            conn.execute(
+                "UPDATE games SET playtime_min=?, last_played=? WHERE id=?",
+                (minutes, last, row["id"]),
+            )
+            updated += 1
+    conn.commit()
+    total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
+    return {"added": added, "updated": updated, "total": int(total)}
+
+
+def add_manual(
+    conn: sqlite3.Connection, name: str, platform: str, status: Optional[str] = None
+) -> Dict[str, Any]:
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("nome vazio")
+    if platform not in PLATFORMS:
+        raise ValueError(f"plataforma inválida: {platform}")
+    status = _norm_status(status)
+    now = int(time.time())
+    finished_at = now if status in DONE_STATUSES else None
+    cur = conn.execute(
+        "INSERT INTO games(appid, name, platform, status, finished_at, sort_order, added_at)"
+        " VALUES(NULL, ?, ?, ?, ?, ?, ?)",
+        (name, platform, status, finished_at, _next_order(conn), now),
+    )
+    conn.commit()
+    game = get_game(conn, int(cur.lastrowid))
+    assert game is not None
+    return game
+
+
+def set_status(
+    conn: sqlite3.Connection, game_id: int, status: Optional[str]
+) -> Optional[Dict[str, Any]]:
+    status = _norm_status(status)
+    game = get_game(conn, game_id)
+    if game is None:
+        return None
+    finished_at = game["finished_at"]
+    if status in DONE_STATUSES:
+        if finished_at is None:
+            finished_at = game["last_played"] or int(time.time())
+    else:
+        finished_at = None
+    conn.execute(
+        "UPDATE games SET status=?, finished_at=? WHERE id=?", (status, finished_at, game_id)
+    )
+    conn.commit()
+    return get_game(conn, game_id)
+
+
+def delete_game(conn: sqlite3.Connection, game_id: int) -> bool:
+    """Só remove jogos manuais; jogos da Steam voltariam na próxima sincronização."""
+    cur = conn.execute("DELETE FROM games WHERE id=? AND appid IS NULL", (game_id,))
+    conn.commit()
+    return cur.rowcount > 0
+
+
+# ------------------------------------------------------------- configurações
+
+def get_settings(conn: sqlite3.Connection) -> Dict[str, str]:
+    return {
+        r["key"]: r["value"]
+        for r in conn.execute("SELECT key, value FROM settings")
+        if r["key"] in ALLOWED_SETTINGS
+    }
+
+
+def set_setting(conn: sqlite3.Connection, key: str, value: str) -> bool:
+    if key not in ALLOWED_SETTINGS:
+        raise ValueError(f"configuração inválida: {key}")
+    conn.execute(
+        "INSERT INTO settings(key, value) VALUES(?, ?)"
+        " ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (key, str(value)),
+    )
+    conn.commit()
+    return True
+
+
+# --------------------------------------------------------------------- HLTB
+
+def save_hltb(
+    conn: sqlite3.Connection,
+    game_id: int,
+    entry: Optional[Dict[str, Any]],
+    source: str = "auto",
+    score: float = 0.0,
+) -> None:
+    """Vincula o jogo a uma entrada do HLTB (ou marca 'none' quando não achou).
+    Preserva a marca 'dismissed' escolhida pelo usuário."""
+    if source not in ("auto", "manual", "none"):
+        raise ValueError(f"fonte inválida: {source}")
+    now = int(time.time())
+    e = entry or {}
+    conn.execute(
+        "INSERT INTO hltb(game_id, hltb_id, name, main_min, extra_min, full_min, score, source, checked_at)"
+        " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        " ON CONFLICT(game_id) DO UPDATE SET hltb_id=excluded.hltb_id, name=excluded.name,"
+        " main_min=excluded.main_min, extra_min=excluded.extra_min, full_min=excluded.full_min,"
+        " score=excluded.score, source=excluded.source, checked_at=excluded.checked_at",
+        (
+            game_id,
+            e.get("id"),
+            e.get("name"),
+            int(e.get("main_min") or 0),
+            int(e.get("extra_min") or 0),
+            int(e.get("full_min") or 0),
+            float(score),
+            source if entry else ("manual" if source == "manual" else "none"),
+            now,
+        ),
+    )
+    conn.commit()
+
+
+def dismiss_confirmation(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[str, Any]]:
+    if get_game(conn, game_id) is None:
+        return None
+    conn.execute(
+        "INSERT INTO hltb(game_id, source, dismissed, checked_at) VALUES(?, 'none', 1, 0)"
+        " ON CONFLICT(game_id) DO UPDATE SET dismissed=1",
+        (game_id,),
+    )
+    conn.commit()
+    return get_game(conn, game_id)
+
+
+def hltb_targets(
+    conn: sqlite3.Connection,
+    now: Optional[int] = None,
+    limit: int = 300,
+    only_ids: Optional[List[int]] = None,
+) -> List[Dict[str, Any]]:
+    """Jogos que ainda precisam de dados do HLTB (sem vínculo ou com cache vencido).
+    Em modo automático só entram jogos da Steam já jogados e ainda em aberto."""
+    now = int(now if now is not None else time.time())
+    stale_found = now - TTL_FOUND
+    stale_none = now - TTL_NONE
+    need = (
+        "(h.game_id IS NULL"
+        " OR (h.source='auto' AND h.hltb_id IS NOT NULL AND h.checked_at < ?)"
+        " OR (h.source='none' AND h.checked_at < ?))"
+    )
+    if only_ids:
+        marks = ",".join("?" for _ in only_ids)
+        sql = (
+            "SELECT g.id, g.name, g.playtime_min FROM games g LEFT JOIN hltb h ON h.game_id=g.id"
+            f" WHERE g.id IN ({marks}) AND {need} ORDER BY g.playtime_min DESC LIMIT ?"
+        )
+        params: List[Any] = [*only_ids, stale_found, stale_none, limit]
+    else:
+        sql = (
+            "SELECT g.id, g.name, g.playtime_min FROM games g LEFT JOIN hltb h ON h.game_id=g.id"
+            f" WHERE g.appid IS NOT NULL AND g.playtime_min > 0 AND {need}"
+            " AND (g.status IS NULL OR g.status IN ('playing', 'queue'))"
+            " ORDER BY g.playtime_min DESC LIMIT ?"
+        )
+        params = [stale_found, stale_none, limit]
+    return [dict(r) for r in conn.execute(sql, params)]
+
+
+def cache_get(conn: sqlite3.Connection, key: str, now: Optional[int] = None) -> Optional[str]:
+    now = int(now if now is not None else time.time())
+    row = conn.execute("SELECT payload, fetched_at FROM hltb_cache WHERE key=?", (key,)).fetchone()
+    if row is None:
+        return None
+    ttl = TTL_NONE if row["payload"] in ("[]", "") else TTL_FOUND
+    return row["payload"] if now - row["fetched_at"] < ttl else None
+
+
+def cache_put(conn: sqlite3.Connection, key: str, payload: str) -> None:
+    conn.execute(
+        "INSERT INTO hltb_cache(key, payload, fetched_at) VALUES(?, ?, ?)"
+        " ON CONFLICT(key) DO UPDATE SET payload=excluded.payload, fetched_at=excluded.fetched_at",
+        (key, payload, int(time.time())),
+    )
+    conn.commit()

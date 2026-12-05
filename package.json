@@ -1,6 +1,6 @@
 {
   "name": "minha-estante",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Marcador dinâmico de jogos para o Decky Loader (SteamOS).",
   "type": "module",
   "scripts": {
