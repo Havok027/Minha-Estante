@@ -14,6 +14,41 @@ export interface Game {
   finished_at: number | null;
   sort_order: number;
   added_at: number;
+  hltb_id: number | null;
+  hltb_name: string | null;
+  hltb_main_min: number | null;
+  hltb_extra_min: number | null;
+  hltb_full_min: number | null;
+  hltb_source: "auto" | "manual" | "none" | null;
+  hltb_dismissed: number | null;
+}
+
+export type Period = "month" | "year" | "all";
+
+export interface HltbEntry {
+  id: number;
+  name: string;
+  main_min: number;
+  extra_min: number;
+  full_min: number;
+}
+
+export interface Confirmation {
+  id: number;
+  confidence: number;
+  ratio: number;
+  idle_days: number;
+}
+
+export interface Dashboard {
+  period: Period;
+  finished: number;
+  platinum: number;
+  goal: number;
+  hours_min: number;
+  streak: number;
+  counts: { playing: number; queue: number; dropped: number };
+  current_id: number | null;
 }
 
 export interface SteamItem {
@@ -32,14 +67,6 @@ export interface SyncResult {
 export const ROUTE = "/minha-estante";
 
 export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
-
-export const STATUS_COLORS: Record<Status, string> = {
-  playing: "#2e9e5b",
-  finished: "#3b82c4",
-  platinum: "#a78bfa",
-  queue: "#d99a2b",
-  dropped: "#b4534b",
-};
 
 export const PLATFORMS: { id: Platform; color: string }[] = [
   { id: "steam", color: "#1b6fa8" },

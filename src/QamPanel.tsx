@@ -1,30 +1,39 @@
 import {
   ButtonItem, DropdownItem, Navigation, PanelSection, PanelSectionRow, showModal,
 } from "@decky/ui";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import AddGameModal from "./AddGameModal";
-import { getLanguagePref, useT } from "./i18n";
+import Dashboard from "./Dashboard";
+import GameDetail from "./GameDetail";
+import { getLanguagePref, t, useT } from "./i18n";
 import type { LangPref } from "./i18n";
-import { formatHours } from "./logic";
-import { saveLanguage, syncNow, useGames } from "./store";
-import { CSS } from "./styles";
-import { ROUTE, STATUSES } from "./types";
+import { useConfirmations } from "./insights";
+import { useRunningAppId } from "./running";
+import {
+  saveLanguage, saveSetting, scheduleSync, startHltbJob, syncNow, useGames,
+  useHltbProgress, useSettings,
+} from "./store";
+import { CSS, CSS_DASH } from "./styles";
+import { ROUTE } from "./types";
+import type { Period } from "./types";
+
+const THRESHOLDS = [50, 60, 70, 80, 90];
 
 export default function QamPanel() {
-  const t = useT();
+  useT();
   const games = useGames();
+  const settings = useSettings();
+  const progress = useHltbProgress();
+  const confirmations = useConfirmations();
+  const runningId = useRunningAppId();
+  const [period, setPeriod] = useState<Period>("month");
 
-  const stats = useMemo(() => {
-    const counts: Record<string, number> = {};
-    let minutes = 0;
-    let current = null as (typeof games)[number] | null;
-    for (const g of games) {
-      minutes += g.playtime_min;
-      if (g.status) counts[g.status] = (counts[g.status] ?? 0) + 1;
-      if (g.status === "playing" && (!current || g.last_played > current.last_played)) current = g;
-    }
-    return { counts, minutes, current };
-  }, [games]);
+  const running = runningId === null ? undefined : games.find((g) => g.appid === runningId);
+
+  useEffect(() => {
+    // jogo aberto que ainda não está na estante: sincroniza para ele aparecer
+    if (runningId !== null && !running) scheduleSync(800);
+  }, [runningId, running]);
 
   const langs = [
     { data: "auto", label: t("lang_auto") },
@@ -32,35 +41,30 @@ export default function QamPanel() {
     { data: "en", label: "English" },
     { data: "es", label: "Español" },
   ];
+  const thresholds = THRESHOLDS.map((n) => ({ data: n, label: `${n}%` }));
 
   return (
     <>
-      <style>{CSS}</style>
-      <PanelSection title={t("summary")}>
+      <style>{CSS + CSS_DASH}</style>
+      {running ? (
+        <PanelSection>
+          <PanelSectionRow>
+            <GameDetail game={running} />
+          </PanelSectionRow>
+        </PanelSection>
+      ) : null}
+      <PanelSection>
         <PanelSectionRow>
-          <div className="ms-stats">
-            <div className="ms-stat"><b>{games.length}</b><span>{t("total")}</span></div>
-            <div className="ms-stat"><b>{formatHours(stats.minutes)}</b><span>{t("hours_total")}</span></div>
-            {STATUSES.map((s) => (
-              <div className="ms-stat" key={s}>
-                <b>{stats.counts[s] ?? 0}</b>
-                <span>{t(`st_${s}`)}</span>
-              </div>
-            ))}
-          </div>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <div className="ms-now">
-            {stats.current ? (
-              <>
-                {t("playing_now")}
-                <b>{stats.current.name}</b>
-                {formatHours(stats.current.playtime_min)}
-              </>
-            ) : (
-              t("none_playing")
-            )}
-          </div>
+          <Dashboard
+            compact
+            period={period}
+            onPeriod={setPeriod}
+            confirmCount={confirmations.length}
+            onPick={() => {
+              Navigation.CloseSideMenus();
+              Navigation.Navigate(ROUTE);
+            }}
+          />
         </PanelSectionRow>
       </PanelSection>
       <PanelSection>
@@ -81,9 +85,26 @@ export default function QamPanel() {
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
+          <ButtonItem
+            layout="below"
+            description={progress ? t("hltb_progress", { done: progress.done, total: progress.total }) : undefined}
+            onClick={() => void startHltbJob()}
+          >
+            {t("hltb_fetch")}
+          </ButtonItem>
+        </PanelSectionRow>
+        <PanelSectionRow>
           <ButtonItem layout="below" onClick={() => showModal(<AddGameModal />)}>
             {t("add_game")}
           </ButtonItem>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <DropdownItem
+            label={t("confirm_threshold")}
+            rgOptions={thresholds}
+            selectedOption={Number(settings.confirm_threshold ?? 60)}
+            onChange={(o) => void saveSetting("confirm_threshold", String(o.data))}
+          />
         </PanelSectionRow>
         <PanelSectionRow>
           <DropdownItem

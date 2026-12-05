@@ -1,17 +1,53 @@
-import { toaster } from "@decky/api";
+import { addEventListener, removeEventListener, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
 import {
-  addManual, deleteGame, getGames, getSettings, readSteamLibrary,
-  setSetting, setStatus, syncSteam,
+  addManual, deleteGame, dismissConfirmation, getGames, getSettings, readSteamLibrary,
+  setSetting, setStatus, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
 import type { LangPref } from "./i18n";
 import type { Game, Platform, Status, SyncResult } from "./types";
 
+export interface HltbProgress {
+  done: number;
+  total: number;
+}
+
 let games: Game[] = [];
+let settings: Record<string, string> = {};
+let progress: HltbProgress | null = null;
 let loaded = false;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
+
+function useTick(): void {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const f = () => bump((n) => n + 1);
+    subs.add(f);
+    return () => {
+      subs.delete(f);
+    };
+  }, []);
+}
+
+export function useGames(): Game[] {
+  useTick();
+  useEffect(() => {
+    if (!loaded) refreshGames().catch(() => undefined);
+  }, []);
+  return games;
+}
+
+export function useSettings(): Record<string, string> {
+  useTick();
+  return settings;
+}
+
+export function useHltbProgress(): HltbProgress | null {
+  useTick();
+  return progress;
+}
 
 export async function refreshGames(): Promise<void> {
   games = await getGames();
@@ -19,25 +55,19 @@ export async function refreshGames(): Promise<void> {
   emit();
 }
 
-export function useGames(): Game[] {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const f = () => bump((n) => n + 1);
-    subs.add(f);
-    if (!loaded) refreshGames().catch(() => undefined);
-    return () => {
-      subs.delete(f);
-    };
-  }, []);
-  return games;
+export function applyGame(g: Game): void {
+  games = games.map((x) => (x.id === g.id ? g : x));
+  emit();
 }
 
 export async function changeStatus(id: number, status: Status | null): Promise<void> {
   const g = await setStatus(id, status);
-  if (g) {
-    games = games.map((x) => (x.id === g.id ? g : x));
-    emit();
-  }
+  if (g) applyGame(g);
+}
+
+export async function dismissConfirm(id: number): Promise<void> {
+  const g = await dismissConfirmation(id);
+  if (g) applyGame(g);
 }
 
 export async function createManual(name: string, platform: Platform): Promise<void> {
@@ -50,6 +80,26 @@ export async function removeGame(id: number): Promise<void> {
   if (await deleteGame(id)) {
     games = games.filter((x) => x.id !== id);
     emit();
+  }
+}
+
+export async function saveSetting(key: string, value: string): Promise<void> {
+  await setSetting(key, value);
+  settings = { ...settings, [key]: value };
+  emit();
+}
+
+export async function saveLanguage(pref: LangPref): Promise<void> {
+  setLanguagePref(pref);
+  await saveSetting("language", pref);
+}
+
+/** Pede ao backend para buscar os tempos no HLTB (em segundo plano, com progresso por evento). */
+export async function startHltbJob(ids: number[] = []): Promise<void> {
+  try {
+    await startHltb(ids);
+  } catch (e) {
+    console.warn("[Minha Estante] HLTB", e);
   }
 }
 
@@ -89,19 +139,27 @@ export function cancelSync(): void {
 
 export async function syncNow(): Promise<void> {
   const r = await runSync();
-  const body = r === null ? t("sync_fail") : r.added || r.updated ? t("synced_body", r as any) : t("sync_none");
+  const body =
+    r === null ? t("sync_fail") : r.added || r.updated ? t("synced_body", { added: r.added, updated: r.updated }) : t("sync_none");
   toaster.toast({ title: t("synced"), body });
 }
 
-export async function saveLanguage(pref: LangPref): Promise<void> {
-  setLanguagePref(pref);
-  await setSetting("language", pref);
-}
+const onProgress = (p: HltbProgress) => {
+  progress = p;
+  emit();
+};
+const onDone = () => {
+  progress = null;
+  emit();
+  void refreshGames();
+};
 
 export async function initStore(): Promise<void> {
+  addEventListener<[HltbProgress]>("hltb_progress", onProgress);
+  addEventListener<[unknown]>("hltb_done", onDone);
   try {
-    const s = await getSettings();
-    setLanguagePref((s.language as LangPref) ?? "auto");
+    settings = await getSettings();
+    setLanguagePref((settings.language as LangPref) ?? "auto");
   } catch (e) {
     console.warn("[Minha Estante] settings", e);
   }
@@ -111,4 +169,10 @@ export async function initStore(): Promise<void> {
     console.warn("[Minha Estante] games", e);
   }
   scheduleSync(3000);
+}
+
+export function disposeStore(): void {
+  removeEventListener("hltb_progress", onProgress);
+  removeEventListener("hltb_done", onDone);
+  cancelSync();
 }

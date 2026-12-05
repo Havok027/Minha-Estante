@@ -2,7 +2,8 @@ import { Focusable } from "@decky/ui";
 import { memo, useState } from "react";
 import { formatHours } from "./logic";
 import { t } from "./i18n";
-import { STATUS_COLORS, platformColor } from "./types";
+import { STATUS_COLORS, statusFg } from "./theme";
+import { platformColor } from "./types";
 import type { Game } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
@@ -46,7 +47,7 @@ function GameCardBase({ g, onOpen }: Props) {
             {t(`plat_${g.platform}`)}
           </span>
           {g.status ? (
-            <span className="ms-status" style={{ background: STATUS_COLORS[g.status] }}>
+            <span className="ms-status" style={{ background: STATUS_COLORS[g.status], color: statusFg(g.status) }}>
               {t(`st_${g.status}`)}
             </span>
           ) : null}

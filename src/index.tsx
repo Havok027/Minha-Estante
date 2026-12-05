@@ -4,12 +4,14 @@ import { FaBookOpen } from "react-icons/fa";
 import EstantePage from "./EstantePage";
 import QamPanel from "./QamPanel";
 import { t } from "./i18n";
-import { cancelSync, initStore, scheduleSync } from "./store";
+import { initRunning } from "./running";
+import { disposeStore, initStore, scheduleSync } from "./store";
 import { ROUTE } from "./types";
 
 export default definePlugin(() => {
   routerHook.addRoute(ROUTE, () => <EstantePage />, { exact: true });
   void initStore();
+  const stopRunning = initRunning();
 
   // Sincronização por evento (sem polling), com debounce.
   let reg: { unregister?: () => void } | undefined;
@@ -26,7 +28,8 @@ export default definePlugin(() => {
     icon: <FaBookOpen />,
     onDismount() {
       reg?.unregister?.();
-      cancelSync();
+      stopRunning();
+      disposeStore();
       routerHook.removeRoute(ROUTE);
     },
   };

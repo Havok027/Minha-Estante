@@ -1,4 +1,5 @@
-import { Menu, MenuItem, showContextMenu } from "@decky/ui";
+import { Menu, MenuItem, showContextMenu, showModal } from "@decky/ui";
+import HltbModal from "./HltbModal";
 import { t } from "./i18n";
 import { changeStatus, removeGame } from "./store";
 import { STATUSES } from "./types";
@@ -17,6 +18,7 @@ export function openGameMenu(g: Game) {
           {(g.status === s ? "✓ " : "") + t(`st_${s}`)}
         </MenuItem>
       ))}
+      <MenuItem onSelected={() => showModal(<HltbModal game={g} />)}>{t("hltb_fix")}</MenuItem>
       {g.appid === null ? (
         <MenuItem
           onSelected={() => {

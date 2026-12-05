@@ -1,5 +1,7 @@
 import { callable } from "@decky/api";
-import type { Game, Platform, Status, SteamItem, SyncResult } from "./types";
+import type {
+  Confirmation, Dashboard, Game, HltbEntry, Period, Platform, Status, SteamItem, SyncResult,
+} from "./types";
 
 export const getGames = callable<[], Game[]>("get_games");
 export const syncSteam = callable<[items: SteamItem[]], SyncResult>("sync_steam");
@@ -11,6 +13,14 @@ export const setStatus = callable<[id: number, status: Status | null], Game | nu
 export const deleteGame = callable<[id: number], boolean>("delete_game");
 export const getSettings = callable<[], Record<string, string>>("get_settings");
 export const setSetting = callable<[key: string, value: string], boolean>("set_setting");
+
+export const startHltb = callable<[ids: number[]], boolean>("start_hltb");
+export const hltbSearch = callable<[query: string], HltbEntry[]>("hltb_search");
+export const hltbLinkEntry = callable<[id: number, entry: HltbEntry], Game>("hltb_link_entry");
+export const hltbLinkId = callable<[id: number, hltbId: number], Game>("hltb_link_id");
+export const getConfirmations = callable<[], Confirmation[]>("get_confirmations");
+export const dismissConfirmation = callable<[id: number], Game | null>("dismiss_confirmation");
+export const getDashboard = callable<[period: Period], Dashboard>("get_dashboard");
 
 /** Lê a biblioteca direto do cliente Steam (interno, pode mudar entre versões). */
 export function readSteamLibrary(): SteamItem[] {

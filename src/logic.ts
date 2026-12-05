@@ -37,6 +37,10 @@ export function applyView(
 }
 
 export function formatHours(minutes: number): string {
+  return `${hoursNum(minutes)} h`;
+}
+
+export function hoursNum(minutes: number): string {
   const h = minutes / 60;
-  return `${h.toLocaleString(undefined, { maximumFractionDigits: h < 10 ? 1 : 0 })} h`;
+  return h.toLocaleString(undefined, { maximumFractionDigits: h < 10 ? 1 : 0 });
 }
