@@ -1,1 +1,80 @@
+name: Build e Release
 
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "src/**"
+      - "tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Organizar arquivos enviados soltos
+        run: |
+          shopt -s nullglob
+          mkdir -p src tests
+          for f in *.ts *.tsx; do mv -f "$f" src/; done
+          for f in *.test.cjs test_*.py check_direct_updater.py; do mv -f "$f" tests/; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: organiza arquivos [skip ci]"
+            git push
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Testes
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Empacotar
+        id: pack
+        run: |
+          shopt -s nullglob
+          VERSION=$(node -p "require('./package.json').version")
+          NAME=$(node -p "require('./package.json').name")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          mkdir -p "out/$NAME/dist"
+          cp dist/index.js "out/$NAME/dist/"
+          cp plugin.json package.json "out/$NAME/"
+          for f in *.py; do cp "$f" "out/$NAME/"; done
+          for f in README*.md; do cp "$f" "out/$NAME/"; done
+          [ -f LICENSE ] && cp LICENSE "out/$NAME/" || true
+          (cd out && zip -r "../$NAME.zip" "$NAME")
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.pack.outputs.version }}
+          name: v${{ steps.pack.outputs.version }}
+          body_path: RELEASE_NOTES.md
+          files: ${{ steps.pack.outputs.name }}.zip
