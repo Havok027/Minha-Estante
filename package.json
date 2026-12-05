@@ -1,14 +1,21 @@
 {
   "name": "minha-estante",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Marcador dinâmico de jogos para o Decky Loader (SteamOS).",
   "type": "module",
   "scripts": {
     "build": "rollup -c",
     "watch": "rollup -c -w",
-    "test": "python3 -m unittest discover -s tests -p \"test_*.py\" -v"
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm run test:backend",
+    "test:backend": "python3 -m unittest discover -s tests -p \"test_*.py\" -v"
   },
-  "keywords": ["decky", "plugin", "steam-deck", "library"],
+  "keywords": [
+    "decky",
+    "plugin",
+    "steam-deck",
+    "library"
+  ],
   "author": "Havok027",
   "license": "BSD-3-Clause",
   "dependencies": {
@@ -26,7 +33,10 @@
   },
   "pnpm": {
     "peerDependencyRules": {
-      "ignoreMissing": ["react", "react-dom"]
+      "ignoreMissing": [
+        "react",
+        "react-dom"
+      ]
     }
   }
 }
