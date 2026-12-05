@@ -1,4 +1,3 @@
-## v0.1.1
+## v0.1.2
 
-- Scripts `typecheck`, `test` e `test:backend` no `package.json`, no mesmo padrão do Crosshair.
-- Novo `gitignore.txt` (vira `.gitignore` no CI).
+- README principal agora em Português (`README.md`), com versões em English (`README.en.md`) e Español (`README.es.md`).
