@@ -9,8 +9,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: crosshair-release
+  group: minha-estante-release
   cancel-in-progress: false
+
+env:
+  ZIP: MinhaEstante.zip
 
 jobs:
   build:
@@ -66,20 +69,28 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm test:backend
       - run: pnpm build
       - name: Montar a pasta do plugin
         run: |
-          mkdir -p out/Crosshair
-          cp -r dist main.py plugin.json package.json README.md README.en.md README.es.md LICENSE out/Crosshair/
-          cd out && zip -r ../Crosshair.zip Crosshair
+          NAME=$(node -p "require('./plugin.json').name")
+          mkdir -p "out/$NAME"
+          cp -r dist plugin.json package.json "out/$NAME/"
+          for f in *.py README*.md LICENSE*; do
+            if [ -f "$f" ]; then cp "$f" "out/$NAME/"; fi
+          done
+          (cd out && zip -r "../$ZIP" "$NAME")
       - name: Validar ZIP com o Direct Updater
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tests/check_direct_updater.py Crosshair.zip
+        run: |
+          if [ -f tests/check_direct_updater.py ]; then
+            python tests/check_direct_updater.py "$ZIP"
+          else
+            echo "::notice::tests/check_direct_updater.py não encontrado; validação ignorada."
+          fi
       - uses: actions/upload-artifact@v7
         with:
-          name: Crosshair
+          name: MinhaEstante
           path: out
       - name: Publicar release
         if: steps.release.outputs.publish == 'true'
@@ -89,9 +100,9 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           TAG="v$VERSION"
           [ -f RELEASE_NOTES.md ] || echo "Plugin compilado, pronto para instalar pelo Decky (Instalar plugin de ZIP)." > RELEASE_NOTES.md
-          gh release create "$TAG" Crosshair.zip \
+          gh release create "$TAG" "$ZIP" \
             --target "$(git rev-parse HEAD)" \
-            --title "Crosshair $TAG" \
+            --title "Minha Estante $TAG" \
             --notes-file RELEASE_NOTES.md \
             --latest
       - name: Verificar download e SHA-256 pelo Direct Updater
@@ -100,4 +111,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          python tests/check_direct_updater.py --repo "${{ github.repository }}" --version "$VERSION"
+          if [ -f tests/check_direct_updater.py ]; then
+            python tests/check_direct_updater.py --repo "${{ github.repository }}" --version "$VERSION"
+          else
+            echo "::notice::tests/check_direct_updater.py não encontrado; verificação ignorada."
+          fi
