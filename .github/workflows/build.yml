@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ZIP: MinhaEstante.zip
+  ZIP_FILE: MinhaEstante.zip
 
 jobs:
   build:
@@ -77,16 +77,16 @@ jobs:
           for f in *.py README*.md LICENSE*; do
             if [ -f "$f" ]; then cp "$f" "out/$NAME/"; fi
           done
-          rm -f "$GITHUB_WORKSPACE/$ZIP"
-          (cd out && zip -r "$GITHUB_WORKSPACE/$ZIP" "$NAME")
-          ls -l "$GITHUB_WORKSPACE/$ZIP"
-          unzip -l "$GITHUB_WORKSPACE/$ZIP"
+          rm -f "$GITHUB_WORKSPACE/$ZIP_FILE"
+          (cd out && zip -r "$GITHUB_WORKSPACE/$ZIP_FILE" "$NAME")
+          ls -l "$GITHUB_WORKSPACE/$ZIP_FILE"
+          unzip -l "$GITHUB_WORKSPACE/$ZIP_FILE"
       - name: Validar ZIP com o Direct Updater
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f tests/check_direct_updater.py ]; then
-            python tests/check_direct_updater.py "$GITHUB_WORKSPACE/$ZIP"
+            python tests/check_direct_updater.py "$GITHUB_WORKSPACE/$ZIP_FILE"
           else
             echo "::notice::tests/check_direct_updater.py não encontrado; validação ignorada."
           fi
@@ -102,8 +102,8 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           TAG="v$VERSION"
           [ -f RELEASE_NOTES.md ] || echo "Plugin compilado, pronto para instalar pelo Decky (Instalar plugin de ZIP)." > RELEASE_NOTES.md
-          test -f "$GITHUB_WORKSPACE/$ZIP" || { echo "::error::ZIP não encontrado em $GITHUB_WORKSPACE"; ls -la "$GITHUB_WORKSPACE"; exit 1; }
-          gh release create "$TAG" "$GITHUB_WORKSPACE/$ZIP" \
+          test -f "$GITHUB_WORKSPACE/$ZIP_FILE" || { echo "::error::ZIP não encontrado em $GITHUB_WORKSPACE"; ls -la "$GITHUB_WORKSPACE"; exit 1; }
+          gh release create "$TAG" "$GITHUB_WORKSPACE/$ZIP_FILE" \
             --target "$(git rev-parse HEAD)" \
             --title "Minha Estante $TAG" \
             --notes-file RELEASE_NOTES.md \
