@@ -1,0 +1,11 @@
+{
+  "name": "Minha Estante",
+  "author": "Havok027",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["library", "tracking", "games"],
+    "description": "Marcador dinâmico de jogos: jogando, zerado, platinado, quero zerar e desisti.",
+    "image": "https://opengraph.githubassets.com/1/SteamDeckHomebrew/PluginLoader"
+  }
+}
