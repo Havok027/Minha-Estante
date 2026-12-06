@@ -1,26 +1,42 @@
 import { Focusable } from "@decky/ui";
 import { useState } from "react";
+import { t } from "./i18n";
 
 interface Props<T> {
   label?: string;
   options: { data: T; label: string }[];
   selected: T;
   onChange: (value: T) => void;
+  /** Mostra um botão "?" ao lado do rótulo (acessível por controle) que chama esta função. */
+  onHelp?: () => void;
 }
 
 /**
  * Menu suspenso embutido (abre na própria tela, como "Geração de quadros" do Panel de Control):
  * cabeçalho com seta e, aberto, uma lista com ✓ à esquerda da opção marcada. B fecha a lista.
  */
-export default function InlineDropdown<T>({ label, options, selected, onChange }: Props<T>) {
+export default function InlineDropdown<T>({ label, options, selected, onChange, onHelp }: Props<T>) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.data === selected);
   const close = open ? () => setOpen(false) : undefined;
   return (
-    <div
-      className="ms-idd"
-    >
-      {label ? <div className="ms-idd-label">{label}</div> : null}
+    <div className="ms-idd">
+      {label ? (
+        <div className="ms-idd-labelrow">
+          <span className="ms-idd-label">{label}</span>
+          {onHelp ? (
+            <Focusable
+              className="ms-help"
+              onActivate={onHelp}
+              onClick={onHelp}
+              onOKActionDescription={t("help")}
+              {...({ "aria-label": t("help") } as any)}
+            >
+              ?
+            </Focusable>
+          ) : null}
+        </div>
+      ) : null}
       <Focusable
         className={open ? "ms-idd-head open" : "ms-idd-head"}
         onActivate={() => setOpen(!open)}

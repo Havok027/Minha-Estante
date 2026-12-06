@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { t, useLang } from "./i18n";
 import { buildGroups, matching } from "./pick";
 import type { Item } from "./pick";
-import { CSS } from "./styles";
+import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON } from "./theme";
 
 interface Props {
@@ -34,8 +34,8 @@ export default function SelectModal({ items, onApply, closeModal }: Props) {
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-      <style>{CSS}</style>
-      <div className="ms-rv">
+      <style>{CSS_ALL}</style>
+      <div className="ms-rv ms-glass-scope">
         <div className="ms-rv-head">
           <div className="ms-rv-title">
             <b>{t("select_title")}</b>

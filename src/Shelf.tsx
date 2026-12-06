@@ -127,22 +127,22 @@ function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilte
       <Focusable className="ms-toolbar" {...({ "flow-children": "horizontal" } as any)}>
         <span className="ms-count">{games.length}</span>
         {onFilter ? (
-          <DialogButton style={BTN} onClick={onFilter}>
+          <DialogButton className="ms-own" style={BTN} onClick={onFilter}>
             {filterText}
           </DialogButton>
         ) : null}
         {onSort ? (
-          <DialogButton style={BTN} onClick={onSort}>
+          <DialogButton className="ms-own" style={BTN} onClick={onSort}>
             {sortText}
           </DialogButton>
         ) : null}
-        <DialogButton style={BTN} onClick={() => onView(view === "covers" ? "spines" : "covers")}>
+        <DialogButton className="ms-own" style={BTN} onClick={() => onView(view === "covers" ? "spines" : "covers")}>
           {view === "covers" ? t("view_spines") : t("view_covers")}
         </DialogButton>
-        <DialogButton style={BTN} onClick={() => void syncNow()}>
+        <DialogButton className="ms-own" style={BTN} onClick={() => void syncNow()}>
           {t("sync")}
         </DialogButton>
-        <DialogButton style={BTN} onClick={() => showModal(<AddGameModal />)}>
+        <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<AddGameModal />)}>
           {t("add_game")}
         </DialogButton>
       </Focusable>
@@ -167,7 +167,7 @@ function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilte
           }}
         >
           {games.map((g) => (
-            <GameCard key={g.id} g={g} view={view} onOpen={onOpen} />
+            <GameCard key={`${g.id}-${g.cover_url ?? ""}`} g={g} view={view} onOpen={onOpen} />
           ))}
         </div>
         </Focusable>

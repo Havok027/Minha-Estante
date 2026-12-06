@@ -4,12 +4,12 @@ import { t, useLang } from "./i18n";
 import { useCandidates } from "./insights";
 import { hoursNum } from "./logic";
 import SelectModal from "./SelectModal";
-import { changeStatus, ignoreCandidate, useGames } from "./store";
+import { changeLive, changeStatus, ignoreCandidate, useGames } from "./store";
+import { coverUrls } from "./cover";
 import { CSS_SEL } from "./styles";
-import { BTN, BTN_ON, STATUS_COLORS, statusBtn, statusFg } from "./theme";
+import { BTN, BTN_ON, LIVE_COLOR, STATUS_COLORS, statusBtn, statusFg } from "./theme";
 import type { Candidate, Game, Status } from "./types";
 
-const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
 const CHOICES: Status[] = ["playing", "finished", "dropped", "queue"];
 const LABEL: Record<Status, string> = {
   playing: "q_playing",
@@ -50,6 +50,8 @@ function Card({ g, c, selecting, selected, onToggle, onHold }: CardProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const held = useRef(false);
   const stop = () => clearTimeout(timer.current);
+  const [step, setStep] = useState(0);
+  const src = coverUrls(g)[step] ?? null;
   return (
     <Focusable
       className={selected ? "ms-dcard sel" : "ms-dcard"}
@@ -74,13 +76,14 @@ function Card({ g, c, selecting, selected, onToggle, onHold }: CardProps) {
       onPointerCancel={stop}
     >
       {selected ? <span className="ms-check">✓</span> : null}
-      {g.appid !== null ? (
+      {src ? (
         <img
           className="ms-dcover"
-          src={`${CDN}/${g.appid}/library_600x900.jpg`}
+          src={src}
           loading="lazy"
           decoding="async"
           alt=""
+          onError={() => setStep((n) => n + 1)}
         />
       ) : null}
       <div className="ms-dbody">
@@ -91,14 +94,14 @@ function Card({ g, c, selecting, selected, onToggle, onHold }: CardProps) {
           </span>
         ))}
         {!selecting ? (
-          <Focusable className="ms-btnrow" {...({ "flow-children": "horizontal" } as any)}>
+          <Focusable className="ms-btnrow g3" {...({ "flow-children": "grid" } as any)}>
             {CHOICES.map((s) => {
               const suggested = c.suggestion === s;
               return (
                 <DialogButton
                   key={s}
                   className="ms-own"
-                  style={{ ...statusBtn(STATUS_COLORS[s], suggested, statusFg(s)), fontSize: 12, padding: "8px 2px" }}
+                  style={statusBtn(STATUS_COLORS[s], suggested, statusFg(s))}
                   onClick={() => void changeStatus(g.id, s)}
                 >
                   {suggested ? "★ " : ""}
@@ -108,9 +111,14 @@ function Card({ g, c, selecting, selected, onToggle, onHold }: CardProps) {
             })}
             <DialogButton
               className="ms-own"
-              style={{ ...BTN, flex: "none", padding: "8px 10px", fontSize: 12 }}
-              onClick={() => void ignoreCandidate(g.id)}
+              style={statusBtn(LIVE_COLOR, !!g.is_live, "#fff")}
+              onClick={() => void changeLive(g.id, !g.is_live)}
             >
+              <span>{g.is_live ? "■" : "□"}</span>
+              <span className="ms-ico-live">♾️</span>
+              <span>{t("live_tag")}</span>
+            </DialogButton>
+            <DialogButton className="ms-own" style={BTN} onClick={() => void ignoreCandidate(g.id)}>
               {t("decide_ignore")}
             </DialogButton>
           </Focusable>
@@ -146,11 +154,12 @@ export default function CandidateList() {
     setSelecting(true);
     setSel(ids);
   };
-  const apply = async (action: Status | "ignore") => {
+  const apply = async (action: Status | "ignore" | "live") => {
     const ids = visible;
     cancel();
     for (const id of ids) {
       if (action === "ignore") await ignoreCandidate(id);
+      else if (action === "live") await changeLive(id, true);
       else await changeStatus(id, action);
     }
   };
@@ -166,13 +175,13 @@ export default function CandidateList() {
         {selecting ? (
           <>
             <span className="ms-seltxt">{t("sel_count", { n: visible.length })}</span>
-            <Focusable className="ms-btnrow" {...({ "flow-children": "horizontal" } as any)}>
+            <Focusable className="ms-btnrow g3" {...({ "flow-children": "grid" } as any)}>
               {CHOICES.map((s) => (
                 <DialogButton
                   key={s}
                   className="ms-own"
                   disabled={!visible.length}
-                  style={{ ...statusBtn(STATUS_COLORS[s], false, statusFg(s)), fontSize: 12, padding: "8px 2px", opacity: visible.length ? 1 : 0.5 }}
+                  style={{ ...statusBtn(STATUS_COLORS[s], false, statusFg(s)), opacity: visible.length ? 1 : 0.5 }}
                   onClick={() => void apply(s)}
                 >
                   {t(LABEL[s])}
@@ -181,7 +190,16 @@ export default function CandidateList() {
               <DialogButton
                 className="ms-own"
                 disabled={!visible.length}
-                style={{ ...BTN, flex: "none", padding: "8px 10px", fontSize: 12, opacity: visible.length ? 1 : 0.5 }}
+                style={{ ...statusBtn(LIVE_COLOR, false, "#fff"), opacity: visible.length ? 1 : 0.5 }}
+                onClick={() => void apply("live")}
+              >
+                <span className="ms-ico-live">♾️</span>
+                <span>{t("live_tag")}</span>
+              </DialogButton>
+              <DialogButton
+                className="ms-own"
+                disabled={!visible.length}
+                style={{ ...BTN, opacity: visible.length ? 1 : 0.5 }}
                 onClick={() => void apply("ignore")}
               >
                 {t("decide_ignore")}
@@ -190,12 +208,12 @@ export default function CandidateList() {
             <Focusable className="ms-btnrow" {...({ "flow-children": "horizontal" } as any)}>
               <DialogButton
                 className="ms-own"
-                style={{ ...BTN_ON, flex: 1 }}
+                style={BTN_ON}
                 onClick={() => showModal(<SelectModal items={items} onApply={startWith} />)}
               >
                 {t("select_filter")}
               </DialogButton>
-              <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={cancel}>
+              <DialogButton className="ms-own" style={BTN} onClick={cancel}>
                 {t("select_cancel")}
               </DialogButton>
             </Focusable>
@@ -207,7 +225,7 @@ export default function CandidateList() {
             </span>
             <DialogButton
               className="ms-own"
-              style={{ ...BTN, flex: "none" }}
+              style={BTN}
               onClick={() => showModal(<SelectModal items={items} onApply={startWith} />)}
             >
               {t("select_many")}
@@ -219,7 +237,7 @@ export default function CandidateList() {
       {items.length === 0 ? <div className="ms-empty">{t("decide_empty")}</div> : null}
       {items.map(({ g, c }) => (
         <Card
-          key={c.id}
+          key={`${c.id}-${g.cover_url ?? ""}`}
           g={g}
           c={c}
           selecting={selecting}

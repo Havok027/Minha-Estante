@@ -11,14 +11,16 @@ import VideoModal from "./VideoModal";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
-import { FaDownload } from "react-icons/fa";
+import { FaDownload, FaLock } from "react-icons/fa";
+import { toaster } from "@decky/api";
+import CoverModal from "./CoverModal";
+import { coverUrls } from "./cover";
 import { changeLive, changePlatform, removeGame, useGames } from "./store";
-import { CSS, CSS_FOCUS, CSS_GLASS, CSS_WIN } from "./styles";
+import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON, STATUS_COLORS, statusBtn } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
 import type { Platform, Status } from "./types";
 
-const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
 const ALL: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
 const DONE: Status[] = ["finished", "platinum"];
 const INTRO_MS = 2450;
@@ -48,6 +50,8 @@ export default function GameWindow({ id, from, closeModal }: Props) {
     };
   }, [id]);
 
+  useEffect(() => setImgStep(0), [game?.cover_url]);
+
   useEffect(() => {
     if (!game) closeModal?.();
   }, [game, closeModal]);
@@ -76,10 +80,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   const tint = game.status ? STATUS_COLORS[game.status] : color;
   const dx = from ? from.x - window.innerWidth / 2 : 0;
   const dy = from ? from.y - window.innerHeight / 2 : 0;
-  const src =
-    game.appid === null || imgStep > 1
-      ? null
-      : `${CDN}/${game.appid}/${imgStep === 0 ? "library_600x900" : "header"}.jpg`;
+  const src = coverUrls(game)[imgStep] ?? null;
 
   const stamp = game.finished_at || game.last_played || game.added_at;
   const year = stamp ? new Date(stamp * 1000).getFullYear() : new Date().getFullYear();
@@ -111,10 +112,10 @@ export default function GameWindow({ id, from, closeModal }: Props) {
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-      <style>{CSS + CSS_WIN + CSS_GLASS + CSS_FOCUS}</style>
+      <style>{CSS_ALL}</style>
       <div
         ref={root}
-        className="ms-win"
+        className="ms-win ms-glass-scope"
         style={{ ["--tint" as any]: tint, ["--tint-a" as any]: `${tint}88`, ["--dx" as any]: `${dx}px`, ["--dy" as any]: `${dy}px` }}
       >
         {intro ? (
@@ -180,14 +181,10 @@ export default function GameWindow({ id, from, closeModal }: Props) {
             selected={game.platform}
             onChange={(p) => void changePlatform(game.id, p)}
           />
-          <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
+          <Focusable className="ms-win-row post" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton
               className="ms-own"
-              style={
-                complete
-                  ? { ...statusBtn("#22c55e", true, "#fff"), flex: 4 }
-                  : { ...BTN, flex: 4, opacity: 0.8 }
-              }
+              style={complete ? statusBtn("#22c55e", true, "#fff") : { ...BTN, opacity: 0.85 }}
               onClick={() =>
                 complete
                   ? void postReview(game, review).then(() => closeModal?.())
@@ -198,32 +195,54 @@ export default function GameWindow({ id, from, closeModal }: Props) {
               {complete ? "" : ` (${countFilled(review.answers)}/${SECTIONS.length})`}
             </DialogButton>
             <DialogButton
-              className="ms-own"
-              style={{ ...BTN, flex: "none", width: 64, padding: "8px 0" }}
+              className={complete ? "ms-own" : "ms-own ms-locked"}
+              style={complete ? statusBtn("#22c55e", true, "#fff") : BTN}
               aria-label={t("download")}
-              onClick={() => showModal(<VideoModal game={game} review={review} />)}
+              {...({ "aria-disabled": !complete } as any)}
+              onClick={() =>
+                complete
+                  ? showModal(<VideoModal game={game} review={review} />)
+                  : toaster.toast({
+                      title: t("video_locked_title"),
+                      body: t("video_locked", { n: countFilled(review.answers), total: SECTIONS.length }),
+                    })
+              }
             >
-              <FaDownload />
+              {complete ? <FaDownload /> : <FaLock />}
             </DialogButton>
           </Focusable>
-          <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
+          <div className={complete ? "ms-win-hint ready" : "ms-win-hint"}>
+            {complete
+              ? `✓ ${t("video_ready")}`
+              : t("video_locked", { n: countFilled(review.answers), total: SECTIONS.length })}
+          </div>
+          <Focusable className="ms-win-row actions" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton
               className="ms-own"
-              style={{ ...(game.is_live ? BTN_ON : BTN), flex: 1 }}
+              style={game.is_live ? BTN_ON : BTN}
               onClick={() => void changeLive(game.id, !game.is_live)}
             >
-              {game.is_live ? "■ " : "□ "}♾️ {t("live_tag")}
+              <span>{game.is_live ? "■" : "□"}</span>
+              <span className="ms-ico-live">♾️</span>
+              <span>{t("live_tag")}</span>
             </DialogButton>
-            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} onPosted={() => closeModal?.()} />)}>
+            <DialogButton
+              className="ms-own"
+              style={BTN}
+              onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} onPosted={() => closeModal?.()} />)}
+            >
               {t("review_title")}
             </DialogButton>
-            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<HltbModal game={game} />)}>
+            <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<HltbModal game={game} />)}>
               {t("hltb_fix")}
+            </DialogButton>
+            <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<CoverModal gameId={game.id} />)}>
+              {t("cover_btn")}
             </DialogButton>
             {game.appid === null ? (
               <DialogButton
                 className="ms-own"
-                style={{ ...BTN, flex: 1 }}
+                style={BTN}
                 onClick={() => {
                   void removeGame(game.id);
                   closeModal?.();
@@ -232,7 +251,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
                 {t("remove")}
               </DialogButton>
             ) : null}
-            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => closeModal?.()}>
+            <DialogButton className="ms-own" style={BTN} onClick={() => closeModal?.()}>
               {t("win_close")}
             </DialogButton>
           </Focusable>

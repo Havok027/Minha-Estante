@@ -1,14 +1,15 @@
-import { DialogButton, Focusable, showModal } from "@decky/ui";
+import { DialogButton, Focusable, Navigation, showModal } from "@decky/ui";
 import { useMemo } from "react";
 import InlineDropdown from "./dropdown";
 import GoalModal from "./GoalModal";
+import { openGameMenu } from "./GameMenu";
 import { localeTag, t, useLang } from "./i18n";
 import { useDashboard } from "./insights";
 import { formatHours } from "./logic";
 import Ring from "./Ring";
 import { useGames } from "./store";
 import { ACCENT, BTN, BTN_ON, LIVE_COLOR, LIVE_ICON, STATUS_COLORS, STATUS_ICONS } from "./theme";
-import type { Period, Status } from "./types";
+import type { Game, Period, Status } from "./types";
 
 export type PickKey = Status | "decide" | "live";
 
@@ -21,6 +22,16 @@ interface Props {
 }
 
 const PERIODS: Period[] = ["month", "year", "all"];
+
+let lastOpen = 0;
+
+/** Abre a janela do jogo; no menu rápido fecha o painel antes. Ignora toque duplo (onActivate + onClick). */
+function openCurrent(g: Game, fromQam?: boolean) {
+  if (Date.now() - lastOpen < 600) return;
+  lastOpen = Date.now();
+  if (fromQam) Navigation.CloseSideMenus();
+  openGameMenu(g);
+}
 
 export default function Dashboard({ period, onPeriod, decideCount, onPick, compact }: Props) {
   useLang();
@@ -103,13 +114,28 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
         </div>
       </div>
 
-      <div className="ms-panel ms-now">
-        <span className="ms-ico">🎮</span>
-        <div>
-          <b>{current ? current.name : t("nothing_running")}</b>
-          <small>{current ? formatHours(current.playtime_min) : t("add_to_queue")}</small>
+      {current ? (
+        <Focusable
+          className="ms-panel ms-now ms-link"
+          onActivate={() => openCurrent(current, compact)}
+          onClick={() => openCurrent(current, compact)}
+          onOKActionDescription={t("open_game")}
+        >
+          <span className="ms-ico">🎮</span>
+          <div>
+            <b>{current.name}</b>
+            <small>{formatHours(current.playtime_min)}</small>
+          </div>
+        </Focusable>
+      ) : (
+        <div className="ms-panel ms-now">
+          <span className="ms-ico">🎮</span>
+          <div>
+            <b>{t("nothing_running")}</b>
+            <small>{t("add_to_queue")}</small>
+          </div>
         </div>
-      </div>
+      )}
 
       <Focusable className="ms-tiles" {...({ "flow-children": "grid" } as any)}>
         {tiles.map((x) => (

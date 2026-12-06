@@ -5,7 +5,7 @@ import { t, useLang } from "./i18n";
 import { postReview } from "./post";
 import { SECTIONS, countFilled, filled, isComplete, toStored, toggle } from "./review";
 import type { Answers, Review } from "./review";
-import { CSS } from "./styles";
+import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON, statusBtn } from "./theme";
 import type { Game } from "./types";
 import { toaster } from "@decky/api";
@@ -58,8 +58,8 @@ export default function ReviewModal({ game, initial, onSaved, onPosted, closeMod
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-      <style>{CSS}</style>
-      <div className="ms-rv">
+      <style>{CSS_ALL}</style>
+      <div className="ms-rv ms-glass-scope">
         <div className="ms-rv-head">
           <div className="ms-rv-title">
             <b>{game.name}</b>

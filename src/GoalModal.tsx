@@ -1,5 +1,6 @@
-import { ButtonItem, ModalRoot, PanelSection, PanelSectionRow, TextField } from "@decky/ui";
+import { ModalRoot, PanelSection, PanelSectionRow, TextField } from "@decky/ui";
 import { useState } from "react";
+import { GButton, Skin } from "./ui";
 import { useSettings, saveSetting } from "./store";
 import { useT } from "./i18n";
 
@@ -15,13 +16,13 @@ export default function GoalModal({ period, closeModal }: Props) {
   const [value, setValue] = useState(settings[key] ?? "");
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
+      <Skin>
       <PanelSection title={t("goal_label")}>
         <PanelSectionRow>
           <TextField mustBeNumeric value={value} onChange={(e) => setValue(e.target.value)} />
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
+           <GButton
             onClick={async () => {
               const n = Math.max(0, parseInt(value, 10) || 0);
               await saveSetting(key, String(n));
@@ -29,9 +30,10 @@ export default function GoalModal({ period, closeModal }: Props) {
             }}
           >
             {t("save")}
-          </ButtonItem>
+          </GButton>
         </PanelSectionRow>
       </PanelSection>
+      </Skin>
     </ModalRoot>
   );
 }

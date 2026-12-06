@@ -1,10 +1,9 @@
-import {
-  ButtonItem, ConfirmModal, Navigation, PanelSection, PanelSectionRow, showModal,
-} from "@decky/ui";
+import { ConfirmModal, Navigation, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
 import AddGameModal from "./AddGameModal";
 import Dashboard from "./Dashboard";
 import GameDetail from "./GameDetail";
+import HelpModal from "./HelpModal";
 import { getLanguagePref, t, useT } from "./i18n";
 import type { LangPref } from "./i18n";
 import { useCandidates } from "./insights";
@@ -14,11 +13,20 @@ import {
   useHltbProgress, useSettings,
 } from "./store";
 import InlineDropdown from "./dropdown";
-import { CSS, CSS_DASH, CSS_FOCUS, CSS_GLASS } from "./styles";
+import { CSS_ALL } from "./styles";
+import { GButton } from "./ui";
 import { ROUTE } from "./types";
 import type { Period } from "./types";
 
 const THRESHOLDS = [50, 60, 70, 80, 90];
+
+const showConfidenceHelp = () =>
+  showModal(
+    <HelpModal
+      title={t("confirm_threshold")}
+      lines={[t("conf_help_1"), t("conf_help_2"), t("conf_help_3")]}
+    />
+  );
 
 export default function QamPanel() {
   useT();
@@ -45,8 +53,8 @@ export default function QamPanel() {
   const thresholds = THRESHOLDS.map((n) => ({ data: n, label: `${n}%` }));
 
   return (
-    <div className="ms-glass-scope">
-      <style>{CSS + CSS_DASH + CSS_GLASS + CSS_FOCUS}</style>
+    <div className="ms-glass-scope ms-qam">
+      <style>{CSS_ALL}</style>
       {running ? (
         <PanelSection>
           <PanelSectionRow>
@@ -71,33 +79,26 @@ export default function QamPanel() {
       </PanelSection>
       <PanelSection>
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
+          <GButton
+            on
             onClick={() => {
               Navigation.CloseSideMenus();
               Navigation.Navigate(ROUTE);
             }}
           >
             {t("open_shelf")}
-          </ButtonItem>
+          </GButton>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
-            description={progress ? t("hltb_progress", { done: progress.done, total: progress.total }) : undefined}
-            onClick={() => void syncNow()}
-          >
-            {t("sync")}
-          </ButtonItem>
+          <GButton onClick={() => void syncNow()}>
+            {progress ? `${t("sync")} · ${t("hltb_progress", { done: progress.done, total: progress.total })}` : t("sync")}
+          </GButton>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={() => showModal(<AddGameModal />)}>
-            {t("add_game")}
-          </ButtonItem>
+          <GButton onClick={() => showModal(<AddGameModal />)}>{t("add_game")}</GButton>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
+          <GButton
             onClick={() =>
               showModal(
                 <ConfirmModal
@@ -111,7 +112,7 @@ export default function QamPanel() {
             }
           >
             {t("reset")}
-          </ButtonItem>
+          </GButton>
         </PanelSectionRow>
         <PanelSectionRow>
           <InlineDropdown
@@ -119,6 +120,7 @@ export default function QamPanel() {
             options={thresholds}
             selected={Number(settings.confirm_threshold ?? 60)}
             onChange={(n) => void saveSetting("confirm_threshold", String(n))}
+            onHelp={showConfidenceHelp}
           />
         </PanelSectionRow>
         <PanelSectionRow>

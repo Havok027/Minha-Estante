@@ -1,7 +1,8 @@
 import {
-  ButtonItem, ModalRoot, PanelSection, PanelSectionRow, TextField,
+  ModalRoot, PanelSection, PanelSectionRow, TextField,
 } from "@decky/ui";
 import { useState } from "react";
+import { GButton, Skin } from "./ui";
 import { hltbLinkEntry, hltbLinkId, hltbSearch } from "./api";
 import { t, useT } from "./i18n";
 import { formatHours } from "./logic";
@@ -32,6 +33,7 @@ export default function HltbModal({ game, closeModal }: Props) {
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
+      <Skin>
       <PanelSection title={game.name}>
         {game.hltb_name ? (
           <PanelSectionRow>
@@ -45,8 +47,7 @@ export default function HltbModal({ game, closeModal }: Props) {
           <TextField label={t("hltb_query")} value={query} onChange={(e) => setQuery(e.target.value)} />
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
+           <GButton
             disabled={busy || !query.trim()}
             onClick={async () => {
               setBusy(true);
@@ -61,7 +62,7 @@ export default function HltbModal({ game, closeModal }: Props) {
             }}
           >
             {t("search")}
-          </ButtonItem>
+          </GButton>
         </PanelSectionRow>
         {error ? (
           <PanelSectionRow>
@@ -75,8 +76,8 @@ export default function HltbModal({ game, closeModal }: Props) {
         ) : null}
         {(results ?? []).slice(0, 8).map((r) => (
           <PanelSectionRow key={r.id}>
-            <ButtonItem
-              layout="below"
+             <GButton
+              wide
               onClick={async () => {
                 try {
                   done(await hltbLinkEntry(game.id, r));
@@ -86,15 +87,14 @@ export default function HltbModal({ game, closeModal }: Props) {
               }}
             >
               {r.name} · {t("hltb_main")} {fmt(r.main_min)} · {t("hltb_full")} {fmt(r.full_min)}
-            </ButtonItem>
+            </GButton>
           </PanelSectionRow>
         ))}
         <PanelSectionRow>
           <TextField mustBeNumeric label={t("hltb_id")} value={idText} onChange={(e) => setIdText(e.target.value)} />
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
+           <GButton
             disabled={busy || !/^\d+$/.test(idText)}
             onClick={async () => {
               setBusy(true);
@@ -109,9 +109,10 @@ export default function HltbModal({ game, closeModal }: Props) {
             }}
           >
             {t("hltb_use_id")}
-          </ButtonItem>
+          </GButton>
         </PanelSectionRow>
       </PanelSection>
+      </Skin>
     </ModalRoot>
   );
 }

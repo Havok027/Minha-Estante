@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { collectAchievements } from "./achievements";
 import {
   addManual, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
-  reorderGames, resetProgress, setLive, setPlatform, setSetting, setStatus, startHltb, syncSteam,
+  reorderGames, resetProgress, setCover, setLive, setPlatform, setSetting, setStatus, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
 import type { LangPref } from "./i18n";
@@ -93,6 +93,11 @@ export async function changeLive(id: number, value: boolean | null): Promise<voi
   if (g) applyGame(g);
 }
 
+export async function changeCover(id: number, url: string | null): Promise<void> {
+  const g = await setCover(id, url);
+  if (g) applyGame(g);
+}
+
 export async function changePlatform(id: number, platform: Platform): Promise<void> {
   const g = await setPlatform(id, platform);
   if (g) applyGame(g);
@@ -111,8 +116,8 @@ export async function ignoreCandidate(id: number): Promise<void> {
   if (g) applyGame(g);
 }
 
-export async function createManual(name: string, platform: Platform): Promise<void> {
-  const g = await addManual(name, platform, null);
+export async function createManual(name: string, platform: Platform, status: Status | null = null): Promise<void> {
+  const g = await addManual(name, platform, status);
   games = [...games, g];
   emit();
 }

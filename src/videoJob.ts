@@ -1,15 +1,14 @@
 import { toaster } from "@decky/api";
 import { saveVideoChunk } from "./api";
+import { coverUrls } from "./cover";
 import { renderCredits, uploadVideo } from "./credits";
 import type { CreditBlock, CreditsData } from "./credits";
 import { t } from "./i18n";
 import { hoursNum } from "./logic";
 import type { MusicId } from "./music";
-import { SECTIONS, finalScore } from "./review";
+import { SECTIONS, countFilled, finalScore, isComplete } from "./review";
 import type { Review } from "./review";
 import type { Game } from "./types";
-
-const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
 
 /** Nome da conta Steam de quem está jogando (o "protagonista" dos créditos). */
 export function steamName(): string {
@@ -65,15 +64,29 @@ export function buildCredits(game: Game, full: Review): CreditsData {
   return {
     title: game.name,
     subtitle,
-    coverUrl: game.appid !== null ? `${CDN}/${game.appid}/library_600x900.jpg` : null,
+    coverUrl: coverUrls(game)[0] ?? null,
     blocks,
   };
 }
 
 let busy = false;
 
+const two = (n: number): string => String(n).padStart(2, "0");
+
+/** Nome no padrão dos clipes do Steam: clip_<appid>_<data>_<hora>_<jogo>. */
+function clipName(game: Game): string {
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+  return `clip_${game.appid ?? 0}_${stamp}_${game.name}`;
+}
+
 /** Cria o vídeo em segundo plano (a navegação continua livre) e avisa quando terminar. */
 export async function startVideoJob(game: Game, review: Review, music: MusicId): Promise<void> {
+  if (!isComplete(review.answers)) {
+    // o vídeo só sai com o Postar completo
+    toaster.toast({ title: t("video_locked_title"), body: t("video_locked", { n: countFilled(review.answers), total: SECTIONS.length }) });
+    return;
+  }
   if (busy) {
     toaster.toast({ title: t("video_started"), body: t("video_started_body") });
     return;
@@ -82,8 +95,9 @@ export async function startVideoJob(game: Game, review: Review, music: MusicId):
   toaster.toast({ title: t("video_started"), body: t("video_started_body") });
   try {
     const blob = await renderCredits(buildCredits(game, review), music, () => undefined);
-    const file = await uploadVideo(blob, game.name, saveVideoChunk);
+    const file = await uploadVideo(blob, clipName(game), saveVideoChunk);
     toaster.toast({ title: t("video_saved"), body: file });
+    if (!file.toLowerCase().endsWith(".mp4")) toaster.toast({ title: t("video_webm_warn"), body: game.name });
   } catch (e) {
     console.warn("[Minha Estante] vídeo", e);
     toaster.toast({ title: t("video_error"), body: game.name });

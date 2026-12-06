@@ -5,7 +5,7 @@ import { MUSICS, previewMusic, stopPreview } from "./music";
 import type { MusicId } from "./music";
 import type { Review } from "./review";
 import { saveSetting, useSettings } from "./store";
-import { CSS } from "./styles";
+import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON } from "./theme";
 import type { Game } from "./types";
 import { startVideoJob } from "./videoJob";
@@ -38,8 +38,8 @@ export default function VideoModal({ game, review, closeModal }: Props) {
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-      <style>{CSS}</style>
-      <div className="ms-rv">
+      <style>{CSS_ALL}</style>
+      <div className="ms-rv ms-glass-scope">
         <div className="ms-rv-title">
           <b>{game.name}</b>
           <span>{t("video_title")}</span>

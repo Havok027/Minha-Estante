@@ -1,5 +1,7 @@
 import { DialogButton, Focusable, Navigation, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
+import { coverUrls } from "./cover";
+import { openGameMenu } from "./GameMenu";
 import HltbModal from "./HltbModal";
 import { t, useLang } from "./i18n";
 import { formatHours } from "./logic";
@@ -8,24 +10,28 @@ import { startHltbJob } from "./store";
 import { BTN } from "./theme";
 import type { Game, Status } from "./types";
 
-const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
+let lastOpen = 0;
 const QUICK: Status[] = ["playing", "finished", "dropped"];
 
 /** Tela do jogo em execução (menu rápido): dados, tempos do HLTB e adição rápida. */
 export default function GameDetail({ game }: { game: Game }) {
   useLang();
-  const [imgOk, setImgOk] = useState(true);
+  const [step, setStep] = useState(0);
   const needsHltb = game.appid !== null && game.hltb_source === null;
 
+  useEffect(() => setStep(0), [game.cover_url]);
   useEffect(() => {
     if (needsHltb) void startHltbJob([game.id]);
   }, [game.id, needsHltb]);
 
+  // tocar no card abre a janela do jogo (a mesma da estante); ignora o toque duplo onActivate + onClick
   const openPage = () => {
-    if (game.appid === null) return;
+    if (Date.now() - lastOpen < 600) return;
+    lastOpen = Date.now();
     Navigation.CloseSideMenus();
-    Navigation.Navigate(`/library/app/${game.appid}`); // página do jogo na biblioteca da Steam
+    openGameMenu(game);
   };
+  const src = coverUrls(game)[step] ?? null;
 
   const main = game.hltb_main_min ?? 0;
   const full = game.hltb_full_min ?? 0;
@@ -37,16 +43,9 @@ export default function GameDetail({ game }: { game: Game }) {
 
   return (
     <div className="ms-detail">
-      <div className="ms-detail-head">
-        {game.appid !== null && imgOk ? (
-          <Focusable style={{ flex: "none" }} onActivate={openPage} onClick={openPage}>
-            <img
-              src={`${CDN}/${game.appid}/library_600x900.jpg`}
-              alt=""
-              decoding="async"
-              onError={() => setImgOk(false)}
-            />
-          </Focusable>
+      <Focusable className="ms-detail-head" onActivate={openPage} onClick={openPage} onOKActionDescription={t("open_game")}>
+        {src ? (
+          <img src={src} alt="" decoding="async" onError={() => setStep((n) => n + 1)} />
         ) : null}
         <div className="ms-detail-info">
           <b>{game.name}</b>
@@ -73,7 +72,7 @@ export default function GameDetail({ game }: { game: Game }) {
             </span>
           ) : null}
         </div>
-      </div>
+      </Focusable>
       {main > 0 ? (
         <div className="ms-bar">
           <i style={{ transform: `scaleX(${pct})` }} />
@@ -86,7 +85,8 @@ export default function GameDetail({ game }: { game: Game }) {
       ) : null}
       <StatusButtons game={game} list={list} />
       <DialogButton
-        style={{ ...BTN, padding: "6px 10px", fontSize: 13, width: "100%" }}
+        className="ms-own"
+        style={BTN}
         onClick={() => showModal(<HltbModal game={game} />)}
       >
         {t("hltb_fix")}

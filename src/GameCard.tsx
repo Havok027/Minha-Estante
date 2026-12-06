@@ -1,19 +1,11 @@
 import { Focusable } from "@decky/ui";
 import { memo, useRef, useState } from "react";
+import { coverUrls } from "./cover";
 import { formatHours } from "./logic";
 import { t } from "./i18n";
 import { STATUS_COLORS, statusFg } from "./theme";
 import { SPINE_STYLE, platformColor } from "./types";
 import type { Game, ShelfView } from "./types";
-
-const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
-
-function coverUrl(g: Game, step: number): string | null {
-  if (g.appid === null) return null;
-  if (step === 0) return `${CDN}/${g.appid}/library_600x900.jpg`;
-  if (step === 1) return `${CDN}/${g.appid}/header.jpg`;
-  return null;
-}
 
 /** Tamanho da letra da fita na lombada, para o nome inteiro caber (STEAM, PLAYSTATION…). */
 function ribSize(label: string): number {
@@ -30,7 +22,7 @@ interface Props {
 
 /** Card da estante: capa da Steam com a fita da plataforma por cima (ou a lombada, no modo Lombadas). */
 function GameCardBase({ g, view, onOpen }: Props) {
-  const [step, setStep] = useState(g.appid === null ? 2 : 0);
+  const [step, setStep] = useState(0);
   const cell = useRef<HTMLDivElement>(null);
   const color = platformColor(g.platform);
   const open = () => {
@@ -60,7 +52,7 @@ function GameCardBase({ g, view, onOpen }: Props) {
     );
   }
 
-  const src = coverUrl(g, step);
+  const src = coverUrls(g)[step] ?? null;
   return (
     <div className="ms-cell" data-gid={g.id} ref={cell}>
       <Focusable className="ms-card" onActivate={open} onOKActionDescription={t("actions")}>
@@ -98,6 +90,8 @@ const GameCard = memo(
         a.g.name === b.g.name &&
         a.g.status === b.g.status &&
         a.g.platform === b.g.platform &&
+        a.g.cover_url === b.g.cover_url &&
+        a.g.is_live === b.g.is_live &&
         a.g.playtime_min === b.g.playtime_min))
 );
 

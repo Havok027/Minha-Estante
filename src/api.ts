@@ -21,6 +21,16 @@ export const saveReview = callable<
 >("save_review");
 export const saveVideoChunk = callable<[name: string, index: number, b64: string, ext: string], string>("save_video_chunk");
 export const setLive = callable<[id: number, value: boolean | null], Game | null>("set_live");
+export interface CoverOption {
+  url: string;
+  thumb: string;
+  w: number;
+  h: number;
+}
+export const sgdbFind = callable<[id: number, query: string | null], { game: string | null; grids: CoverOption[] }>(
+  "sgdb_find"
+);
+export const setCover = callable<[id: number, url: string | null], Game | null>("set_cover");
 export const deleteGame = callable<[id: number], boolean>("delete_game");
 export const getSettings = callable<[], Record<string, string>>("get_settings");
 export const setSetting = callable<[key: string, value: string], boolean>("set_setting");

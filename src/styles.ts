@@ -272,3 +272,79 @@ export const CSS_FOCUS = `
   box-shadow: 0 0 0 2px #4b6bff, 0 0 18px 3px rgba(75,107,255,.5) !important; transition: box-shadow 140ms ease; }
 @media (prefers-reduced-motion: reduce) { .ms-tile, .ms-dcard, .ms-card, .ms-spine, .ms-idd-head, .ms-idd-item { transition: none; } }
 `;
+
+/**
+ * Pegada gamer (dark, alto contraste): superfícies escuras com profundidade, bordas definidas, foco azul-violeta luminoso
+ * e o MESMO tamanho/alinhamento de botão em todas as telas. Vem depois de CSS_FOCUS e vence por especificidade/!important.
+ */
+export const CSS_GAMER = `
+.ms-glass-scope, .ms-page, .ms-win, .ms-modal, .ms-rv { --ms-h: 44px; --ms-r: 14px; --ms-line: rgba(124,92,255,.30);
+  --ms-s1: #181c3a; --ms-s2: #0f1226; --ms-acc: #7c5cff; --ms-foc: #4b6bff; }
+
+/* superfícies */
+.ms-dash .ms-panel, .ms-dash .ms-tile, .ms-detail, .ms-dcard, .ms-crow, .ms-rrow, .ms-rv-sec, .ms-win-panel {
+  background: linear-gradient(180deg, var(--ms-s1), var(--ms-s2)) !important; backdrop-filter: none !important;
+  border: 1px solid var(--ms-line) !important; border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.05); }
+.ms-dash .ms-panel { box-shadow: 0 6px 16px rgba(0,0,0,.38), inset 3px 0 0 var(--ms-acc), inset 0 1px 0 rgba(255,255,255,.05); }
+.ms-win { background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #0c0e1c 70%) !important; border: 1px solid var(--ms-line) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+.ms-selbar { background: linear-gradient(180deg, #1c2150, #10132c) !important; border: 1px solid var(--ms-line) !important; }
+.ms-goal h3, .ms-rv-title b, .ms-win-name { letter-spacing: .3px; }
+.ms-res, .ms-hint, .ms-seltxt { opacity: .78; }
+.ms-now[class*="ms-link"], .ms-link { cursor: pointer; }
+
+/* botões: mesma altura, centralizados, sem quebra (resolve o "Live service" torto) */
+.ms-win-row, .ms-btnrow { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; align-items: stretch; }
+.ms-btnrow.wrap { flex-wrap: nowrap; }
+.ms-btnrow.g3 { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ms-win-row.post { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 72px; }
+.ms-win-row .ms-own, .ms-btnrow .ms-own, .ms-modal-actions .ms-own, .ms-qam .ms-own, .ms-toolbar .ms-own, .ms-modal .ms-own:not(.ms-opt) {
+  height: var(--ms-h) !important; min-height: var(--ms-h) !important; padding: 0 10px !important; margin: 0 !important;
+  box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  gap: 6px; line-height: 1.1 !important; white-space: nowrap; overflow: hidden; width: auto !important; min-width: 0 !important;
+  border-radius: var(--ms-r) !important; flex: none !important; }
+.ms-win-row.actions .ms-own { font-size: 13px !important; }
+.ms-dcard, .ms-selbar { --ms-h: 38px; }
+.ms-dcard .ms-btnrow .ms-own, .ms-selbar .ms-btnrow .ms-own { font-size: 12px !important; padding: 0 6px !important; }
+.ms-detail { --ms-h: 40px; }
+.ms-detail .ms-btnrow .ms-own { font-size: 12px !important; padding: 0 4px !important; }
+.ms-toolbar { --ms-h: 40px; }
+.ms-toolbar .ms-own { padding: 0 16px !important; }
+.ms-opts .ms-own { min-height: var(--ms-h); height: auto; }
+.ms-modal .ms-own.ms-opt { min-height: var(--ms-h); height: auto; padding: 8px 14px; white-space: normal; justify-content: flex-start; text-align: left; border-radius: var(--ms-r); }
+.ms-ico-live { font-size: 16px; line-height: 1; display: inline-block; }
+.ms-win-row .ms-own.ms-locked { opacity: .55; }
+.ms-win-hint { font-size: 12px; padding: 0 6px; opacity: .85; }
+.ms-win-hint.ready { color: #4ade80; opacity: 1; }
+.ms-modal { width: 100%; box-sizing: border-box; padding: 4px 6px; display: flex; flex-direction: column; gap: 10px; }
+.ms-modal-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 6px; }
+.ms-modal-label { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; opacity: .85; padding: 2px 6px 0; }
+.ms-helptext p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; opacity: .92; }
+
+/* QAM */
+.ms-qam .ms-own { margin: 0 !important; }
+
+/* ajuda (?) ao lado do rótulo */
+.ms-idd-labelrow { display: flex; align-items: center; gap: 8px; padding: 4px 6px 0; }
+.ms-idd-labelrow .ms-idd-label { padding: 0; }
+.ms-help { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px; color: #fff; border: 1px solid rgba(124,92,255,.7); background: rgba(124,92,255,.2);
+  transition: box-shadow 140ms ease, border-color 140ms ease; }
+
+/* capas (SteamGridDB) */
+.ms-cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 46vh; overflow-y: auto; padding: 6px 4px; }
+.ms-thumb { aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; border: 1px solid var(--ms-line); background: #0c0e1c; transition: box-shadow 140ms ease, border-color 140ms ease; }
+.ms-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* foco luminoso também nos itens novos e nas abas */
+.ms-help.gpfocus, .ms-help:focus-visible, .ms-thumb.gpfocus, .ms-thumb:focus-visible, .ms-link.gpfocus, .ms-link:focus-visible,
+.ms-detail-head.gpfocus, .ms-detail-head:focus-visible,
+.ms-page [class*="gamepadtabbedpage_Tab_"].gpfocus {
+  border-color: var(--ms-foc) !important; outline: none !important;
+  box-shadow: 0 0 0 2px var(--ms-foc), 0 0 18px 3px rgba(75,107,255,.5), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
+.ms-link.gpfocus, .ms-detail-head.gpfocus { border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) { .ms-help, .ms-thumb { transition: none; } }
+`;
+
+/** Tudo junto, para modais e telas. */
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER;

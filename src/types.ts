@@ -28,6 +28,7 @@ export interface Game {
   tag_live?: number | null;
   is_live?: number;
   purchased_at?: number;
+  cover_url?: string | null;
 }
 
 export type Period = "month" | "year" | "all";
