@@ -6,8 +6,11 @@ import time
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-OPEN_STATUSES = (None, "playing", "queue")
-MIN_PLAYTIME_MIN = 60
+MIN_PLAYTIME_MIN = 30  # abaixo disso o jogo só fica mapeado, sem card
+ACH_FINISHED_PCT = 85  # conquistas a partir daqui sugerem "zerei"
+DROPPED_DAYS = 365  # sem jogar há mais de 1 ano sugere "desisti"
+PLAYING_DAYS = 60  # jogado nos últimos 60 dias sugere "jogando"
+_ORDER = {"finished": 0, "playing": 1, "dropped": 2, None: 3}
 
 _NOISE = re.compile(
     r"\b(the|goty|game of the year( edition)?|definitive edition|complete edition|"
@@ -72,20 +75,46 @@ def estimate(
     }
 
 
-def suggest(
+def candidates(
     games: List[Dict[str, Any]], threshold: int = 60, now: Optional[float] = None
 ) -> List[Dict[str, Any]]:
-    """Lista 'Para confirmar'. Nunca marca nada: só separa para o usuário escolher."""
+    """Cards "Para decidir": jogos mapeados e já jogados que ainda não estão na estante.
+    Cada card traz uma sugestão (zerei, jogando ou desisti), mas quem escolhe é o usuário."""
+    now = time.time() if now is None else now
     out: List[Dict[str, Any]] = []
     for g in games:
-        if g.get("status") not in OPEN_STATUSES or g.get("hltb_dismissed"):
+        if g.get("status") is not None or g.get("hltb_dismissed"):
             continue
-        main = int(g.get("hltb_main_min") or 0)
         played = int(g.get("playtime_min") or 0)
-        if main <= 0 or played < MIN_PLAYTIME_MIN:
+        if played < MIN_PLAYTIME_MIN:
             continue
-        est = estimate(played, main, int(g.get("last_played") or 0), now)
+        last = int(g.get("last_played") or 0)
+        idle_days = int(max(0.0, now - last) / 86400) if last else None
+        main = int(g.get("hltb_main_min") or 0)
+        est = estimate(played, main, last, now) if main > 0 else None
+        total = int(g.get("ach_total") or 0)
+        ach_pct = round(100 * int(g.get("ach_unlocked") or 0) / total) if total > 0 else None
+
+        suggestion: Optional[str] = None
+        strength = 0
         if est and est["confidence"] >= threshold:
-            out.append({"id": g["id"], **est})
-    out.sort(key=lambda x: (-x["confidence"], x["id"]))
+            suggestion, strength = "finished", est["confidence"]
+        elif ach_pct is not None and ach_pct >= ACH_FINISHED_PCT:
+            suggestion, strength = "finished", ach_pct
+        elif idle_days is not None and idle_days > DROPPED_DAYS:
+            suggestion = "dropped"
+        elif idle_days is not None and idle_days <= PLAYING_DAYS:
+            suggestion = "playing"
+        out.append({
+            "id": g["id"],
+            "suggestion": suggestion,
+            "confidence": est["confidence"] if est else None,
+            "ratio": est["ratio"] if est else None,
+            "idle_days": idle_days,
+            "ach_pct": ach_pct,
+            "_k": (_ORDER[suggestion], -strength, -played, g["id"]),
+        })
+    out.sort(key=lambda c: c["_k"])
+    for c in out:
+        del c["_k"]
     return out

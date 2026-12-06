@@ -4,13 +4,13 @@ Plugin marcador dinâmico de jogos para o [Decky Loader](https://decky.xyz) (Ste
 
 Idiomas: [Português](README.md) · [English](README.en.md) · [Español](README.es.md)
 
-## Recursos (v0.2.0)
-- Sincronização incremental da biblioteca Steam (sob demanda e por evento, com debounce).
+## Recursos (v0.3.0)
+- Mapeia toda a biblioteca Steam (tempo de jogo, último jogado e conquistas); só entra na estante o que você escolher.
+- "Para decidir": cards com horas x tempo do HowLongToBeat, conquistas e última vez jogado, com sugestão (★). Você escolhe Jogando, Zerei, Desisti ou Quero zerar.
+- Conquistas: ranking por percentual; 100% das conquistas = platinado = zerado, e entra sozinho na estante.
 - Visão geral: meta do mês/ano, horas, sequência, jogo em andamento e contadores.
-- Tempos do HowLongToBeat (história e 100%) em segundo plano, com cache e uso offline; correção manual por nome ou ID.
-- "Para confirmar": sugere jogos que provavelmente você zerou; você decide, nada é marcado sozinho.
 - Menu rápido com a tela do jogo aberto e botões coloridos (Jogando, Zerei, Desisti, Platinado).
-- Estante com capas, uma aba por plataforma (L1/R1), X ordena, Y filtra.
+- Estante com capas, uma aba por plataforma (L1/R1), X ordena, Y filtra; Biblioteca com todos os jogos mapeados.
 - Jogos manuais para outras plataformas. Interface em Português, English e Español.
 
 ## Desenvolvimento

@@ -4,7 +4,7 @@ import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
@@ -12,6 +12,8 @@ ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold")
 
 TTL_FOUND = 30 * 86400
 TTL_NONE = 7 * 86400
+TTL_ACH_OPEN = 7 * 86400
+TTL_ACH_NONE = 30 * 86400
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS games (
@@ -45,6 +47,13 @@ CREATE TABLE IF NOT EXISTS hltb (
     dismissed INTEGER NOT NULL DEFAULT 0,
     checked_at INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS ach (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    total INTEGER NOT NULL DEFAULT 0,
+    unlocked INTEGER NOT NULL DEFAULT 0,
+    checked_at INTEGER NOT NULL DEFAULT 0,
+    auto_applied INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS hltb_cache (
     key TEXT PRIMARY KEY,
     payload TEXT NOT NULL,
@@ -56,8 +65,10 @@ GAME_SELECT = """
 SELECT g.*, h.hltb_id AS hltb_id, h.name AS hltb_name,
        h.main_min AS hltb_main_min, h.extra_min AS hltb_extra_min,
        h.full_min AS hltb_full_min, h.source AS hltb_source,
-       h.dismissed AS hltb_dismissed
+       h.dismissed AS hltb_dismissed,
+       a.total AS ach_total, a.unlocked AS ach_unlocked
 FROM games g LEFT JOIN hltb h ON h.game_id = g.id
+LEFT JOIN ach a ON a.game_id = g.id
 """
 
 
@@ -266,7 +277,7 @@ def save_hltb(
     conn.commit()
 
 
-def dismiss_confirmation(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[str, Any]]:
+def dismiss_candidate(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[str, Any]]:
     if get_game(conn, game_id) is None:
         return None
     conn.execute(
@@ -328,3 +339,71 @@ def cache_put(conn: sqlite3.Connection, key: str, payload: str) -> None:
         (key, payload, int(time.time())),
     )
     conn.commit()
+
+
+# -------------------------------------------------------------- conquistas
+
+def save_ach(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> int:
+    """Grava o progresso de conquistas enviado pelo cliente Steam (total 0 = jogo sem conquistas)."""
+    now = int(time.time())
+    ids = {
+        r["appid"]: r["id"]
+        for r in conn.execute("SELECT id, appid FROM games WHERE appid IS NOT NULL")
+    }
+    saved = 0
+    for it in items:
+        try:
+            appid = int(it["appid"])
+            total = max(0, int(it.get("total") or 0))
+            unlocked = min(total, max(0, int(it.get("unlocked") or 0)))
+        except (KeyError, TypeError, ValueError):
+            continue
+        game_id = ids.get(appid)
+        if game_id is None:
+            continue
+        conn.execute(
+            "INSERT INTO ach(game_id, total, unlocked, checked_at) VALUES(?, ?, ?, ?)"
+            " ON CONFLICT(game_id) DO UPDATE SET total=excluded.total,"
+            " unlocked=excluded.unlocked, checked_at=excluded.checked_at",
+            (game_id, total, unlocked, now),
+        )
+        saved += 1
+    conn.commit()
+    return saved
+
+
+def ach_pending(
+    conn: sqlite3.Connection, now: Optional[int] = None, limit: int = 40
+) -> List[Dict[str, Any]]:
+    """Jogos já jogados cujas conquistas ainda precisam ser lidas (ou estão velhas).
+    Jogos com 100% nunca são relidos."""
+    now = int(now if now is not None else time.time())
+    sql = (
+        "SELECT g.id, g.appid FROM games g LEFT JOIN ach a ON a.game_id = g.id"
+        " WHERE g.appid IS NOT NULL AND g.playtime_min > 0 AND ("
+        " a.game_id IS NULL"
+        " OR (a.total = 0 AND a.checked_at < ?)"
+        " OR (a.total > 0 AND a.unlocked < a.total AND a.checked_at < ?))"
+        " ORDER BY g.playtime_min DESC LIMIT ?"
+    )
+    return [dict(r) for r in conn.execute(sql, (now - TTL_ACH_NONE, now - TTL_ACH_OPEN, limit))]
+
+
+def apply_auto_platinum(conn: sqlite3.Connection) -> List[int]:
+    """Jogo com 100% das conquistas é platinado (e portanto zerado) e entra na estante sozinho.
+    Acontece uma vez por jogo: se o usuário mudar o estado depois, a escolha dele vale."""
+    rows = conn.execute(
+        "SELECT g.id FROM games g JOIN ach a ON a.game_id = g.id"
+        " WHERE a.total > 0 AND a.unlocked >= a.total AND a.auto_applied = 0"
+        " AND (g.status IS NULL OR g.status IN ('playing', 'queue', 'finished'))"
+    ).fetchall()
+    promoted = [int(r["id"]) for r in rows]
+    for game_id in promoted:
+        set_status(conn, game_id, "platinum")
+        conn.execute("UPDATE ach SET auto_applied = 1 WHERE game_id = ?", (game_id,))
+    conn.execute(
+        "UPDATE ach SET auto_applied = 1 WHERE total > 0 AND unlocked >= total"
+        " AND game_id IN (SELECT id FROM games WHERE status = 'platinum')"
+    )
+    conn.commit()
+    return promoted

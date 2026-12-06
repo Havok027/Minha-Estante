@@ -4,13 +4,13 @@ Plugin de seguimiento dinámico de juegos para [Decky Loader](https://decky.xyz)
 
 Idiomas: [Português](README.md) · [English](README.en.md) · [Español](README.es.md)
 
-## Funciones (v0.2.0)
-- Sincronización incremental de la biblioteca de Steam (bajo demanda y por evento, con debounce).
+## Funciones (v0.3.0)
+- Mapea toda tu biblioteca de Steam (tiempo de juego, último juego y logros); solo va a la estantería lo que elijas.
+- "Por decidir": tarjetas con horas frente al tiempo de HowLongToBeat, logros y última vez jugado, con sugerencia (★). Eliges Jugando, Terminé, Abandoné o Pendiente.
+- Logros: ranking por porcentaje; 100% de logros = platino = terminado, y entra solo en la estantería.
 - Resumen: meta del mes/año, horas, racha, juego en curso y contadores.
-- Tiempos de HowLongToBeat (historia y 100%) en segundo plano, con caché y uso sin conexión; corrección manual por nombre o ID.
-- "Por confirmar": sugiere juegos que probablemente terminaste; tú decides, nada se marca automáticamente.
 - Panel rápido con el juego abierto y botones de colores (Jugando, Terminé, Abandoné, Platino).
-- Estantería con carátulas, una pestaña por plataforma (L1/R1), X ordena, Y filtra.
+- Estantería con carátulas, una pestaña por plataforma (L1/R1), X ordena, Y filtra; Biblioteca con todos los juegos mapeados.
 - Juegos manuales para otras plataformas. Interfaz en Português, English y Español.
 
 ## Desarrollo

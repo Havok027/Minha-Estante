@@ -9,11 +9,15 @@ _HERE = getattr(decky, "DECKY_PLUGIN_DIR", None) or os.path.dirname(os.path.absp
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
+import deps  # noqa: E402
+
+deps.setup(_HERE, decky.logger)
+
 import db  # noqa: E402
 import estimate  # noqa: E402
 import jobs  # noqa: E402
 import stats  # noqa: E402
-from hltb import HltbEntry, HltbProvider, HowLongToBeatProvider  # noqa: E402
+from hltb import HltbEntry, HltbProvider, LibraryProvider  # noqa: E402
 
 DB_NAME = "estante.db"
 DEFAULT_THRESHOLD = 60
@@ -29,7 +33,7 @@ class Plugin:
 
     def _provider(self) -> HltbProvider:
         if self._provider_obj is None:
-            self._provider_obj = HowLongToBeatProvider()
+            self._provider_obj = LibraryProvider()
         return self._provider_obj
 
     async def _run(self, fn, *args):
@@ -75,7 +79,7 @@ class Plugin:
         return self._start_job(only_ids or None)
 
     async def hltb_search(self, query):
-        entries = await asyncio.to_thread(self._provider().search, query)
+        entries = await self._provider().search(query)
         return [e.to_dict() for e in entries]
 
     async def hltb_link_entry(self, game_id, entry):
@@ -84,23 +88,37 @@ class Plugin:
         return await self._run(db.get_game, game_id)
 
     async def hltb_link_id(self, game_id, hltb_id):
-        e = await asyncio.to_thread(self._provider().detail, int(hltb_id))
+        e = await self._provider().detail(int(hltb_id))
         if e is None:
             raise ValueError("ID não encontrado no HLTB")
         await self._run(db.save_hltb, game_id, e.to_dict(), "manual", 1.0)
         return await self._run(db.get_game, game_id)
 
-    # ---- estimativa e painel
-    async def get_confirmations(self):
+    # ---- conquistas
+    async def get_ach_pending(self, limit=40):
+        return await self._run(db.ach_pending, None, int(limit))
+
+    async def sync_achievements(self, items):
         def work(conn):
-            raw = db.get_settings(conn).get("confirm_threshold")
-            threshold = int(raw) if raw and raw.isdigit() else DEFAULT_THRESHOLD
-            return estimate.suggest(db.list_games(conn), threshold)
+            saved = db.save_ach(conn, items)
+            return {"saved": saved, "promoted": db.apply_auto_platinum(conn)}
 
         return await self._run(work)
 
-    async def dismiss_confirmation(self, game_id):
-        return await self._run(db.dismiss_confirmation, game_id)
+    # ---- cards, ranking e painel
+    async def get_candidates(self):
+        def work(conn):
+            raw = db.get_settings(conn).get("confirm_threshold")
+            threshold = int(raw) if raw and raw.isdigit() else DEFAULT_THRESHOLD
+            return estimate.candidates(db.list_games(conn), threshold)
+
+        return await self._run(work)
+
+    async def dismiss_candidate(self, game_id):
+        return await self._run(db.dismiss_candidate, game_id)
+
+    async def get_ranking(self):
+        return await self._run(lambda conn: stats.ranking(db.list_games(conn)))
 
     async def get_dashboard(self, period="month"):
         def work(conn):

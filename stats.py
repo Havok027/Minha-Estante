@@ -71,4 +71,24 @@ def dashboard(
             "dropped": sum(1 for g in games if g.get("status") == "dropped"),
         },
         "current_id": current["id"] if current else None,
+        "mapped": len(games),
+        "shelf": sum(1 for g in games if g.get("status")),
     }
+
+
+def ranking(games: List[Dict[str, Any]], limit: int = 200) -> List[Dict[str, Any]]:
+    """Ranking de conquistas: jogos com pelo menos 1 conquista, do mais completo ao menos."""
+    rows = []
+    for g in games:
+        total = _int(g.get("ach_total"))
+        unlocked = min(total, _int(g.get("ach_unlocked")))
+        if total <= 0 or unlocked <= 0:
+            continue
+        rows.append({
+            "id": g["id"],
+            "total": total,
+            "unlocked": unlocked,
+            "pct": round(100.0 * unlocked / total, 1),
+        })
+    rows.sort(key=lambda r: (-r["pct"], -r["unlocked"], r["id"]))
+    return rows[:limit]

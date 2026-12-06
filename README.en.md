@@ -4,13 +4,13 @@ A dynamic game tracker plugin for [Decky Loader](https://decky.xyz) (SteamOS): w
 
 Languages: [Português](README.md) · [English](README.en.md) · [Español](README.es.md)
 
-## Features (v0.2.0)
-- Incremental Steam library sync (on demand and event-driven, debounced).
+## Features (v0.3.0)
+- Maps your whole Steam library (playtime, last played and achievements); only what you choose goes on the shelf.
+- "To decide": cards with hours vs HowLongToBeat time, achievements and last played, with a suggestion (★). You pick Playing, Beat it, Dropped or Backlog.
+- Achievements: ranking by percentage; 100% achievements = platinum = beaten, and it joins the shelf automatically.
 - Overview: monthly/yearly goal, hours, streak, current game and counters.
-- HowLongToBeat times (story and 100%) fetched in the background with cache and offline use; manual fix by name or ID.
-- "To confirm": suggests games you probably beat; you decide, nothing is marked automatically.
 - Quick access panel with the running game and colored buttons (Playing, Beat it, Dropped, Platinum).
-- Shelf with covers, one tab per platform (L1/R1), X sorts, Y filters.
+- Shelf with covers, one tab per platform (L1/R1), X sorts, Y filters; Library with every mapped game.
 - Manual entries for other platforms. UI in Portuguese, English and Spanish.
 
 ## Development

@@ -1,8 +1,9 @@
-## v0.2.0
+## v0.3.0
 
-- Tempos do HowLongToBeat (história principal e 100%/platina) para os jogos da Steam, buscados em segundo plano, com cache longo, limite de requisições, novas tentativas e funcionamento offline.
-- Correção manual do vínculo com o HLTB: busca por nome ou ID do HLTB.
-- Nova aba "Para confirmar": jogos que provavelmente foram zerados, com o motivo (ex.: "42 h de 40 h, 92%"). Você escolhe Zerei ou Ainda não; nada é marcado sozinho. A confiança mínima é configurável.
-- Nova "Visão geral" no estilo do app Android: meta (mês/ano), horas jogadas, sequência de meses, jogo em andamento e contadores. Toque em um contador para filtrar a estante.
-- Ao abrir um jogo e abrir o plugin, o menu rápido mostra a tela do jogo com tempos e botões coloridos: Jogando (azul), Zerei (verde), Desisti (vermelho) e Platinado (platina).
-- Código dividido em módulos (banco, HLTB, estimativa, estatísticas e tarefas) com testes.
+- Todos os jogos da biblioteca Steam são mapeados (nome, tempo de jogo, último jogado e conquistas), mas só entram na estante os que você escolhe.
+- Nova aba "Para decidir": cards dos jogos já jogados com os dados lado a lado (horas x tempo do HowLongToBeat, conquistas, última vez que jogou) e uma sugestão (★). Você escolhe Jogando, Zerei, Desisti ou Quero zerar, ou ignora o jogo.
+- Conquistas: leitura pelo cliente Steam, nova aba "Conquistas" com ranking por percentual e progresso no menu rápido do jogo aberto.
+- Jogo com 100% das conquistas é platinado, conta como zerado e entra sozinho na estante.
+- Nova aba "Biblioteca" com todos os jogos mapeados, estejam ou não na estante.
+- Busca no HowLongToBeat agora usa a biblioteca howlongtobeatpy empacotada no plugin, com espera entre buscas, nova tentativa e cache.
+- Leitura da biblioteca mais robusta (várias fontes do cliente Steam) e atualização automática ao fechar um jogo.
