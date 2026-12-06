@@ -65,6 +65,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Instalar dependências Python do backend
+        run: |
+          python -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --only-binary=:all: \
+            --platform any --implementation py --abi none --python-version 3.11 \
+            --target py_modules/vendor -r requirements.txt
+          rm -rf py_modules/vendor/bin
+          mkdir -p py_modules/stdlib_shims
+          cp -r "$(python -c 'import html, os; print(os.path.dirname(html.__file__))')" py_modules/stdlib_shims/html
+          find py_modules -name __pycache__ -type d -prune -exec rm -rf {} +
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
@@ -73,7 +83,7 @@ jobs:
         run: |
           NAME=$(node -p "require('./plugin.json').name")
           mkdir -p "out/$NAME"
-          cp -r dist plugin.json package.json "out/$NAME/"
+          cp -r dist py_modules plugin.json package.json "out/$NAME/"
           for f in *.py README*.md LICENSE*; do
             if [ -f "$f" ]; then cp "$f" "out/$NAME/"; fi
           done
