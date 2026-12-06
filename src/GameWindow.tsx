@@ -222,7 +222,6 @@ export default function GameWindow({ id, from, closeModal }: Props) {
               style={game.is_live ? BTN_ON : BTN}
               onClick={() => void changeLive(game.id, !game.is_live)}
             >
-              <span>{game.is_live ? "■" : "□"}</span>
               <span className="ms-ico-live">♾️</span>
               <span>{t("live_tag")}</span>
             </DialogButton>

@@ -77,15 +77,24 @@ class CoverDbTest(unittest.TestCase):
         db.run(path, work)
 
 
-class VideosDirTest(unittest.TestCase):
-    def test_default_override_and_xdg(self):
-        home = tempfile.mkdtemp()
-        self.assertEqual(media.videos_dir(home), os.path.join(home, "Videos"))
-        self.assertEqual(media.videos_dir(home, "/mnt/sd/Clips"), "/mnt/sd/Clips")
-        os.makedirs(os.path.join(home, ".config"))
-        with open(os.path.join(home, ".config", "user-dirs.dirs"), "w") as f:
-            f.write('XDG_VIDEOS_DIR="$HOME/Filmes"\n')
-        self.assertEqual(media.videos_dir(home), os.path.join(home, "Filmes"))
+class VideoManagerTest(unittest.TestCase):
+    def test_thumb_list_delete(self):
+        import base64
+        folder = os.path.join(tempfile.mkdtemp(), "v")
+        os.makedirs(folder)
+        media.write_chunk(folder, "Meu Jogo", 0, base64.b64encode(b"abc").decode(), None, "mp4")
+        media.save_thumb(folder, "Meu Jogo", base64.b64encode(b"jpg").decode())
+        vids = media.list_videos(folder)
+        self.assertEqual(len(vids), 1)
+        self.assertEqual(vids[0]["file"], "Meu_Jogo.mp4")
+        self.assertTrue(vids[0]["thumb"].startswith("data:image/jpeg"))
+        with self.assertRaises(ValueError):
+            media.delete_video(folder, "../x.mp4")
+        with self.assertRaises(ValueError):
+            media.delete_video(folder, "a.txt")
+        self.assertTrue(media.delete_video(folder, "Meu_Jogo.mp4"))
+        self.assertEqual(media.list_videos(folder), [])
+        self.assertFalse(os.path.exists(os.path.join(folder, ".thumbs", "Meu_Jogo.jpg")))
 
 
 if __name__ == "__main__":

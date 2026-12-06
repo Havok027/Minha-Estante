@@ -20,6 +20,16 @@ export const saveReview = callable<
   Record<string, number[] | string>
 >("save_review");
 export const saveVideoChunk = callable<[name: string, index: number, b64: string, ext: string], string>("save_video_chunk");
+export interface VideoFile {
+  file: string;
+  name: string;
+  size: number;
+  mtime: number;
+  thumb: string | null;
+}
+export const saveVideoThumb = callable<[name: string, b64: string], string>("save_video_thumb");
+export const listVideos = callable<[], VideoFile[]>("list_videos");
+export const deleteVideo = callable<[file: string], boolean>("delete_video");
 export const setLive = callable<[id: number, value: boolean | null], Game | null>("set_live");
 export interface CoverOption {
   url: string;

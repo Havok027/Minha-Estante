@@ -1,4 +1,4 @@
-import { DialogButton, Focusable, ModalRoot } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot, TextField } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { t, useLang } from "./i18n";
 import { MUSICS, previewMusic, stopPreview } from "./music";
@@ -8,7 +8,7 @@ import { saveSetting, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON } from "./theme";
 import type { Game } from "./types";
-import { startVideoJob } from "./videoJob";
+import { startVideoJob, steamName } from "./videoJob";
 
 interface Props {
   game: Game;
@@ -22,7 +22,13 @@ export default function VideoModal({ game, review, closeModal }: Props) {
   const settings = useSettings();
   const [music, setMusic] = useState<MusicId>((settings.video_music as MusicId) || "padrao");
 
+  const [player, setPlayer] = useState(settings.video_name ?? "");
   useEffect(() => stopPreview, []);
+  useEffect(() => {
+    // sem nome salvo: usa o nome do perfil Steam
+    if (!settings.video_name) void steamName().then((n) => setPlayer((p) => p || n));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const pick = (id: MusicId) => {
     setMusic(id);
@@ -32,7 +38,8 @@ export default function VideoModal({ game, review, closeModal }: Props) {
   const make = () => {
     stopPreview();
     void saveSetting("video_music", music);
-    void startVideoJob(game, review, music);
+    if (player.trim()) void saveSetting("video_name", player.trim());
+    void startVideoJob(game, review, music, player.trim() || "Você");
     closeModal?.();
   };
 
@@ -44,6 +51,8 @@ export default function VideoModal({ game, review, closeModal }: Props) {
           <b>{game.name}</b>
           <span>{t("video_title")}</span>
         </div>
+        <div className="ms-rv-sh">{t("video_name_label")}</div>
+        <TextField value={player} onChange={(e) => setPlayer(e.target.value)} />
         <div className="ms-rv-sh">{t("video_music")}</div>
         <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
           {MUSICS.map((m) => (

@@ -155,7 +155,7 @@ function pickMime(): string {
 
 /** Desenha os créditos subindo (como o "Rolar os créditos" do app), grava com a música escolhida e devolve o vídeo. */
 export async function renderCredits(
-  d: CreditsData, music: MusicId, onProgress: (p: number) => void
+  d: CreditsData, music: MusicId, onProgress: (p: number) => void, onPoster?: (b64: string) => void
 ): Promise<Blob> {
   const cover = d.coverUrl ? await loadImage(d.coverUrl) : null;
   const canvas = document.createElement("canvas");
@@ -191,12 +191,30 @@ export async function renderCredits(
     rec.onerror = () => reject(new Error("falha ao gravar"));
   });
 
+  let posterDone = false;
+  const snapshot = () => {
+    // miniatura (JPEG pequeno) do quadro de abertura, para o gerenciador de vídeos
+    try {
+      const small = document.createElement("canvas");
+      small.width = 135;
+      small.height = Math.round((135 * H) / W);
+      small.getContext("2d")?.drawImage(canvas, 0, 0, small.width, small.height);
+      onPoster?.(small.toDataURL("image/jpeg", 0.7).split(",")[1]);
+    } catch {
+      /* sem miniatura */
+    }
+  };
+
   const start = performance.now();
   rec.start(500);
   await new Promise<void>((resolve) => {
     const tick = () => {
       const t = (performance.now() - start) / 1000;
       draw(ctx, d, cover, items, Math.min(endScroll, t * SPEED), t);
+      if (!posterDone && t >= 1.2) {
+        posterDone = true;
+        snapshot();
+      }
       onProgress(Math.min(1, t / seconds));
       if (t >= seconds) {
         clearInterval(timer);

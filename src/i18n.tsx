@@ -75,6 +75,9 @@ const pt: Dict = {
   cover_change_key: "Trocar chave", cover_loading: "Buscando capas…", cover_none: "Nenhuma capa encontrada. Tente outro nome.",
   cover_bad_key: "Chave inválida. Confira e salve de novo.", cover_error: "Falha ao buscar capas: {msg}",
   cover_found: "Capas de {game}", cover_pick: "Escolha a capa", cover_remove: "Voltar à capa da Steam", cover_applied: "Capa atualizada",
+  videos_manage: "Gerenciar vídeos", videos_empty: "Nenhum vídeo salvo em Vídeos/Minha Estante.", videos_total: "{n} vídeo(s) · {mb} MB",
+  videos_delete: "Apagar", videos_delete_title: "Apagar vídeo?", videos_delete_desc: "\"{name}\" será apagado do aparelho.",
+  video_name_label: "Nome nos créditos",
   not_on_shelf: "Fora da estante", hltb_wait: "Buscando tempos…", sign: "by Havok027",
 
 };
@@ -150,6 +153,9 @@ const en: Dict = {
   cover_change_key: "Change key", cover_loading: "Searching covers…", cover_none: "No cover found. Try another name.",
   cover_bad_key: "Invalid key. Check it and save again.", cover_error: "Could not search covers: {msg}",
   cover_found: "Covers for {game}", cover_pick: "Pick a cover", cover_remove: "Back to the Steam cover", cover_applied: "Cover updated",
+  videos_manage: "Manage videos", videos_empty: "No videos saved in Videos/Minha Estante.", videos_total: "{n} video(s) · {mb} MB",
+  videos_delete: "Delete", videos_delete_title: "Delete video?", videos_delete_desc: "\"{name}\" will be deleted from the device.",
+  video_name_label: "Name in the credits",
   not_on_shelf: "Not on shelf", hltb_wait: "Looking up times…", sign: "by Havok027",
 
 };
@@ -225,6 +231,9 @@ const es: Dict = {
   cover_change_key: "Cambiar clave", cover_loading: "Buscando portadas…", cover_none: "No se encontró portada. Prueba otro nombre.",
   cover_bad_key: "Clave inválida. Revísala y guarda de nuevo.", cover_error: "No se pudo buscar portadas: {msg}",
   cover_found: "Portadas de {game}", cover_pick: "Elige la portada", cover_remove: "Volver a la portada de Steam", cover_applied: "Portada actualizada",
+  videos_manage: "Gestionar vídeos", videos_empty: "No hay vídeos en Vídeos/Minha Estante.", videos_total: "{n} vídeo(s) · {mb} MB",
+  videos_delete: "Borrar", videos_delete_title: "¿Borrar vídeo?", videos_delete_desc: "\"{name}\" se borrará del dispositivo.",
+  video_name_label: "Nombre en los créditos",
   not_on_shelf: "Fuera de la estantería", hltb_wait: "Buscando tiempos…", sign: "by Havok027",
 
 };

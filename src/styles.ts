@@ -129,7 +129,7 @@ export const CSS_DASH = `
 .ms-detail-info b { font-size: 15px; }
 .ms-detail-info span { opacity: .75; }
 .ms-bar { height: 6px; background: rgba(255,255,255,.22); border-radius: 3px; overflow: hidden; }
-.ms-bar i { display: block; height: 100%; width: 100%; background: #7c5cff;
+.ms-bar i { display: block; height: 100%; width: 100%; background: #4b6bff;
   transform-origin: left center; }
 .ms-crow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0 6px 8px;
   background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; }
@@ -174,7 +174,7 @@ export const CSS_SEL = `
 export const CSS_WIN = `
 .ms-win { --tint: #3b82f6; position: relative; width: 100%; max-width: 900px; box-sizing: border-box; padding: 14px 16px 12px; border-radius: 18px; overflow: hidden;
   min-height: 340px; background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #14161d 72%);
-  border: 1px solid rgba(130,140,255,.28); }
+  border: 1px solid rgba(255,255,255,.12); }
 .ms-win-head { display: flex; gap: 16px; align-items: flex-start; }
 .ms-win-cover { position: relative; flex: none; width: 124px; height: 192px; border-radius: 8px 8px 4px 4px;
   box-shadow: 0 8px 18px rgba(0,0,0,.55); background: #14181f; }
@@ -217,7 +217,7 @@ export const CSS_GLASS = `
 .ms-glass-scope .DialogButton:not(.ms-own), .ms-glass-scope .DialogDropDown {
   border-radius: 16px !important; border: 1px solid rgba(255,255,255,.28) !important;
   background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.05)) !important;
-  backdrop-filter: blur(14px) saturate(140%); box-shadow: 0 8px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.38) !important; }
+  backdrop-filter: blur(14px) saturate(140%); box-shadow: 0 2px 6px rgba(0,0,0,.35) !important; }
 .ms-glass-scope .DialogButton:not(.ms-own).gpfocus, .ms-glass-scope .DialogButton:not(.ms-own):focus, .ms-glass-scope .DialogDropDown.gpfocus {
   background: linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.12)) !important; border-color: #fff !important; }
 .ms-glass-scope [class*="gamepaddialog_Field_"] { background: transparent !important; box-shadow: none !important; }
@@ -225,8 +225,8 @@ export const CSS_GLASS = `
 .ms-page [class*="gamepadtabbedpage_Tab_"] { border-radius: 999px !important; padding: 6px 18px !important; margin: 0 4px !important;
   border: 1px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.04)) !important;
   backdrop-filter: blur(14px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
-.ms-page [class*="gamepadtabbedpage_Tab_"][class*="Active"] { background: linear-gradient(135deg, rgba(150,120,255,.62), rgba(110,80,230,.32)) !important;
-  border-color: rgba(190,170,255,.8); box-shadow: 0 0 16px rgba(124,92,255,.5), inset 0 1px 0 rgba(255,255,255,.45); }
+.ms-page [class*="gamepadtabbedpage_Tab_"][class*="Active"] { background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.10)) !important;
+  border-color: rgba(255,255,255,.5); box-shadow: none; }
 `;
 
 
@@ -245,9 +245,9 @@ export const CSS_FOCUS = `
 .ms-own.gpfocus, .ms-own:focus-visible, .ms-idd-head.gpfocus, .ms-idd-item.gpfocus,
 .ms-glass-scope .DialogButton.gpfocus, .ms-glass-scope .DialogDropDown.gpfocus {
   border-color: #4b6bff !important; outline: none !important;
-  box-shadow: 0 0 0 2px #4b6bff, 0 0 18px 3px rgba(75,107,255,.5), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
+  box-shadow: 0 0 0 2px #4b6bff, 0 0 10px 1px rgba(75,107,255,.35), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
 .ms-tile.gpfocus, .ms-tile:focus-visible, .ms-dcard.gpfocus, .ms-dcard:focus-visible,
-.ms-idd-head.gpfocus, .ms-idd-item.gpfocus { background-color: #1a1c3c !important; }
+.ms-idd-head.gpfocus, .ms-idd-item.gpfocus { background-color: #22252d !important; }
 .ms-dash.compact .ms-tile.gpfocus { transform: none; }
 
 /* lista embutida (como "Geração de quadros"): cabeçalho com seta, itens com ✓ à esquerda */
@@ -267,9 +267,9 @@ export const CSS_FOCUS = `
 /* menus suspensos nativos (janela do jogo etc.) */
 [class*="contextmenu_contextMenuContainer"], [class*="contextmenu_contextMenu_"] {
   border: 1px solid rgba(255,255,255,.16) !important; border-radius: 18px !important; overflow: hidden;
-  background: rgba(16,18,38,.97) !important; }
-[class*="contextmenu_"] .gpfocus { background: #1a1c3c !important; border-radius: 16px;
-  box-shadow: 0 0 0 2px #4b6bff, 0 0 18px 3px rgba(75,107,255,.5) !important; transition: box-shadow 140ms ease; }
+  background: rgba(18,20,26,.97) !important; }
+[class*="contextmenu_"] .gpfocus { background: #22252d !important; border-radius: 16px;
+  box-shadow: 0 0 0 2px #4b6bff, 0 0 10px 1px rgba(75,107,255,.35) !important; transition: box-shadow 140ms ease; }
 @media (prefers-reduced-motion: reduce) { .ms-tile, .ms-dcard, .ms-card, .ms-spine, .ms-idd-head, .ms-idd-item { transition: none; } }
 `;
 
@@ -278,17 +278,16 @@ export const CSS_FOCUS = `
  * e o MESMO tamanho/alinhamento de botão em todas as telas. Vem depois de CSS_FOCUS e vence por especificidade/!important.
  */
 export const CSS_GAMER = `
-.ms-glass-scope, .ms-page, .ms-win, .ms-modal, .ms-rv { --ms-h: 44px; --ms-r: 14px; --ms-line: rgba(124,92,255,.30);
-  --ms-s1: #181c3a; --ms-s2: #0f1226; --ms-acc: #7c5cff; --ms-foc: #4b6bff; }
+.ms-glass-scope, .ms-page, .ms-win, .ms-modal, .ms-rv { --ms-h: 44px; --ms-r: 14px; --ms-line: rgba(255,255,255,.12);
+  --ms-s1: #1b1d24; --ms-s2: #13151a; --ms-acc: #4b6bff; --ms-foc: #4b6bff; }
 
 /* superfícies */
 .ms-dash .ms-panel, .ms-dash .ms-tile, .ms-detail, .ms-dcard, .ms-crow, .ms-rrow, .ms-rv-sec, .ms-win-panel {
   background: linear-gradient(180deg, var(--ms-s1), var(--ms-s2)) !important; backdrop-filter: none !important;
   border: 1px solid var(--ms-line) !important; border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.05); }
-.ms-dash .ms-panel { box-shadow: 0 6px 16px rgba(0,0,0,.38), inset 3px 0 0 var(--ms-acc), inset 0 1px 0 rgba(255,255,255,.05); }
 .ms-win { background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #0c0e1c 70%) !important; border: 1px solid var(--ms-line) !important;
   box-shadow: 0 10px 30px rgba(0,0,0,.55); }
-.ms-selbar { background: linear-gradient(180deg, #1c2150, #10132c) !important; border: 1px solid var(--ms-line) !important; }
+.ms-selbar { background: linear-gradient(180deg, #23262e, #16181d) !important; border: 1px solid var(--ms-line) !important; }
 .ms-goal h3, .ms-rv-title b, .ms-win-name { letter-spacing: .3px; }
 .ms-res, .ms-hint, .ms-seltxt { opacity: .78; }
 .ms-now[class*="ms-link"], .ms-link { cursor: pointer; }
@@ -322,14 +321,25 @@ export const CSS_GAMER = `
 .ms-helptext p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; opacity: .92; }
 
 /* QAM */
-.ms-qam .ms-own { margin: 0 !important; }
+.ms-qam .ms-own { margin: 0 !important; width: 100% !important; }
 
 /* ajuda (?) ao lado do rótulo */
 .ms-idd-labelrow { display: flex; align-items: center; gap: 8px; padding: 4px 6px 0; }
 .ms-idd-labelrow .ms-idd-label { padding: 0; }
 .ms-help { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 14px; color: #fff; border: 1px solid rgba(124,92,255,.7); background: rgba(124,92,255,.2);
+  font-weight: 800; font-size: 14px; color: #fff; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1);
   transition: box-shadow 140ms ease, border-color 140ms ease; }
+
+/* gerenciador de vídeos */
+.ms-vlist { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; padding: 2px 4px; }
+.ms-vrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--ms-line);
+  background: linear-gradient(180deg, var(--ms-s1), var(--ms-s2)); }
+.ms-vthumb { flex: none; width: 54px; height: 96px; border-radius: 8px; overflow: hidden; background: #0c0e12; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.ms-vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-vinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ms-vinfo b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-vinfo span { font-size: 12px; opacity: .7; }
+.ms-vact { flex: none; width: 140px; }
 
 /* capas (SteamGridDB) */
 .ms-cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 46vh; overflow-y: auto; padding: 6px 4px; }
@@ -341,7 +351,7 @@ export const CSS_GAMER = `
 .ms-detail-head.gpfocus, .ms-detail-head:focus-visible,
 .ms-page [class*="gamepadtabbedpage_Tab_"].gpfocus {
   border-color: var(--ms-foc) !important; outline: none !important;
-  box-shadow: 0 0 0 2px var(--ms-foc), 0 0 18px 3px rgba(75,107,255,.5), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
+  box-shadow: 0 0 0 2px var(--ms-foc), 0 0 10px 1px rgba(75,107,255,.35), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
 .ms-link.gpfocus, .ms-detail-head.gpfocus { border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .ms-help, .ms-thumb { transition: none; } }
 `;

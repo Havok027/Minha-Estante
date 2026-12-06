@@ -4,6 +4,7 @@ import AddGameModal from "./AddGameModal";
 import Dashboard from "./Dashboard";
 import GameDetail from "./GameDetail";
 import HelpModal from "./HelpModal";
+import VideosModal from "./VideosModal";
 import { getLanguagePref, t, useT } from "./i18n";
 import type { LangPref } from "./i18n";
 import { useCandidates } from "./insights";
@@ -96,6 +97,9 @@ export default function QamPanel() {
         </PanelSectionRow>
         <PanelSectionRow>
           <GButton onClick={() => showModal(<AddGameModal />)}>{t("add_game")}</GButton>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <GButton onClick={() => showModal(<VideosModal />)}>{t("videos_manage")}</GButton>
         </PanelSectionRow>
         <PanelSectionRow>
           <GButton
