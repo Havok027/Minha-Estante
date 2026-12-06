@@ -1,4 +1,5 @@
-import { DialogButton, DropdownItem, Focusable, ModalRoot, showModal } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
+import InlineDropdown from "./dropdown";
 import { useEffect, useRef, useState } from "react";
 import { getReview } from "./api";
 import HltbModal from "./HltbModal";
@@ -173,14 +174,12 @@ export default function GameWindow({ id, from, closeModal }: Props) {
         </div>
         <div className="ms-win-panel">
           <StatusButtons game={game} list={ALL} wrap autoFocus />
-          <div className="ms-glass-scope">
-            <DropdownItem
-              label={t("win_platform")}
-              rgOptions={options}
-              selectedOption={game.platform}
-              onChange={(o: { data: unknown }) => void changePlatform(game.id, o.data as Platform)}
-            />
-          </div>
+          <InlineDropdown
+            label={t("win_platform")}
+            options={options.map((o) => ({ data: o.data as Platform, label: o.label }))}
+            selected={game.platform}
+            onChange={(p) => void changePlatform(game.id, p)}
+          />
           <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton
               className="ms-own"

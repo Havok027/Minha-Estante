@@ -1,5 +1,5 @@
 import {
-  ButtonItem, ConfirmModal, DropdownItem, Navigation, PanelSection, PanelSectionRow, showModal,
+  ButtonItem, ConfirmModal, Navigation, PanelSection, PanelSectionRow, showModal,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import AddGameModal from "./AddGameModal";
@@ -13,7 +13,7 @@ import {
   requestTab, resetAll, saveLanguage, saveSetting, scheduleSync, syncNow, useGames,
   useHltbProgress, useSettings,
 } from "./store";
-import { ddOptions } from "./dropdown";
+import InlineDropdown from "./dropdown";
 import { CSS, CSS_DASH, CSS_FOCUS, CSS_GLASS } from "./styles";
 import { ROUTE } from "./types";
 import type { Period } from "./types";
@@ -47,7 +47,6 @@ export default function QamPanel() {
   return (
     <div className="ms-glass-scope">
       <style>{CSS + CSS_DASH + CSS_GLASS + CSS_FOCUS}</style>
-      <div className="ms-accentbar" />
       {running ? (
         <PanelSection>
           <PanelSectionRow>
@@ -115,19 +114,19 @@ export default function QamPanel() {
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
-          <DropdownItem
+          <InlineDropdown
             label={t("confirm_threshold")}
-            rgOptions={ddOptions(thresholds, Number(settings.confirm_threshold ?? 60))}
-            selectedOption={Number(settings.confirm_threshold ?? 60)}
-            onChange={(o) => void saveSetting("confirm_threshold", String(o.data))}
+            options={thresholds}
+            selected={Number(settings.confirm_threshold ?? 60)}
+            onChange={(n) => void saveSetting("confirm_threshold", String(n))}
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <DropdownItem
+          <InlineDropdown
             label={t("language")}
-            rgOptions={ddOptions(langs, getLanguagePref())}
-            selectedOption={getLanguagePref()}
-            onChange={(o) => void saveLanguage(o.data as LangPref)}
+            options={langs}
+            selected={getLanguagePref()}
+            onChange={(l) => void saveLanguage(l as LangPref)}
           />
         </PanelSectionRow>
       </PanelSection>

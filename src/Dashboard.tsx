@@ -1,6 +1,6 @@
-import { DialogButton, Dropdown, Focusable, showModal } from "@decky/ui";
+import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { useMemo } from "react";
-import { ddOptions } from "./dropdown";
+import InlineDropdown from "./dropdown";
 import GoalModal from "./GoalModal";
 import { localeTag, t, useLang } from "./i18n";
 import { useDashboard } from "./insights";
@@ -51,13 +51,10 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
   return (
     <div className={compact ? "ms-dash compact" : "ms-dash wide"}>
       {compact ? (
-        <Dropdown
-          rgOptions={ddOptions(
-            PERIODS.map((p) => ({ data: p, label: t(`period_${p}`) })),
-            period
-          )}
-          selectedOption={period}
-          onChange={(o: { data: unknown }) => onPeriod(o.data as Period)}
+        <InlineDropdown
+          options={PERIODS.map((p) => ({ data: p, label: t(`period_${p}`) }))}
+          selected={period}
+          onChange={onPeriod}
         />
       ) : (
         <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>

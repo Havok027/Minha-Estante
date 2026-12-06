@@ -230,41 +230,45 @@ export const CSS_GLASS = `
 `;
 
 
-/** Foco luminoso azul-violeta, barra de acento e menus suspensos (estilo Panel de Control). Transições curtas, sem animação contínua. */
+/** Foco no estilo "Geração de quadros" do Panel de Control: borda azul luminosa, fundo escuro e lista embutida. Transições curtas. */
 export const CSS_FOCUS = `
-.ms-accentbar { height: 3px; margin: 2px 0 10px; border-radius: 2px;
-  background: linear-gradient(90deg, rgba(88,120,255,0) 0%, #5b7cff 16%, #8b6cff 62%, rgba(139,108,255,0) 100%);
-  box-shadow: 0 0 10px rgba(110,100,255,.55); }
-
 /* repouso: limpo e discreto */
 .ms-dash .ms-tile, .ms-dash .ms-panel { background: rgba(20,22,46,.55); backdrop-filter: none;
-  border: 1px solid rgba(150,160,255,.16); box-shadow: none; }
-.ms-tile, .ms-dcard, .ms-own, .ms-glass-scope .DialogButton, .ms-glass-scope .DialogDropDown {
+  border: 1px solid rgba(255,255,255,.12); box-shadow: none; }
+.ms-tile, .ms-dcard, .ms-own, .ms-idd-head, .ms-idd-item, .ms-glass-scope .DialogButton, .ms-glass-scope .DialogDropDown {
   transition: box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease; }
 .ms-card, .ms-spine { transition: transform 140ms ease, box-shadow 140ms ease, outline-color 140ms ease; }
 
-/* foco / D-pad: borda violeta, brilho difuso e leve realce interno */
+/* foco / D-pad: borda azul grossa com brilho difuso e realce interno */
 .ms-tile.gpfocus, .ms-tile:focus-visible, .ms-dcard.gpfocus, .ms-dcard:focus-visible,
 .ms-card.gpfocus, .ms-card:focus-visible, .ms-spine.gpfocus, .ms-spine:focus-visible,
-.ms-own.gpfocus, .ms-own:focus-visible,
-.ms-glass-scope .DialogButton.gpfocus, .ms-glass-scope .DialogDropDown.gpfocus,
-.ms-glass-scope .DialogDropDown:focus-visible {
-  border-color: #8b7bff !important; outline: none !important;
-  box-shadow: 0 0 0 1px rgba(139,123,255,.7), 0 0 16px 2px rgba(110,100,255,.45),
-    inset 0 0 14px rgba(150,135,255,.22), inset 0 1px 0 rgba(255,255,255,.22) !important;
-  background-color: rgba(139,123,255,.14) !important; }
+.ms-own.gpfocus, .ms-own:focus-visible, .ms-idd-head.gpfocus, .ms-idd-item.gpfocus,
+.ms-glass-scope .DialogButton.gpfocus, .ms-glass-scope .DialogDropDown.gpfocus {
+  border-color: #4b6bff !important; outline: none !important;
+  box-shadow: 0 0 0 2px #4b6bff, 0 0 18px 3px rgba(75,107,255,.5), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
+.ms-tile.gpfocus, .ms-tile:focus-visible, .ms-dcard.gpfocus, .ms-dcard:focus-visible,
+.ms-idd-head.gpfocus, .ms-idd-item.gpfocus { background-color: #1a1c3c !important; }
 .ms-dash.compact .ms-tile.gpfocus { transform: none; }
 
-/* menus suspensos: ✓ à esquerda do selecionado e, no botão fechado, sem o ✓ */
-.ms-ddcheck, .ms-ddsp { display: inline-block; width: 1.3em; }
-.ms-ddcheck { color: #b9aeff; font-weight: 700; }
-.ms-glass-scope .DialogDropDown .ms-ddcheck, .ms-glass-scope .DialogDropDown .ms-ddsp { display: none; }
+/* lista embutida (como "Geração de quadros"): cabeçalho com seta, itens com ✓ à esquerda */
+.ms-idd { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.ms-idd-label { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; opacity: .85; padding: 4px 6px 0; }
+.ms-idd-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); font-weight: 700; font-size: 15px; }
+.ms-idd-chev { font-size: 16px; opacity: .85; }
+.ms-idd-list { display: flex; flex-direction: column; padding: 4px 0; }
+.ms-idd-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 14px; margin: 0 2px;
+  border: 1px solid transparent; border-radius: 18px; font-size: 15px; }
+.ms-idd-item + .ms-idd-item::before { content: ""; position: absolute; top: -1px; left: 18px; right: 18px; height: 1px;
+  background: rgba(255,255,255,.1); }
+.ms-idd-item.gpfocus::before, .ms-idd-item.gpfocus + .ms-idd-item::before { opacity: 0; }
+.ms-idd-ck { width: 1.4em; text-align: center; font-weight: 700; }
+
+/* menus suspensos nativos (janela do jogo etc.) */
 [class*="contextmenu_contextMenuContainer"], [class*="contextmenu_contextMenu_"] {
-  border: 1px solid rgba(139,123,255,.55) !important; border-radius: 14px !important; overflow: hidden;
-  background: rgba(16,18,38,.97) !important;
-  box-shadow: 0 0 22px rgba(110,100,255,.35), inset 0 1px 0 rgba(255,255,255,.12) !important; }
-[class*="contextmenu_"] .gpfocus { background: rgba(139,123,255,.2) !important; border-radius: 10px;
-  box-shadow: inset 0 0 0 1px rgba(139,123,255,.65), inset 0 0 12px rgba(150,135,255,.25) !important;
-  transition: box-shadow 140ms ease, background-color 140ms ease; }
-@media (prefers-reduced-motion: reduce) { .ms-tile, .ms-dcard, .ms-card, .ms-spine { transition: none; } }
+  border: 1px solid rgba(255,255,255,.16) !important; border-radius: 18px !important; overflow: hidden;
+  background: rgba(16,18,38,.97) !important; }
+[class*="contextmenu_"] .gpfocus { background: #1a1c3c !important; border-radius: 16px;
+  box-shadow: 0 0 0 2px #4b6bff, 0 0 18px 3px rgba(75,107,255,.5) !important; transition: box-shadow 140ms ease; }
+@media (prefers-reduced-motion: reduce) { .ms-tile, .ms-dcard, .ms-card, .ms-spine, .ms-idd-head, .ms-idd-item { transition: none; } }
 `;
