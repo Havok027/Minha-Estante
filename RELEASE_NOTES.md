@@ -1,11 +1,6 @@
-## v0.4.1
+## v0.4.2
 
-- Menu rápido: tocar na capa do jogo aberto leva à página do jogo na biblioteca da Steam.
-- Botões com novo visual (pílulas azuladas com brilho), iguais na estante, na janela do jogo, no "Para decidir" e na Visão geral.
-- "Para decidir": segure um jogo para selecionar, toque nos outros e escolha Jogando, Zerei, Desisti, Quero zerar ou Ignorar nos botões do topo; a ação vale para todos os selecionados. B cancela a seleção.
-- Platinado também conta como zerado (filtro Zerados e botão Zerei).
-- Aba Conquistas removida; a janela do jogo ganhou a barra de progresso das conquistas.
-- Abas simplificadas: Visão geral, Para decidir, Estante e Biblioteca. A Estante reúne Jogando, Zerados, Platinados e Quero zerar, com filtro e ordem na barra de cima. Desisti fica na Biblioteca.
-- Lombadas mostram o nome da plataforma inteiro (STEAM) com letra menor.
-- Nova animação de abertura: o card sai da prateleira, a capa abre e o disco gira antes da página do jogo.
-- A janela do jogo agora abre no início e ficou mais compacta.
+- Visual glassmorphism (vidro fosco) em todos os botões: estante, janela do jogo, Para decidir, Visão geral e menu rápido.
+- Abas superiores no mesmo estilo dos botões, com a aba ativa em violeta.
+- Na janela do jogo, a barra escura da plataforma agora também é de vidro.
+- Navegação com todas as setas (esquerda, direita, cima e baixo) na estante, nos cards da Visão geral e nas barras de botões.
