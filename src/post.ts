@@ -2,7 +2,7 @@ import { Navigation } from "@decky/ui";
 import { toaster } from "@decky/api";
 import { t } from "./i18n";
 import { buildText } from "./review";
-import type { Answers } from "./review";
+import type { Review } from "./review";
 import type { Game } from "./types";
 
 /** Copia o texto para a área de transferência (com plano B para o navegador embutido da Steam). */
@@ -29,8 +29,8 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 /** Copia a avaliação preenchida e abre a página do jogo na Steam, onde é só colar e publicar. */
-export async function postReview(game: Game, answers: Answers): Promise<void> {
-  const ok = await copyText(buildText(answers));
+export async function postReview(game: Game, review: Review): Promise<void> {
+  const ok = await copyText(buildText(review.answers, review.note));
   toaster.toast({
     title: ok ? t("review_copied") : t("review_copy_fail"),
     body: ok ? t("review_copied_body") : game.name,

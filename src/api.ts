@@ -14,8 +14,11 @@ export const setStatus = callable<[id: number, status: Status | null], Game | nu
 export const setPlatform = callable<[id: number, platform: Platform], Game | null>("set_platform");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
 export const resetProgress = callable<[], number>("reset_progress");
-export const getReview = callable<[id: number], Record<string, number[]> | null>("get_review");
-export const saveReview = callable<[id: number, data: Record<string, number[]>], Record<string, number[]>>("save_review");
+export const getReview = callable<[id: number], Record<string, number[] | string> | null>("get_review");
+export const saveReview = callable<
+  [id: number, data: Record<string, number[] | string>],
+  Record<string, number[] | string>
+>("save_review");
 export const saveVideoChunk = callable<[name: string, index: number, b64: string], string>("save_video_chunk");
 export const deleteGame = callable<[id: number], boolean>("delete_game");
 export const getSettings = callable<[], Record<string, string>>("get_settings");

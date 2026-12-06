@@ -9,6 +9,29 @@ export interface Section {
 
 export type Answers = Record<string, number[]>;
 
+/** Avaliação completa: marcações + nota pessoal opcional. */
+export interface Review {
+  answers: Answers;
+  note: string;
+}
+
+export const EMPTY_REVIEW: Review = { answers: {}, note: "" };
+
+/** Separa o que o backend guarda ({seção: [índices], _note: texto}). */
+export function fromStored(raw: Record<string, number[] | string> | null): Review {
+  const answers: Answers = {};
+  let note = "";
+  for (const [k, v] of Object.entries(raw ?? {})) {
+    if (k === "_note") note = typeof v === "string" ? v : "";
+    else if (Array.isArray(v)) answers[k] = v;
+  }
+  return { answers, note };
+}
+
+export function toStored(r: Review): Record<string, number[] | string> {
+  return r.note.trim() ? { ...r.answers, _note: r.note } : { ...r.answers };
+}
+
 export const SECTIONS: Section[] = [
   { id: "graficos", title: "Gráficos", options: ["Parece a vida real", "Maravilhosos", "Bons", "Aceitáveis", "Ruins", "É melhor não olhar por muito tempo", "MS-DOS"] },
   { id: "jogabilidade", title: "Jogabilidade", options: ["Excelente", "Boa", "É uma jogabilidade, eu acho", "Mais ou menos", "Prefiro ver a tinta secar", "Nem tente jogar"] },
@@ -51,8 +74,8 @@ export function finalScore(a: Answers): number | null {
 }
 
 /** Texto pronto para colar na análise da Steam, com □ nas opções e ■ nas marcadas. */
-export function buildText(a: Answers): string {
-  return SECTIONS.map((s) => {
+export function buildText(a: Answers, note = ""): string {
+  const body = SECTIONS.map((s) => {
     const marked = a[s.id] ?? [];
     const head =
       s.id === "nota"
@@ -61,4 +84,5 @@ export function buildText(a: Answers): string {
     const lines = s.options.map((o, i) => `${marked.includes(i) ? "■" : "□"} ${o}`);
     return [head, ...lines].join("\n");
   }).join("\n\n");
+  return note.trim() ? `${body}\n\n=======《 Nota Pessoal 》=======\n${note.trim()}` : body;
 }

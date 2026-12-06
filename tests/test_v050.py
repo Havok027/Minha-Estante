@@ -32,6 +32,13 @@ class V050Test(unittest.TestCase):
         with self.assertRaises(ValueError):
             db.save_review(self.conn, 9999, {})
 
+    def test_personal_note(self):
+        out = db.save_review(self.conn, self.gid, {"nota": [7], "_note": "  curti muito  "})
+        self.assertEqual(out["_note"], "curti muito")
+        self.assertEqual(db.save_review(self.conn, self.gid, {"_note": "   "}), {})
+        with self.assertRaises(ValueError):
+            db.save_review(self.conn, self.gid, {"_note": 5})
+
     def test_review_survives_reset(self):
         db.save_review(self.conn, self.gid, {"nota": [7]})
         db.reset_all(self.conn)

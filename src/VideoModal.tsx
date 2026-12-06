@@ -9,7 +9,7 @@ import { hoursNum } from "./logic";
 import { MUSICS } from "./music";
 import type { MusicId } from "./music";
 import { SECTIONS, finalScore } from "./review";
-import type { Answers } from "./review";
+import type { Review } from "./review";
 import { saveSetting, useSettings } from "./store";
 import { CSS } from "./styles";
 import { BTN, BTN_ON } from "./theme";
@@ -24,7 +24,8 @@ function dateText(ts: number): string {
 }
 
 /** Monta o que aparece nos créditos a partir do que está salvo do jogo. */
-export function buildCredits(game: Game, review: Answers): CreditsData {
+export function buildCredits(game: Game, full: Review): CreditsData {
+  const review = full.answers;
   const blocks: CreditBlock[] = [
     { label: "Protagonista", value: "Você" },
     { label: "Plataforma", value: t(`rib_${game.platform}`) },
@@ -45,6 +46,7 @@ export function buildCredits(game: Game, review: Answers): CreditsData {
       value: score >= 8 ? "Recomendo" : score >= 5 ? "Recomendo com ressalvas" : "Não recomendo",
     });
   }
+  if (full.note.trim()) blocks.push({ label: "Nota pessoal", value: full.note.trim() });
   const done = game.status === "finished" || game.status === "platinum";
   const subtitle =
     done && game.finished_at
@@ -62,7 +64,7 @@ export function buildCredits(game: Game, review: Answers): CreditsData {
 
 interface Props {
   game: Game;
-  review: Answers;
+  review: Review;
   closeModal?: () => void;
 }
 

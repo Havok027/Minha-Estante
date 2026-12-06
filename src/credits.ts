@@ -34,9 +34,31 @@ interface Item {
   kind: "cover" | "title" | "sub" | "block" | "end";
   y: number;
   block?: CreditBlock;
+  lines?: string[];
 }
 
-function layout(d: CreditsData, hasCover: boolean): { items: Item[]; endY: number } {
+/** Quebra o texto em linhas que cabem na largura (palavras longas são cortadas). */
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split(/\n/)) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width <= maxW) {
+        line = test;
+        continue;
+      }
+      if (line) out.push(line);
+      line = fitText(ctx, word, maxW);
+    }
+    out.push(line);
+  }
+  return out.length ? out.slice(0, 14) : [""];
+}
+
+function layout(
+  d: CreditsData, hasCover: boolean, ctx: CanvasRenderingContext2D
+): { items: Item[]; endY: number } {
   const items: Item[] = [];
   let y = H + 60;
   if (hasCover) {
@@ -47,9 +69,11 @@ function layout(d: CreditsData, hasCover: boolean): { items: Item[]; endY: numbe
   y += 70;
   items.push({ kind: "sub", y });
   y += 150;
+  ctx.font = "500 38px sans-serif";
   for (const b of d.blocks) {
-    items.push({ kind: "block", y, block: b });
-    y += 150;
+    const lines = wrapLines(ctx, b.value, W - 90);
+    items.push({ kind: "block", y, block: b, lines });
+    y += 100 + lines.length * 48;
   }
   items.push({ kind: "end", y: y + 20 });
   return { items, endY: y + 20 };
@@ -95,7 +119,7 @@ function draw(
       ctx.fillText(it.block.label.toUpperCase().split("").join("\u200A"), cx, y);
       ctx.fillStyle = "#fff";
       ctx.font = "500 38px sans-serif";
-      ctx.fillText(fitText(ctx, it.block.value, W - 90), cx, y + 52);
+      (it.lines ?? [it.block.value]).forEach((ln, i) => ctx.fillText(ln, cx, y + 52 + i * 48));
     } else if (it.kind === "end") {
       ctx.fillStyle = "#fff";
       ctx.font = "700 54px sans-serif";
@@ -131,15 +155,15 @@ export async function renderCredits(
   d: CreditsData, music: MusicId, onProgress: (p: number) => void
 ): Promise<Blob> {
   const cover = d.coverUrl ? await loadImage(d.coverUrl) : null;
-  const { items, endY } = layout(d, !!cover);
-  const endScroll = endY - H / 2;
-  const seconds = endScroll / SPEED + 3.5;
-
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas indisponível");
+  const { items, endY } = layout(d, !!cover, ctx);
+  const endScroll = endY - H / 2;
+  const seconds = endScroll / SPEED + 3.5;
+
   const stream: MediaStream = (canvas as any).captureStream(FPS);
 
   let ac: AudioContext | null = null;

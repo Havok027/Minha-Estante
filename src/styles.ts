@@ -52,12 +52,14 @@ export const CSS = `
 .ms-rv-title { display: flex; flex-direction: column; min-width: 0; }
 .ms-rv-title b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-rv-title span { font-size: 12px; opacity: .7; }
-.ms-rv-list { max-height: calc(100vh - 190px); overflow-y: auto; padding: 4px 4px 24px; }
+.ms-rv-list { max-height: calc(100vh - 170px); overflow-y: auto; padding: 4px 4px 24px; }
 .ms-rv-sec { margin: 0 0 14px; padding: 10px 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.18);
   background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); }
 .ms-rv-sec.done { border-color: rgba(190,170,255,.55); }
 .ms-rv-sh { font-size: 15px; font-weight: 700; margin: 8px 0 8px; }
 .ms-rv-sh small { font-weight: 400; opacity: .6; }
+.ms-opts { display: flex; flex-direction: column; gap: 6px; }
+.ms-opts .DialogButton { display: flex; align-items: center; }
 .ms-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ms-win-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 18px;
   border: 1px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.03));

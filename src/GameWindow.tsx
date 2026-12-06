@@ -4,8 +4,8 @@ import { getReview } from "./api";
 import HltbModal from "./HltbModal";
 import { postReview } from "./post";
 import ReviewModal from "./ReviewModal";
-import { isComplete, countFilled, SECTIONS } from "./review";
-import type { Answers } from "./review";
+import { EMPTY_REVIEW, SECTIONS, countFilled, fromStored, isComplete } from "./review";
+import type { Review } from "./review";
 import VideoModal from "./VideoModal";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
@@ -34,12 +34,12 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [imgStep, setImgStep] = useState(0);
   const [intro, setIntro] = useState(true);
-  const [review, setReview] = useState<Answers>({});
+  const [review, setReview] = useState<Review>(EMPTY_REVIEW);
 
   useEffect(() => {
     let alive = true;
     getReview(id)
-      .then((r) => alive && setReview(r ?? {}))
+      .then((r) => alive && setReview(fromStored(r)))
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -92,7 +92,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   const achTotal = game.ach_total ?? 0;
   const achUnlocked = game.ach_unlocked ?? 0;
   const achPct = achTotal > 0 ? achUnlocked / achTotal : 0;
-  const complete = isComplete(review);
+  const complete = isComplete(review.answers);
   const options = PLATFORMS.map((p) => ({ data: p.id, label: t(`plat_${p.id}`) }));
 
   const cover = (
@@ -195,7 +195,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
               }
             >
               {t("post")}
-              {complete ? "" : ` (${countFilled(review)}/${SECTIONS.length})`}
+              {complete ? "" : ` (${countFilled(review.answers)}/${SECTIONS.length})`}
             </DialogButton>
             <DialogButton
               className="ms-own"
