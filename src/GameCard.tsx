@@ -73,6 +73,7 @@ function GameCardBase({ g, view, onOpen }: Props) {
           ) : (
             <span className="ms-ph">{g.name}</span>
           )}
+          {g.is_live ? <span className="ms-livebadge">♾️</span> : null}
           {g.status ? (
             <span className="ms-status" style={{ background: STATUS_COLORS[g.status], color: statusFg(g.status) }}>
               {t(`st_${g.status}`)}

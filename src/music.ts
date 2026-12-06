@@ -89,3 +89,32 @@ export function scheduleMusic(ac: AudioContext, dest: AudioNode, id: MusicId, se
     }
   }
 }
+
+let previewCtx: AudioContext | null = null;
+
+/** Para a prévia que estiver tocando. */
+export function stopPreview(): void {
+  try {
+    void previewCtx?.close();
+  } catch {
+    /* já fechado */
+  }
+  previewCtx = null;
+}
+
+/** Toca uns segundos da música escolhida, para ouvir antes de criar o vídeo. */
+export function previewMusic(id: MusicId, seconds = 12): void {
+  stopPreview();
+  if (id === "mudo") return;
+  try {
+    const Ctor = (window as any).AudioContext ?? (window as any).webkitAudioContext;
+    const ac = new Ctor() as AudioContext;
+    previewCtx = ac;
+    scheduleMusic(ac, ac.destination, id, seconds);
+    setTimeout(() => {
+      if (previewCtx === ac) stopPreview();
+    }, seconds * 1000 + 300);
+  } catch (e) {
+    console.warn("[Minha Estante] prévia sem áudio", e);
+  }
+}

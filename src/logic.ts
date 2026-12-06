@@ -6,7 +6,7 @@ export const FILTERS: StatusFilter[] = [
 ];
 
 /** Estados que ficam na estante (Desisti e "sem estado" só aparecem na Biblioteca). */
-export const SHELF_STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "live"];
+export const SHELF_STATUSES: Status[] = ["playing", "finished", "platinum", "queue"];
 export const SHELF_FILTERS: StatusFilter[] = ["all", "playing", "finished", "queue", "live"];
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
@@ -25,7 +25,9 @@ export function applyView(
     (g) =>
       (platform === "all" || g.platform === platform) &&
       (filter === "all" ||
-        (filter === "none"
+        (filter === "live"
+          ? !!g.is_live
+          : filter === "none"
           ? g.status === null
           : filter === "finished"
           ? g.status === "finished" || g.status === "platinum" // platinado também é zerado

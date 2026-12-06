@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { collectAchievements } from "./achievements";
 import {
   addManual, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
-  reorderGames, resetProgress, setPlatform, setSetting, setStatus, startHltb, syncSteam,
+  reorderGames, resetProgress, setLive, setPlatform, setSetting, setStatus, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
 import type { LangPref } from "./i18n";
@@ -85,6 +85,11 @@ export function applyGame(g: Game): void {
 
 export async function changeStatus(id: number, status: Status | null): Promise<void> {
   const g = await setStatus(id, status);
+  if (g) applyGame(g);
+}
+
+export async function changeLive(id: number, value: boolean | null): Promise<void> {
+  const g = await setLive(id, value);
   if (g) applyGame(g);
 }
 

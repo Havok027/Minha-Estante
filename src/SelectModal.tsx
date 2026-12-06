@@ -12,12 +12,17 @@ interface Props {
   closeModal?: () => void;
 }
 
-/** Selecionar vários: marque critérios (horas, sugestão, conquistas, tags…) e o plugin seleciona os jogos que combinam. */
+/** Filtro no estilo de sites: grupos recolhíveis, opções em lista com caixa de marcação e contagem. */
 export default function SelectModal({ items, onApply, closeModal }: Props) {
   useLang();
   const groups = useMemo(() => buildGroups(items), [items]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<string | null>(groups[0]?.id ?? null);
   const found = useMemo(() => matching(items, groups, picked), [items, groups, picked]);
+  const counts = useMemo(
+    () => new Map(groups.flatMap((g) => g.chips.map((c) => [c.id, items.filter(c.test).length] as const))),
+    [groups, items]
+  );
 
   const flip = (id: string) =>
     setPicked((p) => {
@@ -34,7 +39,9 @@ export default function SelectModal({ items, onApply, closeModal }: Props) {
         <div className="ms-rv-head">
           <div className="ms-rv-title">
             <b>{t("select_title")}</b>
-            <span>{items.length}</span>
+            <span>
+              {picked.size ? `${t("filter_active")}: ${picked.size}` : t("filter_none_active")}
+            </span>
           </div>
           <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton
@@ -56,26 +63,53 @@ export default function SelectModal({ items, onApply, closeModal }: Props) {
             </DialogButton>
           </Focusable>
         </div>
-        <div className="ms-rv-list">
-          {groups.map((grp) => (
-            <div key={grp.id} className="ms-rv-sec">
-              <div className="ms-rv-sh">{grp.title}</div>
-              <Focusable className="ms-chips" {...({ "flow-children": "grid" } as any)}>
-                {grp.chips.map((c) => (
-                  <DialogButton
-                    key={c.id}
-                    className="ms-own"
-                    style={{ ...(picked.has(c.id) ? BTN_ON : BTN), fontSize: 13, padding: "6px 12px", flex: "none" }}
-                    onClick={() => flip(c.id)}
-                  >
-                    {picked.has(c.id) ? "■ " : "□ "}
-                    {c.label}
-                  </DialogButton>
-                ))}
-              </Focusable>
-            </div>
-          ))}
-        </div>
+        <Focusable className="ms-rv-list" {...({ "flow-children": "vertical" } as any)}>
+          {groups.map((grp) => {
+            const n = grp.chips.filter((c) => picked.has(c.id)).length;
+            const isOpen = open === grp.id;
+            return (
+              <div key={grp.id} className={n ? "ms-fgroup on" : "ms-fgroup"}>
+                <DialogButton
+                  className="ms-own ms-fhead"
+                  style={{ ...BTN, width: "100%", justifyContent: "space-between", display: "flex" }}
+                  onClick={() => setOpen(isOpen ? null : grp.id)}
+                >
+                  <span>
+                    {grp.title}
+                    {n ? ` (${n})` : ""}
+                  </span>
+                  <span>{isOpen ? "▾" : "▸"}</span>
+                </DialogButton>
+                {isOpen ? (
+                  <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
+                    {grp.chips.map((c) => {
+                      const on = picked.has(c.id);
+                      const count = counts.get(c.id) ?? 0;
+                      return (
+                        <DialogButton
+                          key={c.id}
+                          className="ms-own ms-frow"
+                          disabled={count === 0 && !on}
+                          style={{
+                            ...(on ? BTN_ON : BTN), width: "100%", fontSize: 14, padding: "8px 14px",
+                            display: "flex", justifyContent: "space-between", opacity: count === 0 && !on ? 0.45 : 1,
+                          }}
+                          onClick={() => flip(c.id)}
+                        >
+                          <span>
+                            {on ? "■ " : "□ "}
+                            {c.label}
+                          </span>
+                          <span style={{ opacity: 0.7 }}>{count}</span>
+                        </DialogButton>
+                      );
+                    })}
+                  </Focusable>
+                ) : null}
+              </div>
+            );
+          })}
+        </Focusable>
       </div>
     </ModalRoot>
   );

@@ -1,7 +1,7 @@
-export type Status = "playing" | "finished" | "platinum" | "queue" | "dropped" | "live";
+export type Status = "playing" | "finished" | "platinum" | "queue" | "dropped";
 export type Platform = "steam" | "switch" | "playstation" | "xbox" | "emulator" | "other";
 export type SortMode = "manual" | "recent" | "az" | "platform";
-export type StatusFilter = "all" | "none" | Status;
+export type StatusFilter = "all" | "none" | "live" | Status;
 
 export interface Game {
   id: number;
@@ -26,6 +26,8 @@ export interface Game {
   auto_playing?: number;
   tags_json?: string | null;
   tag_live?: number | null;
+  is_live?: number;
+  purchased_at?: number;
 }
 
 export type Period = "month" | "year" | "all";
@@ -79,6 +81,7 @@ export interface SteamItem {
   name: string;
   playtime_min: number;
   last_played: number;
+  purchased?: number;
 }
 
 export interface SyncResult {
@@ -90,7 +93,7 @@ export interface SyncResult {
 
 export const ROUTE = "/minha-estante";
 
-export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped", "live"];
+export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
 
 export const PLATFORMS: { id: Platform; color: string }[] = [
   { id: "steam", color: "#1b6fa8" },

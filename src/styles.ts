@@ -28,6 +28,7 @@ export const CSS = `
 .ms-status { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 3px; font-size: 10px;
   font-weight: 700; text-transform: uppercase; max-width: 100px; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.ms-livebadge { position: absolute; top: 5px; left: 6px; font-size: 14px; padding: 0 4px; border-radius: 4px; background: rgba(20,184,166,.9); }
 .ms-info { position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 4px 8px; border-radius: 10px;
   background: rgba(18,18,22,.88); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
@@ -60,6 +61,8 @@ export const CSS = `
 .ms-rv-sh small { font-weight: 400; opacity: .6; }
 .ms-opts { display: flex; flex-direction: column; gap: 6px; }
 .ms-opts .DialogButton { display: flex; align-items: center; }
+.ms-fgroup { margin: 0 0 10px; }
+.ms-fgroup .ms-opts { margin: 8px 0 4px 14px; }
 .ms-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ms-win-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 18px;
   border: 1px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.03));

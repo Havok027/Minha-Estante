@@ -47,12 +47,16 @@ const DICT: Record<string, L> = {
 };
 
 export function tagsOf(g: Game): string[] {
+  let names: string[] = [];
   try {
     const v = JSON.parse(g.tags_json ?? "[]");
-    return Array.isArray(v) ? v.map(String) : [];
+    names = Array.isArray(v) ? v.map(String) : [];
   } catch {
-    return [];
+    names = [];
   }
+  names = names.filter((n) => n !== "Live service");
+  if (g.is_live) names.push("Live service"); // vale também a escolha manual do usuário
+  return names;
 }
 
 /** Grupos de filtro para selecionar vários jogos de uma vez (dentro do grupo: ou; entre grupos: e). */
@@ -76,7 +80,6 @@ export function buildGroups(items: Item[]): Group[] {
       chips: [
         { id: "s_finished", label: `★ ${L.s_finished}`, test: (it) => it.c.suggestion === "finished" },
         { id: "s_playing", label: `★ ${L.s_playing}`, test: (it) => it.c.suggestion === "playing" },
-        { id: "s_live", label: `★ ${L.s_live}`, test: (it) => it.c.suggestion === "live" },
         { id: "s_dropped", label: `★ ${L.s_dropped}`, test: (it) => it.c.suggestion === "dropped" },
         { id: "s_none", label: L.s_none, test: (it) => it.c.suggestion === null },
       ],

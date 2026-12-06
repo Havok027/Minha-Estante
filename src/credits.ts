@@ -145,7 +145,10 @@ function draw(
 }
 
 function pickMime(): string {
-  const list = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  const list = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4",
+    "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm",
+  ];
   const R: any = (window as any).MediaRecorder;
   return list.find((m) => R?.isTypeSupported?.(m)) ?? "video/webm";
 }
@@ -184,7 +187,7 @@ export async function renderCredits(
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<Blob>((resolve, reject) => {
-    rec.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
+    rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType || "video/webm" }));
     rec.onerror = () => reject(new Error("falha ao gravar"));
   });
 
@@ -212,8 +215,9 @@ export async function renderCredits(
 
 /** Envia o vídeo ao backend em pedaços (base64) e devolve o caminho do arquivo salvo. */
 export async function uploadVideo(
-  blob: Blob, name: string, send: (name: string, index: number, b64: string) => Promise<string>
+  blob: Blob, name: string, send: (name: string, index: number, b64: string, ext: string) => Promise<string>
 ): Promise<string> {
+  const ext = blob.type.includes("mp4") ? "mp4" : "webm";
   const buf = new Uint8Array(await blob.arrayBuffer());
   const STEP = 3 * 65536; // múltiplo de 3: cada pedaço vira base64 sem sobras
   let path = "";
@@ -221,7 +225,7 @@ export async function uploadVideo(
     const slice = buf.subarray(i, i + STEP);
     let bin = "";
     for (let k = 0; k < slice.length; k += 8192) bin += String.fromCharCode(...slice.subarray(k, k + 8192));
-    path = await send(name, n, btoa(bin));
+    path = await send(name, n, btoa(bin), ext);
   }
   return path;
 }

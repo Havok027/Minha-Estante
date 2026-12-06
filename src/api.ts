@@ -19,7 +19,8 @@ export const saveReview = callable<
   [id: number, data: Record<string, number[] | string>],
   Record<string, number[] | string>
 >("save_review");
-export const saveVideoChunk = callable<[name: string, index: number, b64: string], string>("save_video_chunk");
+export const saveVideoChunk = callable<[name: string, index: number, b64: string, ext: string], string>("save_video_chunk");
+export const setLive = callable<[id: number, value: boolean | null], Game | null>("set_live");
 export const deleteGame = callable<[id: number], boolean>("delete_game");
 export const getSettings = callable<[], Record<string, string>>("get_settings");
 export const setSetting = callable<[key: string, value: string], boolean>("set_setting");
@@ -86,6 +87,7 @@ export async function readSteamLibrary(): Promise<SteamItem[]> {
         name,
         playtime_min: Number(o.minutes_playtime_forever) || 0,
         last_played: Number(o.rt_last_time_played) || 0,
+        purchased: Number(o.rt_purchased_time) || 0,
       });
     } catch {
       /* ignora jogo com dados incompletos */

@@ -46,6 +46,8 @@ export default function ReviewModal({ game, initial, onSaved, onPosted, closeMod
   const post = async () => {
     if (!complete) {
       toaster.toast({ title: t("review_fill"), body: `${countFilled(answers)}/${SECTIONS.length}` });
+      const first = SECTIONS.find((s) => !filled(answers, s));
+      if (first) document.getElementById(`rv-${first.id}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
       return;
     }
     await saveReview(game.id, toStored({ answers, note })).catch(() => undefined);
@@ -80,7 +82,7 @@ export default function ReviewModal({ game, initial, onSaved, onPosted, closeMod
         </div>
         <div className="ms-rv-list">
           {SECTIONS.map((s) => (
-            <div key={s.id} className={filled(answers, s) ? "ms-rv-sec done" : "ms-rv-sec"}>
+            <div key={s.id} id={`rv-${s.id}`} className={filled(answers, s) ? "ms-rv-sec done" : "ms-rv-sec"}>
               <div className="ms-rv-sh">
                 {filled(answers, s) ? "■" : "□"} {s.title}
                 {s.id === "nota" && answers.nota?.length ? `: ${answers.nota[0] + 1}/10` : ""}

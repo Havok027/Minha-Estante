@@ -9,7 +9,6 @@ export const STATUS_COLORS: Record<Status, string> = {
   platinum: "#dfe6ee", // platina
   queue: "#f59e0b",
   dropped: "#ef4444", // vermelho
-  live: "#14b8a6", // verde-água: serviço contínuo
 };
 
 export const STATUS_ICONS: Record<Status, string> = {
@@ -18,7 +17,6 @@ export const STATUS_ICONS: Record<Status, string> = {
   platinum: "🏆",
   queue: "🎯",
   dropped: "🪦",
-  live: "♾️",
 };
 
 /** Cor do texto sobre o fundo do estado (a platina é clara). */
@@ -57,3 +55,7 @@ export const statusBtn = (color: string, on: boolean, fg: string): CSSProperties
     : "0 8px 22px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.28)",
   color: on ? fg : "#fff",
 });
+
+/** Etiqueta Live service (não é um estado: um jogo zerado também pode ser live service). */
+export const LIVE_COLOR = "#14b8a6";
+export const LIVE_ICON = "♾️";

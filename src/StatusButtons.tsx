@@ -10,7 +10,6 @@ const LABEL: Record<Status, string> = {
   dropped: "q_dropped",
   platinum: "st_platinum",
   queue: "st_queue",
-  live: "q_live",
 };
 
 interface Props {

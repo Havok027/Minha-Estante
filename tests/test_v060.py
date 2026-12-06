@@ -63,18 +63,46 @@ class V060Test(unittest.TestCase):
         self.assertEqual((r["done"], r["error"]), (0, "429"))
         self.assertEqual(len(db.tags_targets(self.conn)), 2)
 
-    def test_live_status_suggestion_and_counts(self):
+    def test_live_is_a_tag_not_a_status(self):
         asyncio.run(tagsjob.enrich_tags(self.path, None, lambda a: {1: MMO, 2: SOLO}[a], delay=0))
         games = db.list_games(self.conn)
+        by = {g["appid"]: g for g in games}
+        self.assertEqual(by[1]["is_live"], 1)
+        self.assertEqual(by[2]["is_live"], 0)
         now = 1_700_000_000 + 10 * 86400
         sug = {c["id"]: c["suggestion"] for c in estimate.candidates(games, 60, now)}
-        by = {g["appid"]: g["id"] for g in games}
-        self.assertEqual(sug[by[1]], "live")
-        self.assertEqual(sug[by[2]], "playing")
-        db.set_status(self.conn, by[1], "live")
+        self.assertEqual(sug[by[1]["id"]], "playing")  # live não vira sugestão de estado
+        # um jogo zerado também pode ser live service
+        db.set_status(self.conn, by[1]["id"], "finished")
         d = stats.dashboard(db.list_games(self.conn), "all", {})
-        self.assertEqual(d["live"], 1)
-        self.assertEqual(d["finished"], 0)
+        self.assertEqual((d["finished"], d["live"]), (1, 1))
+        with self.assertRaises(ValueError):
+            db.set_status(self.conn, by[1]["id"], "live")
+
+    def test_manual_live_flag_overrides_tags(self):
+        asyncio.run(tagsjob.enrich_tags(self.path, None, lambda a: {1: MMO, 2: SOLO}[a], delay=0))
+        by = {g["appid"]: g["id"] for g in db.list_games(self.conn)}
+        self.assertEqual(db.set_live(self.conn, by[1], False)["is_live"], 0)
+        self.assertEqual(db.set_live(self.conn, by[2], True)["is_live"], 1)
+        self.assertEqual(db.set_live(self.conn, by[1], None)["is_live"], 1)
+
+    def test_old_live_status_is_migrated(self):
+        self.conn.execute("UPDATE games SET status='live' WHERE appid=1")
+        self.conn.commit()
+        db.init_db(self.path)
+        g = [x for x in db.list_games(self.conn) if x["appid"] == 1][0]
+        self.assertEqual((g["status"], g["is_live"]), ("playing", 1))
+
+    def test_bought_this_month_goes_to_playing(self):
+        import time as _t
+        now = int(_t.time())
+        db.sync_steam(self.conn, [
+            {"appid": 5, "name": "Novo", "playtime_min": 0, "last_played": 0, "purchased": now},
+            {"appid": 6, "name": "Velho", "playtime_min": 0, "last_played": 0, "purchased": now - 90 * 86400},
+        ])
+        by = {g["appid"]: g for g in db.list_games(self.conn)}
+        self.assertEqual(by[5]["status"], "playing")
+        self.assertIsNone(by[6]["status"])
 
 
 if __name__ == "__main__":

@@ -10,14 +10,13 @@ import { BTN, BTN_ON, STATUS_COLORS, statusBtn, statusFg } from "./theme";
 import type { Candidate, Game, Status } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
-const CHOICES: Status[] = ["playing", "finished", "dropped", "queue", "live"];
+const CHOICES: Status[] = ["playing", "finished", "dropped", "queue"];
 const LABEL: Record<Status, string> = {
   playing: "q_playing",
   finished: "q_finished",
   dropped: "q_dropped",
   queue: "st_queue",
   platinum: "st_platinum",
-  live: "q_live",
 };
 const HOLD_MS = 450;
 

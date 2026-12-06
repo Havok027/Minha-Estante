@@ -10,14 +10,15 @@ import VideoModal from "./VideoModal";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
-import { changePlatform, removeGame, useGames } from "./store";
+import { FaDownload } from "react-icons/fa";
+import { changeLive, changePlatform, removeGame, useGames } from "./store";
 import { CSS, CSS_GLASS, CSS_WIN } from "./styles";
-import { BTN, STATUS_COLORS, statusBtn } from "./theme";
+import { BTN, BTN_ON, STATUS_COLORS, statusBtn } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
 import type { Platform, Status } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
-const ALL: Status[] = ["playing", "finished", "platinum", "queue", "live", "dropped"];
+const ALL: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
 const DONE: Status[] = ["finished", "platinum"];
 const INTRO_MS = 2450;
 
@@ -185,8 +186,8 @@ export default function GameWindow({ id, from, closeModal }: Props) {
               className="ms-own"
               style={
                 complete
-                  ? { ...statusBtn("#22c55e", true, "#fff"), flex: 1 }
-                  : { ...BTN, flex: 1, opacity: 0.75 }
+                  ? { ...statusBtn("#22c55e", true, "#fff"), flex: 4 }
+                  : { ...BTN, flex: 4, opacity: 0.8 }
               }
               onClick={() =>
                 complete
@@ -199,13 +200,21 @@ export default function GameWindow({ id, from, closeModal }: Props) {
             </DialogButton>
             <DialogButton
               className="ms-own"
-              style={{ ...BTN, flex: 1 }}
+              style={{ ...BTN, flex: "none", width: 64, padding: "8px 0" }}
+              aria-label={t("download")}
               onClick={() => showModal(<VideoModal game={game} review={review} />)}
             >
-              {t("save_video")}
+              <FaDownload />
             </DialogButton>
           </Focusable>
           <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
+            <DialogButton
+              className="ms-own"
+              style={{ ...(game.is_live ? BTN_ON : BTN), flex: 1 }}
+              onClick={() => void changeLive(game.id, !game.is_live)}
+            >
+              {game.is_live ? "■ " : "□ "}♾️ {t("live_tag")}
+            </DialogButton>
             <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} onPosted={() => closeModal?.()} />)}>
               {t("review_title")}
             </DialogButton>
