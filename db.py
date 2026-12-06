@@ -1,14 +1,15 @@
 """Camada de banco (SQLite). Sem dependência do Decky, para ser testável."""
+import json
 import os
 import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
-ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view")
+ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music")
 RECENT_DAYS = 7
 
 TTL_FOUND = 30 * 86400
@@ -54,6 +55,11 @@ CREATE TABLE IF NOT EXISTS ach (
     unlocked INTEGER NOT NULL DEFAULT 0,
     checked_at INTEGER NOT NULL DEFAULT 0,
     auto_applied INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS reviews (
+    key TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    updated_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS hltb_cache (
     key TEXT PRIMARY KEY,
@@ -283,7 +289,7 @@ def reorder(conn: sqlite3.Connection, ids: List[int]) -> List[Dict[str, int]]:
 
 def reset_all(conn: sqlite3.Connection) -> int:
     """Reinicia o progresso: apaga jogos, estados, conquistas e vínculos do HLTB.
-    Metas e idioma ficam; o cache de buscas do HLTB também (economiza rede)."""
+    Metas, idioma, avaliações escritas e o cache de buscas do HLTB ficam."""
     total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
     conn.execute("DELETE FROM ach")
     conn.execute("DELETE FROM hltb")
@@ -494,3 +500,51 @@ def apply_auto_platinum(conn: sqlite3.Connection) -> List[int]:
     )
     conn.commit()
     return promoted
+
+
+# -------------------------------------------------------------- avaliações
+
+MAX_REVIEW_KEYS = 40
+
+
+def _review_key(conn: sqlite3.Connection, game_id: int) -> Optional[str]:
+    """Chave da avaliação: o appid (sobrevive ao reinício do progresso) ou o id do jogo manual."""
+    row = conn.execute("SELECT appid FROM games WHERE id=?", (game_id,)).fetchone()
+    if row is None:
+        return None
+    return f"a:{row['appid']}" if row["appid"] is not None else f"g:{game_id}"
+
+
+def get_review(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[str, Any]]:
+    key = _review_key(conn, game_id)
+    if key is None:
+        return None
+    row = conn.execute("SELECT data FROM reviews WHERE key=?", (key,)).fetchone()
+    if row is None:
+        return None
+    try:
+        data = json.loads(row["data"])
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def save_review(conn: sqlite3.Connection, game_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
+    """Guarda as marcações da avaliação: {seção: [índices das opções marcadas]}."""
+    key = _review_key(conn, game_id)
+    if key is None:
+        raise ValueError("jogo não encontrado")
+    if not isinstance(data, dict) or len(data) > MAX_REVIEW_KEYS:
+        raise ValueError("avaliação inválida")
+    clean: Dict[str, List[int]] = {}
+    for k, v in data.items():
+        if not isinstance(k, str) or len(k) > 40 or not isinstance(v, list) or len(v) > 20:
+            raise ValueError("avaliação inválida")
+        clean[k] = sorted({int(i) for i in v if isinstance(i, int) and 0 <= i < 100})
+    conn.execute(
+        "INSERT INTO reviews(key, data, updated_at) VALUES(?, ?, ?)"
+        " ON CONFLICT(key) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
+        (key, json.dumps(clean, ensure_ascii=False), int(time.time())),
+    )
+    conn.commit()
+    return clean

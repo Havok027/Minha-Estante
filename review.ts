@@ -1,0 +1,64 @@
+/** Modelo de avaliação da Steam: seções com caixas de marcação (□ / ■). */
+export interface Section {
+  id: string;
+  title: string;
+  options: string[];
+  /** Permite marcar mais de uma opção (ex.: público-alvo). */
+  multi?: boolean;
+}
+
+export type Answers = Record<string, number[]>;
+
+export const SECTIONS: Section[] = [
+  { id: "graficos", title: "Gráficos", options: ["Parece a vida real", "Maravilhosos", "Bons", "Aceitáveis", "Ruins", "É melhor não olhar por muito tempo", "MS-DOS"] },
+  { id: "jogabilidade", title: "Jogabilidade", options: ["Excelente", "Boa", "É uma jogabilidade, eu acho", "Mais ou menos", "Prefiro ver a tinta secar", "Nem tente jogar"] },
+  { id: "historia", title: "História", options: ["Que história?", "Alguma lore", "Média", "Boa", "Muito boa", "Esse jogo mudou minha vida"] },
+  { id: "audio", title: "Áudio", options: ["Meus ouvidos estão no céu", "Muito bom", "Bom", "Ok", "Ruim", "RIP ouvidos"] },
+  { id: "trilha", title: "Trilha Sonora", options: ["Coloquei no mudo", "Toca no fundo sem incomodar", "Boa pra jogar escutando Spotify", "Baixei a playlist no celular pra ouvir na rua"] },
+  { id: "dificuldade", title: "Dificuldade", options: ["Aperte W e vença", "Fácil", "Fácil de aprender, difícil de dominar", "Exige um pouco de cérebro", "Difícil", "Nível Dark Souls"] },
+  { id: "grind", title: "Grind / Esforço", options: ["Praticamente sem grind", "Apenas para rankings", "Grind opcional", "Médio", "Grind excessivo", "Prepare-se para perder a sua vida"] },
+  { id: "publico", title: "Público-Alvo", multi: true, options: ["Crianças", "Adolescentes", "Adultos", "Vovó / Vovô"] },
+  { id: "requisitos", title: "Requisitos de PC", options: ["Roda até numa calculadora", "PC da Xuxa / Batata", "Decente", "Rápido", "É bom ter um PC forte", "Peça um computador pra NASA"] },
+  { id: "tamanho", title: "Tamanho do Jogo", options: ["Cabe num disquete", "Pequeno", "Aceitável", "Bem grande", "Adeus, 1 TB de espaço", "Precisa de um HD próprio", "Hora de comprar um buraco negro"] },
+  { id: "duracao", title: "Duração do Jogo", options: ["Termina antes do café esfriar", "Curto", "Médio", "Longo", "Nos vemos no ano que vem"] },
+  { id: "vicio", title: "Fator Vício", options: ["Joguei 10 minutos e desinstalei", "Bom para passar o tempo", "Uma partida antes de dormir (mentira)", "Minha vida social acabou"] },
+  { id: "replay", title: "Fator Replay", options: ["Zerei e nunca mais abro", "Talvez volte daqui a alguns anos", "Bom para jogar com os amigos de vez em quando", "Jogo infinito / Modo história 100%"] },
+  { id: "preco", title: "Preço", options: ["Grátis!", "Vale cada centavo", "Melhor pegar em promoção", "Só se tiver dinheiro sobrando", "Não vale a pena", "É o mesmo que rasgar dinheiro"] },
+  { id: "bugs", title: "Bugs", options: ["Que bugs?", "Alguns bugs pequenos", "Começando a irritar", "Simulador de bug", "Os bugs fazem parte do jogo"] },
+  { id: "nota", title: "Nota Final", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] },
+];
+
+export const filled = (a: Answers, s: Section): boolean => (a[s.id]?.length ?? 0) > 0;
+
+export const countFilled = (a: Answers): number => SECTIONS.filter((s) => filled(a, s)).length;
+
+export const isComplete = (a: Answers): boolean => countFilled(a) === SECTIONS.length;
+
+/** Marca ou desmarca uma opção (seção de escolha única troca a marcação). */
+export function toggle(a: Answers, s: Section, index: number): Answers {
+  const cur = a[s.id] ?? [];
+  const has = cur.includes(index);
+  const next = s.multi
+    ? has ? cur.filter((i) => i !== index) : [...cur, index].sort((x, y) => x - y)
+    : has ? [] : [index];
+  return { ...a, [s.id]: next };
+}
+
+/** Nota final (1 a 10) ou null. */
+export function finalScore(a: Answers): number | null {
+  const i = a.nota?.[0];
+  return i === undefined ? null : i + 1;
+}
+
+/** Texto pronto para colar na análise da Steam, com □ nas opções e ■ nas marcadas. */
+export function buildText(a: Answers): string {
+  return SECTIONS.map((s) => {
+    const marked = a[s.id] ?? [];
+    const head =
+      s.id === "nota"
+        ? `=======《 Nota Final: ${finalScore(a) ?? "?"}/10 》=======`
+        : `=======《 ${s.title} 》=======`;
+    const lines = s.options.map((o, i) => `${marked.includes(i) ? "■" : "□"} ${o}`);
+    return [head, ...lines].join("\n");
+  }).join("\n\n");
+}

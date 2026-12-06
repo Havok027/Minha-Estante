@@ -16,6 +16,7 @@ deps.setup(_HERE, decky.logger)
 import db  # noqa: E402
 import estimate  # noqa: E402
 import jobs  # noqa: E402
+import media  # noqa: E402
 import stats  # noqa: E402
 from hltb import HltbEntry, HltbProvider, LibraryProvider  # noqa: E402
 
@@ -129,6 +130,18 @@ class Plugin:
             return {"saved": saved, "promoted": db.apply_auto_platinum(conn)}
 
         return await self._run(work)
+
+    # ---- avaliação e vídeo de créditos
+    async def get_review(self, game_id):
+        return await self._run(db.get_review, int(game_id))
+
+    async def save_review(self, game_id, data):
+        return await self._run(db.save_review, int(game_id), data)
+
+    async def save_video_chunk(self, name, index, b64):
+        home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+        folder = os.path.join(home, "Videos", "Minha Estante")
+        return await asyncio.to_thread(media.write_chunk, folder, name, int(index), b64, home)
 
     # ---- cards, ranking e painel
     async def get_candidates(self):
