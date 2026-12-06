@@ -56,7 +56,7 @@ export const CSS_DASH = `
 .ms-dash { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box;
   overflow: hidden; }
 .ms-dash * { box-sizing: border-box; min-width: 0; }
-.ms-panel { background: linear-gradient(180deg, rgba(40,44,88,.55), rgba(20,22,46,.72)); border: 1px solid rgba(130,140,255,.24); border-radius: 16px; padding: 14px; }
+.ms-panel { background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 16px; padding: 14px; }
 .ms-periods { display: flex; gap: 6px; }
 .ms-goal { display: flex; align-items: center; gap: 14px; }
 .ms-goal h3 { margin: 0 0 4px; font-size: 18px; }
@@ -75,7 +75,7 @@ export const CSS_DASH = `
 .ms-now small { display: block; opacity: .65; font-size: 12px; }
 .ms-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .ms-dash.compact .ms-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.ms-tile { background: linear-gradient(180deg, rgba(40,44,88,.55), rgba(20,22,46,.72)); border: 1px solid rgba(130,140,255,.24); border-radius: 14px; padding: 10px 12px;
+.ms-tile { background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 10px 12px;
   display: flex; justify-content: space-between; align-items: center; outline: 3px solid transparent;
   transition: transform 120ms ease; }
 .ms-tile.gpfocus, .ms-tile:focus { transform: scale(1.02); outline-color: #fff; }
@@ -100,18 +100,18 @@ export const CSS_DASH = `
 .ms-dash.wide { max-width: 980px; }
 .ms-btnrow { display: flex; gap: 6px; width: 100%; }
 .ms-btnrow.wrap { flex-wrap: wrap; }
-.ms-detail { background: linear-gradient(180deg, rgba(40,44,88,.55), rgba(20,22,46,.72)); border: 1px solid rgba(130,140,255,.24); border-radius: 14px; padding: 10px;
+.ms-detail { background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 10px;
   width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
 .ms-detail-head { display: flex; gap: 10px; }
 .ms-detail-head img { width: 72px; height: 108px; object-fit: cover; border-radius: 6px; flex: none; }
 .ms-detail-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
 .ms-detail-info b { font-size: 15px; }
 .ms-detail-info span { opacity: .75; }
-.ms-bar { height: 6px; background: rgba(130,140,255,.24); border-radius: 3px; overflow: hidden; }
+.ms-bar { height: 6px; background: rgba(255,255,255,.22); border-radius: 3px; overflow: hidden; }
 .ms-bar i { display: block; height: 100%; width: 100%; background: #7c5cff;
   transform-origin: left center; }
 .ms-crow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0 6px 8px;
-  background: linear-gradient(180deg, rgba(40,44,88,.55), rgba(20,22,46,.72)); border: 1px solid rgba(130,140,255,.24); border-radius: 12px; }
+  background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; }
 .ms-crow .ms-ctext { flex: 1; min-width: 0; }
 .ms-crow .ms-ctext b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-crow .ms-ctext span { opacity: .7; font-size: 13px; }
@@ -120,8 +120,8 @@ export const CSS_DASH = `
 `;
 
 export const CSS_CARDS = `
-.ms-dcard { display: flex; gap: 12px; margin: 0 6px 10px; padding: 10px; background: rgba(24,26,52,.72);
-  border: 1px solid rgba(130,140,255,.24); border-radius: 14px; outline: 3px solid transparent; }
+.ms-dcard { display: flex; gap: 12px; margin: 0 6px 10px; padding: 10px; background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255,255,255,.22); border-radius: 14px; outline: 3px solid transparent; }
 .ms-dcard.gpfocuswithin { outline-color: rgba(255,255,255,.35); }
 .ms-dcover { width: 84px; height: 126px; object-fit: cover; border-radius: 6px; flex: none; }
 .ms-dbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -129,7 +129,7 @@ export const CSS_CARDS = `
 .ms-dreason { font-size: 12px; opacity: .72; }
 .ms-dbody .ms-btnrow { margin-top: auto; padding-top: 6px; }
 .ms-rrow { display: flex; align-items: center; gap: 12px; margin: 0 6px 8px; padding: 10px 14px;
-  background: linear-gradient(180deg, rgba(40,44,88,.55), rgba(20,22,46,.72)); border: 1px solid rgba(130,140,255,.24); border-radius: 12px; outline: 3px solid transparent;
+  background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; outline: 3px solid transparent;
   content-visibility: auto; contain-intrinsic-size: auto 56px; }
 .ms-rrow.gpfocus, .ms-rrow:focus { outline-color: #fff; }
 .ms-rpos { width: 28px; text-align: center; font-weight: 700; opacity: .7; }
@@ -140,7 +140,7 @@ export const CSS_CARDS = `
 
 export const CSS_SEL = `
 .ms-selbar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px;
-  margin: 0 6px 10px; padding: 10px 12px; border-radius: 18px; background: linear-gradient(180deg, rgba(40,44,88,.92), rgba(20,22,46,.95));
+  margin: 0 6px 10px; padding: 10px 12px; border-radius: 18px; background: linear-gradient(135deg, rgba(60,64,110,.88), rgba(24,26,52,.92));
   border: 1px solid rgba(130,140,255,.3); box-shadow: 0 6px 16px rgba(0,0,0,.4); }
 .ms-selbar .ms-seltxt { font-size: 13px; opacity: .8; }
 .ms-dcard.sel { border-color: #ffd24a; box-shadow: 0 0 16px rgba(255,210,74,.35); }
@@ -189,4 +189,21 @@ export const CSS_WIN = `
 @keyframes ms-fade { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
 @keyframes ms-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ms-intro { display: none; } .ms-win-info { animation: none; } .ms-disc { animation: none; } }
+`;
+
+/** Vidro fosco nos controles nativos do Steam (abas, botões de linha, menus suspensos). Melhor esforço: as classes são do cliente. */
+export const CSS_GLASS = `
+.ms-glass-scope .DialogButton:not(.ms-own), .ms-glass-scope .DialogDropDown {
+  border-radius: 16px !important; border: 1px solid rgba(255,255,255,.28) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.05)) !important;
+  backdrop-filter: blur(14px) saturate(140%); box-shadow: 0 8px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.38) !important; }
+.ms-glass-scope .DialogButton:not(.ms-own).gpfocus, .ms-glass-scope .DialogButton:not(.ms-own):focus, .ms-glass-scope .DialogDropDown.gpfocus {
+  background: linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.12)) !important; border-color: #fff !important; }
+.ms-glass-scope [class*="gamepaddialog_Field_"] { background: transparent !important; box-shadow: none !important; }
+.ms-glass-scope [class*="gamepaddialog_FieldChildren"] { background: transparent !important; }
+.ms-page [class*="gamepadtabbedpage_Tab_"] { border-radius: 999px !important; padding: 6px 18px !important; margin: 0 4px !important;
+  border: 1px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.04)) !important;
+  backdrop-filter: blur(14px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.ms-page [class*="gamepadtabbedpage_Tab_"][class*="Active"] { background: linear-gradient(135deg, rgba(150,120,255,.62), rgba(110,80,230,.32)) !important;
+  border-color: rgba(190,170,255,.8); box-shadow: 0 0 16px rgba(124,92,255,.5), inset 0 1px 0 rgba(255,255,255,.45); }
 `;

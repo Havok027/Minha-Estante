@@ -5,7 +5,7 @@ import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
 import { changePlatform, removeGame, useGames } from "./store";
-import { CSS, CSS_WIN } from "./styles";
+import { CSS, CSS_GLASS, CSS_WIN } from "./styles";
 import { BTN, STATUS_COLORS } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
 import type { Platform, Status } from "./types";
@@ -91,7 +91,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-      <style>{CSS + CSS_WIN}</style>
+      <style>{CSS + CSS_WIN + CSS_GLASS}</style>
       <div
         ref={root}
         className="ms-win"
@@ -154,12 +154,14 @@ export default function GameWindow({ id, from, closeModal }: Props) {
         </div>
         <div className="ms-win-body">
           <StatusButtons game={game} list={ALL} wrap autoFocus />
-          <DropdownItem
-            label={t("win_platform")}
-            rgOptions={options}
-            selectedOption={game.platform}
-            onChange={(o: { data: unknown }) => void changePlatform(game.id, o.data as Platform)}
-          />
+          <div className="ms-glass-scope">
+            <DropdownItem
+              label={t("win_platform")}
+              rgOptions={options}
+              selectedOption={game.platform}
+              onChange={(o: { data: unknown }) => void changePlatform(game.id, o.data as Platform)}
+            />
+          </div>
           <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton style={{ ...BTN, flex: 1 }} onClick={() => showModal(<HltbModal game={game} />)}>
               {t("hltb_fix")}

@@ -30,6 +30,7 @@ export default function StatusButtons({ game, list, wrap, autoFocus }: Props) {
         return (
           <DialogButton
             key={s}
+            className="ms-own"
             {...(autoFocus && i === 0 ? ({ autoFocus: true } as any) : {})}
             style={statusBtn(color, active, statusFg(s))}
             onClick={() => {

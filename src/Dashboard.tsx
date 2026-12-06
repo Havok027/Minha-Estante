@@ -48,9 +48,10 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
 
   return (
     <div className={compact ? "ms-dash compact" : "ms-dash wide"}>
-      <Focusable className="ms-periods">
+      <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>
         {PERIODS.map((p) => (
           <DialogButton
+            className="ms-own"
             key={p}
             style={{ ...(p === period ? BTN_ON : BTN), padding: "4px 14px" }}
             onClick={() => onPeriod(p)}
@@ -71,6 +72,7 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
           <p>{sub}</p>
           {period !== "all" ? (
             <DialogButton
+              className="ms-own"
               style={{ ...BTN_ON, padding: "6px 16px" }}
               onClick={() => showModal(<GoalModal period={period} />)}
             >
@@ -99,7 +101,7 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
         </div>
       </div>
 
-      <div className="ms-tiles">
+      <Focusable className="ms-tiles" {...({ "flow-children": "grid" } as any)}>
         {tiles.map((x) => (
           <Focusable key={x.key} className="ms-tile" onActivate={() => onPick?.(x.key)}>
             <div>
@@ -112,7 +114,7 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
             <span className="ms-ico">{x.icon}</span>
           </Focusable>
         ))}
-      </div>
+      </Focusable>
     </div>
   );
 }

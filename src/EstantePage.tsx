@@ -9,7 +9,7 @@ import { useCandidates } from "./insights";
 import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, nextOf } from "./logic";
 import Shelf from "./Shelf";
 import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
-import { CSS, CSS_CARDS, CSS_DASH } from "./styles";
+import { CSS, CSS_CARDS, CSS_DASH, CSS_GLASS } from "./styles";
 import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
 
 /** Abas: Visão geral, Para decidir, Estante (jogando, zerados, platinados, quero zerar) e Biblioteca. */
@@ -121,8 +121,8 @@ export default function EstantePage() {
   }));
 
   return (
-    <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
-      <style>{CSS + CSS_DASH + CSS_CARDS}</style>
+    <div className="ms-page" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
+      <style>{CSS + CSS_DASH + CSS_CARDS + CSS_GLASS}</style>
       <Tabs activeTab={active} onShowTab={(id: string) => setTab(id)} tabs={tabs} autoFocusContents />
       <div className="ms-sign-fixed">{t("sign")}</div>
     </div>

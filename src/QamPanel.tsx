@@ -13,7 +13,7 @@ import {
   requestTab, resetAll, saveLanguage, saveSetting, scheduleSync, syncNow, useGames,
   useHltbProgress, useSettings,
 } from "./store";
-import { CSS, CSS_DASH } from "./styles";
+import { CSS, CSS_DASH, CSS_GLASS } from "./styles";
 import { ROUTE } from "./types";
 import type { Period } from "./types";
 
@@ -44,8 +44,8 @@ export default function QamPanel() {
   const thresholds = THRESHOLDS.map((n) => ({ data: n, label: `${n}%` }));
 
   return (
-    <>
-      <style>{CSS + CSS_DASH}</style>
+    <div className="ms-glass-scope">
+      <style>{CSS + CSS_DASH + CSS_GLASS}</style>
       {running ? (
         <PanelSection>
           <PanelSectionRow>
@@ -130,6 +130,6 @@ export default function QamPanel() {
         </PanelSectionRow>
       </PanelSection>
       <div className="ms-sign">{t("sign")}</div>
-    </>
+    </div>
   );
 }

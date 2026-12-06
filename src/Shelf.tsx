@@ -150,6 +150,7 @@ function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilte
       {games.length === 0 ? (
         <div className="ms-empty">{t("no_games")}</div>
       ) : (
+        <Focusable style={{ display: "contents" }} {...({ "flow-children": "grid" } as any)}>
         <div
           className="ms-grid"
           key={`${lang}-${view}`}
@@ -169,6 +170,7 @@ function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilte
             <GameCard key={g.id} g={g} view={view} onOpen={onOpen} />
           ))}
         </div>
+        </Focusable>
       )}
       <DropMarker id={dropId} root={grid} />
     </div>
