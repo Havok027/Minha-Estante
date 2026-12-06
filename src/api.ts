@@ -1,6 +1,7 @@
 import { callable } from "@decky/api";
 import type {
-  Confirmation, Dashboard, Game, HltbEntry, Period, Platform, Status, SteamItem, SyncResult,
+  AchItem, Candidate, Dashboard, Game, HltbEntry, Period, Platform, RankEntry, Status, SteamItem,
+  SyncResult,
 } from "./types";
 
 export const getGames = callable<[], Game[]>("get_games");
@@ -18,25 +19,66 @@ export const startHltb = callable<[ids: number[]], boolean>("start_hltb");
 export const hltbSearch = callable<[query: string], HltbEntry[]>("hltb_search");
 export const hltbLinkEntry = callable<[id: number, entry: HltbEntry], Game>("hltb_link_entry");
 export const hltbLinkId = callable<[id: number, hltbId: number], Game>("hltb_link_id");
-export const getConfirmations = callable<[], Confirmation[]>("get_confirmations");
-export const dismissConfirmation = callable<[id: number], Game | null>("dismiss_confirmation");
+export const getCandidates = callable<[], Candidate[]>("get_candidates");
+export const dismissCandidate = callable<[id: number], Game | null>("dismiss_candidate");
+export const getRanking = callable<[], RankEntry[]>("get_ranking");
+export const getAchPending = callable<[limit: number], { id: number; appid: number }[]>("get_ach_pending");
+export const syncAchievements = callable<
+  [items: AchItem[]],
+  { saved: number; promoted: number[] }
+>("sync_achievements");
 export const getDashboard = callable<[period: Period], Dashboard>("get_dashboard");
 
-/** Lê a biblioteca direto do cliente Steam (interno, pode mudar entre versões). */
-export function readSteamLibrary(): SteamItem[] {
-  const apps: any[] = (window as any).appStore?.allApps ?? [];
+const NOT_GAMES = ["proton", "steam linux runtime", "steamworks", "redistributable", "directx", "vcredist"];
+
+/** Descobre os appids da biblioteca (instalados ou não), tentando várias fontes do cliente Steam. */
+async function discoverAppIds(): Promise<number[]> {
+  const w = window as any;
+  const clean = (list: any[]): number[] =>
+    list.map((a) => Number(a?.appid ?? a)).filter((n) => Number.isFinite(n) && n > 0 && n <= 0x7fffffff);
+  const sources: (() => Promise<any[] | undefined> | any[] | undefined)[] = [
+    () => w.SteamClient?.Apps?.GetAllApps?.(),
+    () => w.collectionStore?.allAppsCollection?.allApps,
+    () => w.collectionStore?.allGamesCollection?.allApps,
+    () => w.appStore?.allApps,
+    () => (w.appStore?.m_mapApps instanceof Map ? Array.from(w.appStore.m_mapApps.keys()) : undefined),
+  ];
+  for (const src of sources) {
+    try {
+      const list = await src();
+      if (list && list.length) {
+        const ids = clean(Array.from(list));
+        if (ids.length) return ids;
+      }
+    } catch {
+      /* tenta a próxima fonte */
+    }
+  }
+  return [];
+}
+
+/** Lê a biblioteca salva no aparelho: nome, tempo de jogo e último jogado de cada jogo da Steam. */
+export async function readSteamLibrary(): Promise<SteamItem[]> {
+  const store = (window as any).appStore;
+  if (!store?.GetAppOverviewByAppID) return [];
   const out: SteamItem[] = [];
-  for (const a of apps) {
-    if (!a || a.app_type !== 1) continue; // 1 = jogo (exclui atalhos, ferramentas, DLC)
-    const name = String(a.display_name ?? "").trim();
-    const appid = Number(a.appid);
-    if (!name || !Number.isFinite(appid)) continue;
-    out.push({
-      appid,
-      name,
-      playtime_min: Number(a.minutes_playtime_forever) || 0,
-      last_played: Number(a.rt_last_time_played) || 0,
-    });
+  for (const appid of await discoverAppIds()) {
+    try {
+      const o = store.GetAppOverviewByAppID(appid);
+      if (!o) continue;
+      if (o.app_type !== undefined && o.app_type !== 1) continue; // 1 = jogo (exclui ferramentas e DLC)
+      const name = String(o.display_name ?? "").trim();
+      const lower = name.toLowerCase();
+      if (!name || NOT_GAMES.some((p) => lower.includes(p))) continue;
+      out.push({
+        appid,
+        name,
+        playtime_min: Number(o.minutes_playtime_forever) || 0,
+        last_played: Number(o.rt_last_time_played) || 0,
+      });
+    } catch {
+      /* ignora jogo com dados incompletos */
+    }
   }
   return out;
 }

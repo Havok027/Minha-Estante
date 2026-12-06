@@ -83,3 +83,22 @@ export const CSS_DASH = `
 .ms-hint { padding: 6px 14px 12px; opacity: .7; font-size: 13px; }
 .ms-res { opacity: .6; font-size: 12px; }
 `;
+
+export const CSS_CARDS = `
+.ms-dcard { display: flex; gap: 12px; margin: 0 6px 10px; padding: 10px; background: #181a21;
+  border: 1px solid #2a2c38; border-radius: 14px; outline: 3px solid transparent; }
+.ms-dcard.gpfocuswithin { outline-color: rgba(255,255,255,.35); }
+.ms-dcover { width: 84px; height: 126px; object-fit: cover; border-radius: 6px; flex: none; }
+.ms-dbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ms-dname { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-dreason { font-size: 12px; opacity: .72; }
+.ms-dbody .ms-btnrow { margin-top: auto; padding-top: 6px; }
+.ms-rrow { display: flex; align-items: center; gap: 12px; margin: 0 6px 8px; padding: 10px 14px;
+  background: #181a21; border: 1px solid #2a2c38; border-radius: 12px; outline: 3px solid transparent;
+  content-visibility: auto; contain-intrinsic-size: auto 56px; }
+.ms-rrow.gpfocus, .ms-rrow:focus { outline-color: #fff; }
+.ms-rpos { width: 28px; text-align: center; font-weight: 700; opacity: .7; }
+.ms-rmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ms-rmain b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.ms-rtext { font-size: 12px; opacity: .8; white-space: nowrap; }
+`;

@@ -1,96 +1,95 @@
-import json
+import asyncio
 import os
 import sys
+import types
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import hltb  # noqa: E402
 
-SEARCH = json.dumps({"data": [
-    {"game_id": 1, "game_name": "Hades", "comp_main": 72000, "comp_plus": 108000, "comp_100": 180000},
-    {"game_id": 2, "game_name": "", "comp_main": 1},
-    {"nope": True},
-]}).encode()
 
-PAGE = (
-    '<html><script id="__NEXT_DATA__" type="application/json">'
-    + json.dumps({"props": {"pageProps": {"game": {"data": {"game": [
-        {"game_id": 5, "game_name": "Celeste", "comp_main": 28800, "comp_plus": 36000, "comp_100": 90000}
-    ]}}}}})
-    + "</script></html>"
-)
+def lib_entry(gid, name, main=None, extra=None, full=None):
+    return types.SimpleNamespace(game_id=gid, game_name=name, main_story=main,
+                                 main_extra=extra, completionist=full)
 
 
-class FakeProvider(hltb.HowLongToBeatProvider):
-    def __init__(self, script):
-        super().__init__(min_interval=0)
-        self._sleep = lambda s: None
-        self.script = script
+class FakeLibModule:
+    """Imita o howlongtobeatpy sem rede."""
+
+    def __init__(self, results=None, error=None, by_id=None):
         self.calls = []
+        outer = self
 
-    def _http(self, method, url, headers, body=None):
-        self.calls.append((method, url))
-        return self.script(method, url, headers, body)
+        class HowLongToBeat:
+            def __init__(self, min_similarity=0.0):
+                outer.min_similarity = min_similarity
+
+            async def async_search(self, name, similarity_case_sensitive=True):
+                outer.calls.append((name, similarity_case_sensitive))
+                if error:
+                    raise error
+                return results
+
+            async def async_search_from_id(self, gid):
+                if error:
+                    raise error
+                return by_id
+
+        self.module = types.ModuleType("howlongtobeatpy")
+        self.module.HowLongToBeat = HowLongToBeat
 
 
 class HltbTest(unittest.TestCase):
-    def test_parse_search_converts_seconds_to_minutes(self):
-        e = hltb.parse_search(SEARCH)
-        self.assertEqual(len(e), 1)
-        self.assertEqual((e[0].main_min, e[0].extra_min, e[0].full_min), (1200, 1800, 3000))
-        with self.assertRaises(hltb.ProviderError):
-            hltb.parse_search(b"<html>")
-        with self.assertRaises(hltb.ProviderError):
-            hltb.parse_search(b'{"x": 1}')
+    def tearDown(self):
+        sys.modules.pop("howlongtobeatpy", None)
 
-    def test_parse_game_page(self):
-        e = hltb.parse_game_page(PAGE)
-        self.assertEqual((e.id, e.name, e.main_min, e.full_min), (5, "Celeste", 480, 1500))
-        self.assertIsNone(hltb.parse_game_page("<html></html>"))
+    def install(self, **kw):
+        fake = FakeLibModule(**kw)
+        sys.modules["howlongtobeatpy"] = fake.module
+        return fake
 
-    def test_search_falls_back_over_endpoints_and_remembers(self):
-        def script(method, url, headers, body):
-            if "/api/search/site" in url:
-                return 404, b""
-            if url.startswith(hltb.BASE + "/api/search/init"):
-                return 200, b'{"token": "abc", "hpKey": "k", "hpVal": "v"}'
-            if url == hltb.BASE + "/api/search":
-                assert headers["x-auth-token"] == "abc" and headers["x-hp-key"] == "k"
-                assert json.loads(body)["k"] == "v"
-                return 200, SEARCH
-            return 404, b""
+    def test_sanitize_query(self):
+        self.assertEqual(hltb.sanitize_query("Dragon Quest XI S – Definitive Edition"),
+                         "Dragon Quest XI S - Definitive Edition")
+        self.assertEqual(hltb.sanitize_query("Call of Duty® Modern Warfare 3 (2011) ™"),
+                         "Call of Duty Modern Warfare 3")
+        self.assertEqual(hltb.sanitize_query("  "), "")
 
-        p = FakeProvider(script)
-        self.assertEqual(p.search("hades")[0].name, "Hades")
-        n = len(p.calls)
-        p.search("hades")
-        self.assertEqual(p.calls[n][1], hltb.BASE + "/api/search")  # lembra o endpoint (token em cache)
+    def test_entry_conversion_hours_to_minutes(self):
+        e = hltb.entry_from_lib(lib_entry(7, "Hades", 21.5, 33.0, 95.25))
+        self.assertEqual((e.id, e.main_min, e.extra_min, e.full_min), (7, 1290, 1980, 5715))
+        e = hltb.entry_from_lib(lib_entry(8, "Sem tempos", None, -1, "x"))
+        self.assertEqual((e.main_min, e.extra_min, e.full_min), (0, 0, 0))
+        self.assertIsNone(hltb.entry_from_lib(lib_entry(-1, "Ruim")))
+        self.assertIsNone(hltb.entry_from_lib(lib_entry(5, "")))
 
-    def test_search_refreshes_token_on_403_then_fails_clearly(self):
-        def script(method, url, headers, body):
-            if "/init" in url:
-                return 200, b'{"token": "t"}'
-            return 403, b""
+    def test_search_uses_library_without_similarity_floor(self):
+        fake = self.install(results=[lib_entry(1, "Hades", 20), lib_entry(0, "inválido")])
+        res = asyncio.run(hltb.LibraryProvider().search("Hades™"))
+        self.assertEqual([r.name for r in res], ["Hades"])
+        self.assertEqual(fake.calls, [("Hades", False)])
+        self.assertEqual(fake.min_similarity, 0.0)
 
-        p = FakeProvider(script)
+    def test_search_none_means_no_results_and_errors_become_provider_error(self):
+        self.install(results=None)
+        self.assertEqual(asyncio.run(hltb.LibraryProvider().search("x")), [])
+        self.install(error=RuntimeError("sem rede"))
         with self.assertRaises(hltb.ProviderError) as cm:
-            p.search("x")
-        self.assertIn("403", str(cm.exception))
+            asyncio.run(hltb.LibraryProvider().search("x"))
+        self.assertIn("sem rede", str(cm.exception))
 
-    def test_network_error_retries_then_raises(self):
-        def script(*a):
-            raise hltb.ProviderError("rede: off")
-
-        p = FakeProvider(script)
-        with self.assertRaises(hltb.ProviderError):
-            p.search("x")
-        self.assertEqual(len(p.calls), 3)  # 3 tentativas no primeiro /init
+    def test_missing_library_is_a_clear_error(self):
+        sys.modules["howlongtobeatpy"] = None  # força ImportError
+        with self.assertRaises(hltb.ProviderError) as cm:
+            asyncio.run(hltb.LibraryProvider().search("x"))
+        self.assertIn("indisponível", str(cm.exception))
 
     def test_detail(self):
-        p = FakeProvider(lambda m, u, h, b: (200, PAGE.encode()))
-        self.assertEqual(p.detail(5).name, "Celeste")
-        p = FakeProvider(lambda m, u, h, b: (404, b""))
-        self.assertIsNone(p.detail(5))
+        self.install(by_id=lib_entry(5, "Celeste", 8, 10, 25))
+        e = asyncio.run(hltb.LibraryProvider().detail(5))
+        self.assertEqual((e.name, e.main_min, e.full_min), ("Celeste", 480, 1500))
+        self.install(by_id=None)
+        self.assertIsNone(asyncio.run(hltb.LibraryProvider().detail(5)))
 
 
 if __name__ == "__main__":

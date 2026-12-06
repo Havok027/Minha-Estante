@@ -75,7 +75,7 @@ class DbTest(unittest.TestCase):
     def test_hltb_link_join_and_dismiss_survives_relink(self):
         db.sync_steam(self.conn, self.items())
         gid = db.list_games(self.conn)[0]["id"]
-        db.dismiss_confirmation(self.conn, gid)
+        db.dismiss_candidate(self.conn, gid)
         db.save_hltb(
             self.conn, gid,
             {"id": 7, "name": "Alpha", "main_min": 600, "extra_min": 900, "full_min": 1500},
@@ -109,6 +109,39 @@ class DbTest(unittest.TestCase):
         self.assertEqual(db.cache_get(self.conn, "q:a"), "[1]")
         self.assertIsNone(db.cache_get(self.conn, "q:a", now=2_000_000_000))
         self.assertIsNone(db.cache_get(self.conn, "q:missing"))
+
+    def test_achievements_pending_and_ttl(self):
+        db.sync_steam(self.conn, self.items())
+        alpha = [g for g in db.list_games(self.conn) if g["appid"] == 10][0]["id"]
+        self.assertEqual([x["appid"] for x in db.ach_pending(self.conn)], [10])  # Beta tem 0 min
+        self.assertEqual(db.save_ach(self.conn, [{"appid": 10, "total": 20, "unlocked": 5}, {"appid": 99, "total": 1}]), 1)
+        self.assertEqual(db.ach_pending(self.conn), [])
+        self.assertEqual(len(db.ach_pending(self.conn, now=2_000_000_000)), 1)
+        g = db.get_game(self.conn, alpha)
+        self.assertEqual((g["ach_total"], g["ach_unlocked"]), (20, 5))
+        db.save_ach(self.conn, [{"appid": 10, "total": 20, "unlocked": 20}])
+        self.assertEqual(db.ach_pending(self.conn, now=2_000_000_000), [])  # 100%: nunca mais relê
+
+    def test_auto_platinum_once_and_respects_user(self):
+        db.sync_steam(self.conn, self.items())
+        alpha = [g for g in db.list_games(self.conn) if g["appid"] == 10][0]["id"]
+        db.save_ach(self.conn, [{"appid": 10, "total": 10, "unlocked": 9}])
+        self.assertEqual(db.apply_auto_platinum(self.conn), [])
+        db.save_ach(self.conn, [{"appid": 10, "total": 10, "unlocked": 10}])
+        self.assertEqual(db.apply_auto_platinum(self.conn), [alpha])
+        g = db.get_game(self.conn, alpha)
+        self.assertEqual((g["status"], g["finished_at"]), ("platinum", 1000))
+        db.set_status(self.conn, alpha, None)  # o usuário tira da estante
+        self.assertEqual(db.apply_auto_platinum(self.conn), [])
+        self.assertIsNone(db.get_game(self.conn, alpha)["status"])
+
+    def test_auto_platinum_skips_dropped_and_total_zero(self):
+        db.sync_steam(self.conn, self.items())
+        alpha = [g for g in db.list_games(self.conn) if g["appid"] == 10][0]["id"]
+        db.set_status(self.conn, alpha, "dropped")
+        db.save_ach(self.conn, [{"appid": 10, "total": 5, "unlocked": 5}, {"appid": 20, "total": 0}])
+        self.assertEqual(db.apply_auto_platinum(self.conn), [])
+        self.assertEqual(db.get_game(self.conn, alpha)["status"], "dropped")
 
 
 if __name__ == "__main__":

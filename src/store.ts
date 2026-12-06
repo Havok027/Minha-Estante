@@ -1,7 +1,8 @@
 import { addEventListener, removeEventListener, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
+import { collectAchievements } from "./achievements";
 import {
-  addManual, deleteGame, dismissConfirmation, getGames, getSettings, readSteamLibrary,
+  addManual, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
   setSetting, setStatus, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
@@ -65,8 +66,8 @@ export async function changeStatus(id: number, status: Status | null): Promise<v
   if (g) applyGame(g);
 }
 
-export async function dismissConfirm(id: number): Promise<void> {
-  const g = await dismissConfirmation(id);
+export async function ignoreCandidate(id: number): Promise<void> {
+  const g = await dismissCandidate(id);
   if (g) applyGame(g);
 }
 
@@ -110,10 +111,11 @@ export async function runSync(): Promise<SyncResult | null> {
   if (syncing) return null;
   syncing = true;
   try {
-    const items = readSteamLibrary();
+    const items = await readSteamLibrary();
     if (!items.length) return null;
     const r = await syncSteam(items);
     if (r.added || r.updated || !loaded) await refreshGames();
+    scheduleAch(1500); // conquistas dos jogos novos ou atualizados
     return r;
   } catch (e) {
     console.error("[Minha Estante] sync falhou", e);
@@ -135,6 +137,43 @@ export function scheduleSync(ms = 5000): void {
 export function cancelSync(): void {
   if (timer) clearTimeout(timer);
   timer = undefined;
+  if (achTimer) clearTimeout(achTimer);
+  achTimer = undefined;
+}
+
+let achRunning = false;
+let achTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Lê as conquistas em lotes; jogos com 100% viram platinados e entram na estante sozinhos. */
+export async function runAchievements(): Promise<void> {
+  if (achRunning) return;
+  achRunning = true;
+  let saved = 0;
+  const promoted = new Set<number>();
+  try {
+    for (let round = 0; round < 8; round++) {
+      const r = await collectAchievements(40);
+      saved += r.saved;
+      r.promoted.forEach((id) => promoted.add(id));
+      if (r.saved === 0 || r.pending < 40) break;
+    }
+  } catch (e) {
+    console.warn("[Minha Estante] conquistas", e);
+  } finally {
+    achRunning = false;
+  }
+  if (saved > 0) await refreshGames();
+  if (promoted.size > 0) {
+    toaster.toast({ title: t("platinum_auto_title"), body: t("platinum_auto_body", { n: promoted.size }) });
+  }
+}
+
+export function scheduleAch(ms = 3000): void {
+  if (achTimer) clearTimeout(achTimer);
+  achTimer = setTimeout(() => {
+    achTimer = undefined;
+    void runAchievements();
+  }, ms);
 }
 
 export async function syncNow(): Promise<void> {

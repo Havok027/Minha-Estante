@@ -19,7 +19,8 @@ async def _emit(name, *args):
 fake = types.ModuleType("decky")
 fake.DECKY_PLUGIN_SETTINGS_DIR = _tmp
 fake.DECKY_PLUGIN_DIR = ROOT
-fake.logger = types.SimpleNamespace(info=lambda *a, **k: None)
+_noop = lambda *a, **k: None  # noqa: E731
+fake.logger = types.SimpleNamespace(info=_noop, warning=_noop, error=_noop)
 fake.emit = _emit
 sys.modules["decky"] = fake
 
@@ -28,19 +29,11 @@ import main  # noqa: E402
 
 class PluginSmokeTest(unittest.TestCase):
     def test_end_to_end_without_network(self):
-        async def go():
-            p = main.Plugin()
-            await p._main()
-            r = await p.sync_steam([{"appid": 5, "name": "Alpha", "playtime_min": 1200, "last_played": 100}])
-            self.assertEqual(r["added"], 1)
-            await p._job  # job em segundo plano (provider sem rede é trocado abaixo)
-            return p
-
         class Offline(main.HltbProvider):
-            def search(self, q):
+            async def search(self, q):
                 raise main.jobs.ProviderError("offline")
 
-            def detail(self, i):
+            async def detail(self, i):
                 return None
 
         async def run():
@@ -55,14 +48,21 @@ class PluginSmokeTest(unittest.TestCase):
             self.assertEqual(g["status"], "playing")
             d = await p.get_dashboard("all")
             self.assertEqual(d["counts"]["playing"], 1)
-            self.assertEqual(await p.get_confirmations(), [])
+            self.assertEqual(await p.get_candidates(), [])  # já tem estado
+            await p.set_status(games[0]["id"], None)
             await p.set_setting("confirm_threshold", "50")
             await p.hltb_link_entry(games[0]["id"], {"id": 3, "name": "Alpha", "main_min": 1000, "extra_min": 0, "full_min": 2000})
-            conf = await p.get_confirmations()
-            self.assertEqual(len(conf), 1)
-            g = await p.dismiss_confirmation(games[0]["id"])
+            cards = await p.get_candidates()
+            self.assertEqual((len(cards), cards[0]["suggestion"]), (1, "finished"))
+            g = await p.dismiss_candidate(games[0]["id"])
             self.assertEqual(g["hltb_dismissed"], 1)
-            self.assertEqual(await p.get_confirmations(), [])
+            self.assertEqual(await p.get_candidates(), [])
+            pend = await p.get_ach_pending()
+            self.assertEqual([x["appid"] for x in pend], [5])
+            r = await p.sync_achievements([{"appid": 5, "total": 12, "unlocked": 12}])
+            self.assertEqual((r["saved"], r["promoted"]), (1, [games[0]["id"]]))
+            self.assertEqual((await p.get_games())[0]["status"], "platinum")
+            self.assertEqual((await p.get_ranking())[0]["pct"], 100.0)
             await p._unload()
 
         asyncio.run(run())

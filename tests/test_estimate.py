@@ -47,7 +47,7 @@ class EstimateTest(unittest.TestCase):
         idle = estimate.estimate(660, 600, NOW - 90 * DAY, NOW)["confidence"]
         self.assertLess(recent, idle)
 
-    def test_suggest_never_includes_closed_dismissed_or_unknown(self):
+    def test_candidates_only_open_played_and_not_ignored(self):
         base = {"playtime_min": 2400, "last_played": NOW - 90 * DAY, "hltb_main_min": 2400,
                 "hltb_dismissed": 0, "status": None}
         games = [
@@ -55,13 +55,39 @@ class EstimateTest(unittest.TestCase):
             {"id": 2, **base, "status": "finished"},
             {"id": 3, **base, "status": "dropped"},
             {"id": 4, **base, "hltb_dismissed": 1},
-            {"id": 5, **base, "hltb_main_min": 0},
-            {"id": 6, **base, "playtime_min": 30},
-            {"id": 7, **base, "status": "playing", "playtime_min": 3600},
+            {"id": 5, **base, "playtime_min": 20},
         ]
-        out = estimate.suggest(games, 60, NOW)
-        self.assertEqual([x["id"] for x in out], [7, 1])
-        self.assertEqual(estimate.suggest(games, 101, NOW), [])
+        out = estimate.candidates(games, 60, NOW)
+        self.assertEqual([c["id"] for c in out], [1])
+        self.assertEqual(out[0]["suggestion"], "finished")
+
+    def test_candidate_suggestions(self):
+        def g(i, played, idle, main=0, ach=None):
+            d = {"id": i, "status": None, "playtime_min": played, "last_played": NOW - idle * DAY,
+                 "hltb_main_min": main, "hltb_dismissed": 0}
+            if ach:
+                d["ach_total"], d["ach_unlocked"] = ach
+            return d
+
+        games = [
+            g(1, 600, 20),                 # jogado há 20 dias, sem HLTB -> jogando
+            g(2, 120, 500),                # parado há mais de 1 ano -> desisti
+            g(3, 2400, 120, main=2400),    # passou do tempo da história -> zerei
+            g(4, 300, 200),                # sem sinal
+            g(5, 300, 200, ach=(20, 18)),  # 90% das conquistas -> zerei
+        ]
+        by = {c["id"]: c for c in estimate.candidates(games, 60, NOW)}
+        self.assertEqual(
+            {i: by[i]["suggestion"] for i in by},
+            {1: "playing", 2: "dropped", 3: "finished", 4: None, 5: "finished"},
+        )
+        self.assertEqual(by[5]["ach_pct"], 90)
+        self.assertIsNone(by[1]["confidence"])
+        order = [c["id"] for c in estimate.candidates(games, 60, NOW)]
+        self.assertEqual(order, [5, 3, 1, 2, 4])  # zerei > jogando > desisti > sem sugestão
+        self.assertEqual(
+            {c["id"]: c["suggestion"] for c in estimate.candidates(games, 101, NOW)}[3], None
+        )
 
 
 if __name__ == "__main__":

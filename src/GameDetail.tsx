@@ -23,6 +23,9 @@ export default function GameDetail({ game }: { game: Game }) {
   const main = game.hltb_main_min ?? 0;
   const full = game.hltb_full_min ?? 0;
   const pct = main > 0 ? Math.min(1, game.playtime_min / main) : 0;
+  const achTotal = game.ach_total ?? 0;
+  const achUnlocked = game.ach_unlocked ?? 0;
+  const achPct = achTotal > 0 ? achUnlocked / achTotal : 0;
   const list: Status[] = game.status === "finished" || game.status === "platinum" ? [...QUICK, "platinum"] : QUICK;
 
   return (
@@ -55,11 +58,21 @@ export default function GameDetail({ game }: { game: Game }) {
           ) : (
             <span>{needsHltb ? t("hltb_loading") : t("hltb_none")}</span>
           )}
+          {achTotal > 0 ? (
+            <span>
+              {t("ach_label")}: {achUnlocked}/{achTotal} ({Math.round(achPct * 100)}%)
+            </span>
+          ) : null}
         </div>
       </div>
       {main > 0 ? (
         <div className="ms-bar">
           <i style={{ transform: `scaleX(${pct})` }} />
+        </div>
+      ) : null}
+      {achTotal > 0 ? (
+        <div className="ms-bar">
+          <i style={{ transform: `scaleX(${achPct})`, background: "#dfe6ee" }} />
         </div>
       ) : null}
       <StatusButtons game={game} list={list} />

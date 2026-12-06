@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { getConfirmations, getDashboard } from "./api";
+import { getCandidates, getDashboard, getRanking } from "./api";
 import { useGames, useSettings } from "./store";
-import type { Confirmation, Dashboard, Period } from "./types";
+import type { Candidate, Dashboard, Period, RankEntry } from "./types";
 
 /** Números do painel; recalcula no backend quando a biblioteca ou as metas mudam. */
 export function useDashboard(period: Period): Dashboard | null {
@@ -20,19 +20,35 @@ export function useDashboard(period: Period): Dashboard | null {
   return data;
 }
 
-/** Lista "Para confirmar": só sugere, quem decide é o usuário. */
-export function useConfirmations(): Confirmation[] {
+/** Cards "Para decidir": só sugere, quem escolhe é o usuário. */
+export function useCandidates(): Candidate[] {
   const games = useGames();
   const settings = useSettings();
-  const [list, setList] = useState<Confirmation[]>([]);
+  const [list, setList] = useState<Candidate[]>([]);
   useEffect(() => {
     let alive = true;
-    getConfirmations()
+    getCandidates()
       .then((l) => alive && setList(l))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, [games, settings.confirm_threshold]);
+  return list;
+}
+
+/** Ranking de conquistas dos jogos mapeados. */
+export function useRanking(): RankEntry[] {
+  const games = useGames();
+  const [list, setList] = useState<RankEntry[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getRanking()
+      .then((l) => alive && setList(l))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [games]);
   return list;
 }

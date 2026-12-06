@@ -9,19 +9,19 @@ import { useGames } from "./store";
 import { ACCENT, STATUS_COLORS, STATUS_ICONS } from "./theme";
 import type { Period, Status } from "./types";
 
-export type PickKey = Status | "confirm";
+export type PickKey = Status | "decide";
 
 interface Props {
   period: Period;
   onPeriod: (p: Period) => void;
-  confirmCount: number;
+  decideCount: number;
   onPick?: (k: PickKey) => void;
   compact?: boolean;
 }
 
 const PERIODS: Period[] = ["month", "year", "all"];
 
-export default function Dashboard({ period, onPeriod, confirmCount, onPick, compact }: Props) {
+export default function Dashboard({ period, onPeriod, decideCount, onPick, compact }: Props) {
   useLang();
   const d = useDashboard(period);
   const games = useGames();
@@ -43,7 +43,7 @@ export default function Dashboard({ period, onPeriod, confirmCount, onPick, comp
     { key: "platinum", label: t("ct_platinum"), value: d.platinum, color: STATUS_COLORS.platinum, icon: STATUS_ICONS.platinum },
     { key: "queue", label: t("ct_queue"), value: d.counts.queue, color: STATUS_COLORS.queue, icon: STATUS_ICONS.queue },
     { key: "dropped", label: t("ct_dropped"), value: d.counts.dropped, color: STATUS_COLORS.dropped, icon: STATUS_ICONS.dropped },
-    { key: "confirm", label: t("ct_confirm"), value: confirmCount, color: ACCENT, icon: "🔎" },
+    { key: "decide", label: t("ct_decide"), value: decideCount, color: ACCENT, icon: "🔎" },
   ];
 
   return (
@@ -62,6 +62,10 @@ export default function Dashboard({ period, onPeriod, confirmCount, onPick, comp
           </DialogButton>
         ))}
       </Focusable>
+
+      <div className="ms-res" style={{ padding: "0 4px" }}>
+        {t("mapped")}: {d.mapped} · {t("on_shelf")}: {d.shelf}
+      </div>
 
       <div className="ms-panel ms-goal">
         <Ring value={d.finished} goal={d.goal} label={t("finished_word")} size={compact ? 86 : 120} />

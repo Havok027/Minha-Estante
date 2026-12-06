@@ -7,7 +7,7 @@ import Dashboard from "./Dashboard";
 import GameDetail from "./GameDetail";
 import { getLanguagePref, t, useT } from "./i18n";
 import type { LangPref } from "./i18n";
-import { useConfirmations } from "./insights";
+import { useCandidates } from "./insights";
 import { useRunningAppId } from "./running";
 import {
   saveLanguage, saveSetting, scheduleSync, startHltbJob, syncNow, useGames,
@@ -24,7 +24,7 @@ export default function QamPanel() {
   const games = useGames();
   const settings = useSettings();
   const progress = useHltbProgress();
-  const confirmations = useConfirmations();
+  const candidates = useCandidates();
   const runningId = useRunningAppId();
   const [period, setPeriod] = useState<Period>("month");
 
@@ -59,7 +59,7 @@ export default function QamPanel() {
             compact
             period={period}
             onPeriod={setPeriod}
-            confirmCount={confirmations.length}
+            decideCount={candidates.length}
             onPick={() => {
               Navigation.CloseSideMenus();
               Navigation.Navigate(ROUTE);

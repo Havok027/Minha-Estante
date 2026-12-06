@@ -21,6 +21,8 @@ export interface Game {
   hltb_full_min: number | null;
   hltb_source: "auto" | "manual" | "none" | null;
   hltb_dismissed: number | null;
+  ach_total: number | null;
+  ach_unlocked: number | null;
 }
 
 export type Period = "month" | "year" | "all";
@@ -33,11 +35,26 @@ export interface HltbEntry {
   full_min: number;
 }
 
-export interface Confirmation {
+export interface Candidate {
   id: number;
-  confidence: number;
-  ratio: number;
-  idle_days: number;
+  suggestion: Status | null;
+  confidence: number | null;
+  ratio: number | null;
+  idle_days: number | null;
+  ach_pct: number | null;
+}
+
+export interface RankEntry {
+  id: number;
+  total: number;
+  unlocked: number;
+  pct: number;
+}
+
+export interface AchItem {
+  appid: number;
+  total: number;
+  unlocked: number;
 }
 
 export interface Dashboard {
@@ -49,6 +66,8 @@ export interface Dashboard {
   streak: number;
   counts: { playing: number; queue: number; dropped: number };
   current_id: number | null;
+  mapped: number;
+  shelf: number;
 }
 
 export interface SteamItem {

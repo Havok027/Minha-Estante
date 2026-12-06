@@ -1,22 +1,23 @@
 import { Tabs } from "@decky/ui";
 import { useEffect, useMemo, useState } from "react";
-import ConfirmList from "./ConfirmList";
+import AchievementRanking from "./AchievementRanking";
+import CandidateList from "./ConfirmList";
 import Dashboard from "./Dashboard";
 import type { PickKey } from "./Dashboard";
 import { openGameMenu } from "./GameMenu";
 import { useT } from "./i18n";
-import { useConfirmations } from "./insights";
+import { useCandidates } from "./insights";
 import { FILTERS, SORTS, applyView, nextOf } from "./logic";
 import Shelf from "./Shelf";
 import { scheduleSync, useGames } from "./store";
-import { CSS, CSS_DASH } from "./styles";
+import { CSS, CSS_CARDS, CSS_DASH } from "./styles";
 import { PLATFORMS } from "./types";
 import type { Period, SortMode, StatusFilter } from "./types";
 
 export default function EstantePage() {
   const t = useT();
   const games = useGames();
-  const confirmations = useConfirmations();
+  const candidates = useCandidates();
   const [tab, setTab] = useState("overview");
   const [period, setPeriod] = useState<Period>("month");
   const [sort, setSort] = useState<SortMode>("manual");
@@ -26,27 +27,38 @@ export default function EstantePage() {
     scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)
   }, []);
 
+  const shelf = useMemo(() => games.filter((g) => g.status !== null), [games]);
+
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: games.length };
-    for (const g of games) c[g.platform] = (c[g.platform] ?? 0) + 1;
+    const c: Record<string, number> = { all: shelf.length };
+    for (const g of shelf) c[g.platform] = (c[g.platform] ?? 0) + 1;
     return c;
-  }, [games]);
+  }, [shelf]);
 
   const tabIds = useMemo(
-    () => ["overview", "confirm", "all", ...PLATFORMS.filter((p) => counts[p.id]).map((p) => p.id as string)],
+    () => [
+      "overview", "decide", "ranking", "all",
+      ...PLATFORMS.filter((p) => counts[p.id]).map((p) => p.id as string),
+      "library",
+    ],
     [counts]
   );
   const active = tabIds.includes(tab) ? tab : "overview";
-  const isShelf = active !== "overview" && active !== "confirm";
+  const isShelf = !["overview", "decide", "ranking"].includes(active);
 
   const view = useMemo(
-    () => (isShelf ? applyView(games, active, filter, sort) : []),
-    [games, active, filter, sort, isShelf]
+    () =>
+      isShelf
+        ? active === "library"
+          ? applyView(games, "all", filter, sort)
+          : applyView(shelf, active, filter, sort)
+        : [],
+    [games, shelf, active, filter, sort, isShelf]
   );
 
   const pick = (k: PickKey) => {
-    if (k === "confirm") {
-      setTab("confirm");
+    if (k === "decide") {
+      setTab("decide");
     } else {
       setFilter(k);
       setTab("all");
@@ -64,8 +76,10 @@ export default function EstantePage() {
 
   const titleOf = (id: string): string => {
     if (id === "overview") return t("overview");
-    if (id === "confirm") return `${t("to_confirm")} (${confirmations.length})`;
-    if (id === "all") return `${t("tab_all")} (${counts.all ?? 0})`;
+    if (id === "decide") return `${t("to_decide")} (${candidates.length})`;
+    if (id === "ranking") return t("ranking");
+    if (id === "all") return `${t("tab_shelf")} (${counts.all ?? 0})`;
+    if (id === "library") return `${t("tab_library")} (${games.length})`;
     return `${t(`plat_${id}`)} (${counts[id] ?? 0})`;
   };
 
@@ -74,11 +88,12 @@ export default function EstantePage() {
     if (id === "overview") {
       return (
         <div className="ms-scroll">
-          <Dashboard period={period} onPeriod={setPeriod} confirmCount={confirmations.length} onPick={pick} />
+          <Dashboard period={period} onPeriod={setPeriod} decideCount={candidates.length} onPick={pick} />
         </div>
       );
     }
-    if (id === "confirm") return <ConfirmList />;
+    if (id === "decide") return <CandidateList />;
+    if (id === "ranking") return <AchievementRanking />;
     return <Shelf games={view} onOpen={openGameMenu} />;
   };
 
@@ -86,12 +101,12 @@ export default function EstantePage() {
     id,
     title: titleOf(id),
     content: contentOf(id),
-    footer: id === "overview" || id === "confirm" ? undefined : footer,
+    footer: ["overview", "decide", "ranking"].includes(id) ? undefined : footer,
   }));
 
   return (
     <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
-      <style>{CSS + CSS_DASH}</style>
+      <style>{CSS + CSS_DASH + CSS_CARDS}</style>
       <Tabs activeTab={active} onShowTab={(id: string) => setTab(id)} tabs={tabs} autoFocusContents />
     </div>
   );
