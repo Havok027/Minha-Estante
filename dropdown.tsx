@@ -1,0 +1,57 @@
+import { Focusable } from "@decky/ui";
+import { useState } from "react";
+
+interface Props<T> {
+  label?: string;
+  options: { data: T; label: string }[];
+  selected: T;
+  onChange: (value: T) => void;
+}
+
+/**
+ * Menu suspenso embutido (abre na própria tela, como "Geração de quadros" do Panel de Control):
+ * cabeçalho com seta e, aberto, uma lista com ✓ à esquerda da opção marcada. B fecha a lista.
+ */
+export default function InlineDropdown<T>({ label, options, selected, onChange }: Props<T>) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.data === selected);
+  const close = open ? () => setOpen(false) : undefined;
+  return (
+    <div
+      className="ms-idd"
+    >
+      {label ? <div className="ms-idd-label">{label}</div> : null}
+      <Focusable
+        className={open ? "ms-idd-head open" : "ms-idd-head"}
+        onActivate={() => setOpen(!open)}
+        {...({ onCancel: close, onCancelButton: close } as any)}
+      >
+        <span>{current?.label}</span>
+        <span className="ms-idd-chev">{open ? "⌃" : "⌄"}</span>
+      </Focusable>
+      {open ? (
+        <Focusable
+          className="ms-idd-list"
+          {...({ "flow-children": "vertical", onCancel: close, onCancelButton: close } as any)}
+        >
+          {options.map((o) => {
+            const on = o.data === selected;
+            return (
+              <Focusable
+                key={String(o.data)}
+                className={on ? "ms-idd-item on" : "ms-idd-item"}
+                onActivate={() => {
+                  onChange(o.data);
+                  setOpen(false);
+                }}
+              >
+                <span className="ms-idd-ck">{on ? "✓" : ""}</span>
+                <span>{o.label}</span>
+              </Focusable>
+            );
+          })}
+        </Focusable>
+      ) : null}
+    </div>
+  );
+}
