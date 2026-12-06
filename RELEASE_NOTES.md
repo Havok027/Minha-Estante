@@ -1,10 +1,6 @@
-## v0.7.0
+## v0.7.1
 
-- Corrigidos os textos que apareciam como código (ct_live, q_live, select_*): todos os idiomas agora têm as traduções.
-- Filtro do "Selecionar vários" refeito no estilo de filtros de sites: grupos recolhíveis, opções em lista (uma abaixo da outra) com caixa de marcação e contagem de jogos, e botão "Selecionar N" no topo.
-- Live service agora é uma etiqueta, não um estado: um jogo zerado também pode ser live service (ex.: Monster Hunter). Vem das tags da Steam e pode ser ligada ou desligada na janela do jogo. Aparece com ♾️ no card, no filtro da Estante e na Visão geral.
-- Jogos comprados no mês atual entram sozinhos em Jogando.
-- Baixar vídeo: botão pequeno com ícone de download ao lado de um Postar maior; ao escolher a música, toca uma prévia; o vídeo é criado em segundo plano, sem travar a navegação, e avisa quando termina.
-- Vídeos em MP4 quando o Steam permitir (senão WebM), salvos em Vídeos/Minha Estante.
-- Nos créditos, o protagonista agora é o nome da sua conta Steam.
-- Postar com a avaliação incompleta leva direto à primeira seção sem resposta.
+- Menu rápido: linha fina de destaque em gradiente azul-violeta logo abaixo do cabeçalho.
+- Novo estado de foco em cards, botões e menus suspensos: borda azul-violeta luminosa com brilho difuso e leve realce interno. Sem foco, os cards ficam limpos e discretos no tema escuro.
+- No menu rápido, Mês, Ano e Tudo agora ficam em um menu suspenso, e os menus suspensos mostram ✓ à esquerda da opção selecionada.
+- Transições curtas (140 ms), sem animações contínuas, para manter a fluidez no Game Mode.
