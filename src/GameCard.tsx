@@ -3,7 +3,7 @@ import { memo, useRef, useState } from "react";
 import { formatHours } from "./logic";
 import { t } from "./i18n";
 import { STATUS_COLORS, statusFg } from "./theme";
-import { PLATFORM_CODES, SPINE_STYLE, platformColor } from "./types";
+import { SPINE_STYLE, platformColor } from "./types";
 import type { Game, ShelfView } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
@@ -13,6 +13,11 @@ function coverUrl(g: Game, step: number): string | null {
   if (step === 0) return `${CDN}/${g.appid}/library_600x900.jpg`;
   if (step === 1) return `${CDN}/${g.appid}/header.jpg`;
   return null;
+}
+
+/** Tamanho da letra da fita na lombada, para o nome inteiro caber (STEAM, PLAYSTATION…). */
+function ribSize(label: string): number {
+  return label.length <= 6 ? 11 : label.length <= 8 ? 9 : 8;
 }
 
 export type OpenFn = (g: Game, from?: { x: number; y: number }) => void;
@@ -43,8 +48,8 @@ function GameCardBase({ g, view, onOpen }: Props) {
           onActivate={open}
           onOKActionDescription={t("actions")}
         >
-          <div className="ms-rib" style={{ background: color }}>
-            {PLATFORM_CODES[g.platform]}
+          <div className="ms-rib" style={{ background: color, fontSize: ribSize(t(`rib_${g.platform}`)), letterSpacing: 0 }}>
+            {t(`rib_${g.platform}`)}
           </div>
           <div className="ms-spine-t">
             <span>{g.name}</span>

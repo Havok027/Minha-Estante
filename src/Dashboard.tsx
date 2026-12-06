@@ -6,7 +6,7 @@ import { useDashboard } from "./insights";
 import { formatHours } from "./logic";
 import Ring from "./Ring";
 import { useGames } from "./store";
-import { ACCENT, STATUS_COLORS, STATUS_ICONS } from "./theme";
+import { ACCENT, BTN, BTN_ON, STATUS_COLORS, STATUS_ICONS } from "./theme";
 import type { Period, Status } from "./types";
 
 export type PickKey = Status | "decide";
@@ -52,10 +52,7 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
         {PERIODS.map((p) => (
           <DialogButton
             key={p}
-            style={{
-              width: "auto", minWidth: 0, padding: "4px 14px",
-              background: p === period ? ACCENT : undefined,
-            }}
+            style={{ ...(p === period ? BTN_ON : BTN), padding: "4px 14px" }}
             onClick={() => onPeriod(p)}
           >
             {t(`period_${p}`)}
@@ -74,7 +71,7 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
           <p>{sub}</p>
           {period !== "all" ? (
             <DialogButton
-              style={{ width: "auto", minWidth: 0, padding: "6px 16px", background: ACCENT, borderRadius: 20 }}
+              style={{ ...BTN_ON, padding: "6px 16px" }}
               onClick={() => showModal(<GoalModal period={period} />)}
             >
               {d.goal > 0 ? t("edit_goal") : t("set_goal")}

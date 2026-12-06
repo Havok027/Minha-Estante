@@ -1,18 +1,19 @@
-import { ButtonItem, DialogButton, DropdownItem, ModalRoot, showModal } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { DialogButton, DropdownItem, Focusable, ModalRoot, showModal } from "@decky/ui";
+import { useEffect, useRef, useState } from "react";
 import HltbModal from "./HltbModal";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
 import { changePlatform, removeGame, useGames } from "./store";
-import { CSS_WIN } from "./styles";
-import { STATUS_COLORS } from "./theme";
+import { CSS, CSS_WIN } from "./styles";
+import { BTN, STATUS_COLORS } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
 import type { Platform, Status } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
 const ALL: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
 const DONE: Status[] = ["finished", "platinum"];
+const INTRO_MS = 2450;
 
 interface Props {
   id: number;
@@ -20,14 +21,36 @@ interface Props {
   closeModal?: () => void;
 }
 
-/** Janela do jogo: abre com a animação do card saindo da estante; permite trocar estado e plataforma. */
+/** Janela do jogo. Abre com a animação: o card sai da prateleira, a capa abre e o disco gira antes da página. */
 export default function GameWindow({ id, from, closeModal }: Props) {
   useLang();
   const game = useGames().find((g) => g.id === id);
+  const root = useRef<HTMLDivElement>(null);
   const [imgStep, setImgStep] = useState(0);
+  const [intro, setIntro] = useState(true);
+
   useEffect(() => {
     if (!game) closeModal?.();
   }, [game, closeModal]);
+
+  useEffect(() => {
+    const off = setTimeout(() => setIntro(false), INTRO_MS);
+    // a página sempre abre no início (o foco não pode empurrar a rolagem para baixo)
+    const top = () => {
+      let el: HTMLElement | null = root.current;
+      while (el) {
+        if (el.scrollTop) el.scrollTop = 0;
+        el = el.parentElement;
+      }
+    };
+    const timers = [50, 300, 900, INTRO_MS + 50].map((ms) => setTimeout(top, ms));
+    top();
+    return () => {
+      clearTimeout(off);
+      timers.forEach(clearTimeout);
+    };
+  }, []);
+
   if (!game) return null;
 
   const color = platformColor(game.platform);
@@ -39,6 +62,8 @@ export default function GameWindow({ id, from, closeModal }: Props) {
       ? null
       : `${CDN}/${game.appid}/${imgStep === 0 ? "library_600x900" : "header"}.jpg`;
 
+  const stamp = game.finished_at || game.last_played || game.added_at;
+  const year = stamp ? new Date(stamp * 1000).getFullYear() : new Date().getFullYear();
   const when = game.finished_at
     ? new Date(game.finished_at * 1000).toLocaleDateString(localeTag(), {
         day: "2-digit", month: "short", year: "numeric",
@@ -48,25 +73,49 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   const full = game.hltb_full_min ?? 0;
   const loading = game.appid !== null && game.hltb_source === null && main === 0;
   const achTotal = game.ach_total ?? 0;
+  const achUnlocked = game.ach_unlocked ?? 0;
+  const achPct = achTotal > 0 ? achUnlocked / achTotal : 0;
   const options = PLATFORMS.map((p) => ({ data: p.id, label: t(`plat_${p.id}`) }));
+
+  const cover = (
+    <>
+      <div className="ms-rib" style={{ background: color }}>
+        {t(`rib_${game.platform}`)}
+      </div>
+      <div className="ms-cover" style={{ background: `linear-gradient(160deg, ${color}, #14181f)` }}>
+        {src ? <img src={src} alt="" decoding="async" onError={() => setImgStep((n) => n + 1)} /> : null}
+        {!src ? <span className="ms-ph">{game.name}</span> : null}
+      </div>
+    </>
+  );
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-      <style>{CSS_WIN}</style>
+      <style>{CSS + CSS_WIN}</style>
       <div
+        ref={root}
         className="ms-win"
         style={{ ["--tint" as any]: tint, ["--tint-a" as any]: `${tint}88`, ["--dx" as any]: `${dx}px`, ["--dy" as any]: `${dy}px` }}
       >
-        <div className="ms-win-head">
-          <div className="ms-win-cover">
-            <div className="ms-rib" style={{ background: color }}>
-              {t(`rib_${game.platform}`)}
-            </div>
-            <div className="ms-cover">
-              {src ? <img src={src} alt="" decoding="async" onError={() => setImgStep((n) => n + 1)} /> : null}
-              {!src ? <span className="ms-ph">{game.name}</span> : null}
+        {intro ? (
+          <div className="ms-intro" onClick={() => setIntro(false)}>
+            <div className="ms-stage">
+              <div className="ms-shelfline" />
+              <div className="ms-case">
+                <span className="ms-bigdisc">
+                  <i />
+                </span>
+                <span className="ms-case-t">
+                  {game.name} · {year}
+                </span>
+              </div>
+              <div className="ms-front">{cover}</div>
             </div>
           </div>
+        ) : null}
+
+        <div className="ms-win-head">
+          <div className="ms-win-cover">{cover}</div>
           <div className="ms-win-info">
             <span className="ms-win-plat">{t(`rib_${game.platform}`)}</span>
             <span className="ms-win-name">{game.name}</span>
@@ -92,35 +141,44 @@ export default function GameWindow({ id, from, closeModal }: Props) {
               </span>
             )}
             {achTotal > 0 ? (
-              <span className="ms-win-line">
-                {t("ach_label")}: {game.ach_unlocked ?? 0}/{achTotal}
-              </span>
+              <>
+                <span className="ms-win-line">
+                  {t("ach_label")}: {achUnlocked}/{achTotal} ({Math.round(achPct * 100)}%)
+                </span>
+                <div className="ms-bar">
+                  <i style={{ transform: `scaleX(${achPct})`, background: "#dfe6ee" }} />
+                </div>
+              </>
             ) : null}
           </div>
         </div>
         <div className="ms-win-body">
-          <StatusButtons game={game} list={ALL} wrap />
+          <StatusButtons game={game} list={ALL} wrap autoFocus />
           <DropdownItem
             label={t("win_platform")}
             rgOptions={options}
             selectedOption={game.platform}
-            onChange={(o) => void changePlatform(game.id, o.data as Platform)}
+            onChange={(o: { data: unknown }) => void changePlatform(game.id, o.data as Platform)}
           />
-          <ButtonItem layout="below" onClick={() => showModal(<HltbModal game={game} />)}>
-            {t("hltb_fix")}
-          </ButtonItem>
-          {game.appid === null ? (
-            <ButtonItem
-              layout="below"
-              onClick={() => {
-                void removeGame(game.id);
-                closeModal?.();
-              }}
-            >
-              {t("remove")}
-            </ButtonItem>
-          ) : null}
-          <DialogButton onClick={() => closeModal?.()}>{t("win_close")}</DialogButton>
+          <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
+            <DialogButton style={{ ...BTN, flex: 1 }} onClick={() => showModal(<HltbModal game={game} />)}>
+              {t("hltb_fix")}
+            </DialogButton>
+            {game.appid === null ? (
+              <DialogButton
+                style={{ ...BTN, flex: 1 }}
+                onClick={() => {
+                  void removeGame(game.id);
+                  closeModal?.();
+                }}
+              >
+                {t("remove")}
+              </DialogButton>
+            ) : null}
+            <DialogButton style={{ ...BTN, flex: 1 }} onClick={() => closeModal?.()}>
+              {t("win_close")}
+            </DialogButton>
+          </Focusable>
         </div>
       </div>
     </ModalRoot>

@@ -1,10 +1,11 @@
-import { DialogButton, showModal } from "@decky/ui";
+import { DialogButton, Focusable, Navigation, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
 import HltbModal from "./HltbModal";
 import { t, useLang } from "./i18n";
 import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
 import { startHltbJob } from "./store";
+import { BTN } from "./theme";
 import type { Game, Status } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
@@ -20,6 +21,12 @@ export default function GameDetail({ game }: { game: Game }) {
     if (needsHltb) void startHltbJob([game.id]);
   }, [game.id, needsHltb]);
 
+  const openPage = () => {
+    if (game.appid === null) return;
+    Navigation.CloseSideMenus();
+    Navigation.Navigate(`/library/app/${game.appid}`); // página do jogo na biblioteca da Steam
+  };
+
   const main = game.hltb_main_min ?? 0;
   const full = game.hltb_full_min ?? 0;
   const pct = main > 0 ? Math.min(1, game.playtime_min / main) : 0;
@@ -32,12 +39,14 @@ export default function GameDetail({ game }: { game: Game }) {
     <div className="ms-detail">
       <div className="ms-detail-head">
         {game.appid !== null && imgOk ? (
-          <img
-            src={`${CDN}/${game.appid}/library_600x900.jpg`}
-            alt=""
-            decoding="async"
-            onError={() => setImgOk(false)}
-          />
+          <Focusable style={{ flex: "none" }} onActivate={openPage} onClick={openPage}>
+            <img
+              src={`${CDN}/${game.appid}/library_600x900.jpg`}
+              alt=""
+              decoding="async"
+              onError={() => setImgOk(false)}
+            />
+          </Focusable>
         ) : null}
         <div className="ms-detail-info">
           <b>{game.name}</b>
@@ -77,7 +86,7 @@ export default function GameDetail({ game }: { game: Game }) {
       ) : null}
       <StatusButtons game={game} list={list} />
       <DialogButton
-        style={{ padding: "4px 8px", fontSize: 12, minWidth: 0 }}
+        style={{ ...BTN, padding: "6px 10px", fontSize: 13, width: "100%" }}
         onClick={() => showModal(<HltbModal game={game} />)}
       >
         {t("hltb_fix")}

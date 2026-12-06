@@ -1,9 +1,13 @@
-import type { Game, SortMode, StatusFilter } from "./types";
+import type { Game, SortMode, Status, StatusFilter } from "./types";
 
 export const SORTS: SortMode[] = ["manual", "recent", "az", "platform"];
 export const FILTERS: StatusFilter[] = [
   "all", "playing", "finished", "platinum", "queue", "dropped", "none",
 ];
+
+/** Estados que ficam na estante (Desisti e "sem estado" só aparecem na Biblioteca). */
+export const SHELF_STATUSES: Status[] = ["playing", "finished", "platinum", "queue"];
+export const SHELF_FILTERS: StatusFilter[] = ["all", "playing", "finished", "queue"];
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
@@ -20,7 +24,12 @@ export function applyView(
   const out = games.filter(
     (g) =>
       (platform === "all" || g.platform === platform) &&
-      (filter === "all" || (filter === "none" ? g.status === null : g.status === filter))
+      (filter === "all" ||
+        (filter === "none"
+          ? g.status === null
+          : filter === "finished"
+          ? g.status === "finished" || g.status === "platinum" // platinado também é zerado
+          : g.status === filter))
   );
   switch (sort) {
     case "recent":

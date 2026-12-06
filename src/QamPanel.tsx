@@ -61,7 +61,7 @@ export default function QamPanel() {
             onPeriod={setPeriod}
             decideCount={candidates.length}
             onPick={(k) => {
-              requestTab(k === "decide" ? "decide" : `st_${k}`);
+              requestTab(k === "decide" ? "decide" : k === "dropped" ? "library:dropped" : `all:${k}`);
               Navigation.CloseSideMenus();
               Navigation.Navigate(ROUTE);
             }}

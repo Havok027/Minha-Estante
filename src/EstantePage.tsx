@@ -1,20 +1,19 @@
 import { Tabs } from "@decky/ui";
 import { useEffect, useMemo, useState } from "react";
-import AchievementRanking from "./AchievementRanking";
 import CandidateList from "./ConfirmList";
 import Dashboard from "./Dashboard";
 import type { PickKey } from "./Dashboard";
 import { openGameMenu } from "./GameMenu";
 import { useT } from "./i18n";
 import { useCandidates } from "./insights";
-import { FILTERS, SORTS, applyView, nextOf } from "./logic";
+import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, nextOf } from "./logic";
 import Shelf from "./Shelf";
 import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
 import { CSS, CSS_CARDS, CSS_DASH } from "./styles";
-import { PLATFORMS } from "./types";
-import type { Period, ShelfView, SortMode, Status, StatusFilter } from "./types";
+import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
 
-const STATUS_TABS: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
+/** Abas: Visão geral, Para decidir, Estante (jogando, zerados, platinados, quero zerar) e Biblioteca. */
+const TAB_IDS = ["overview", "decide", "all", "library"];
 
 export default function EstantePage() {
   const t = useT();
@@ -28,76 +27,65 @@ export default function EstantePage() {
   const [filter, setFilter] = useState<StatusFilter>("all");
 
   useEffect(() => {
-    // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba específica
+    // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
     const id = takeTabRequest();
-    if (id) setTab(id);
+    if (id) openTarget(id);
   }, [request]);
 
   useEffect(() => {
     scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)
   }, []);
 
-  const shelf = useMemo(() => games.filter((g) => g.status !== null), [games]);
+  const openTarget = (id: string) => {
+    const [target, f] = id.split(":");
+    if (!TAB_IDS.includes(target)) return;
+    setFilter((f as StatusFilter) || "all");
+    setTab(target);
+  };
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: shelf.length };
-    for (const g of shelf) {
-      c[g.platform] = (c[g.platform] ?? 0) + 1;
-      if (g.status) c[`st_${g.status}`] = (c[`st_${g.status}`] ?? 0) + 1;
-    }
-    return c;
-  }, [shelf]);
-
-  const tabIds = useMemo(
-    () => [
-      "overview", "decide", "ranking", "all",
-      ...STATUS_TABS.map((s) => `st_${s}`),
-      ...PLATFORMS.filter((p) => counts[p.id]).map((p) => p.id as string),
-      "library",
-    ],
-    [counts]
+  const shelf = useMemo(
+    () => games.filter((g) => g.status !== null && SHELF_STATUSES.includes(g.status)),
+    [games]
   );
-  const active = tabIds.includes(tab) ? tab : "overview";
-  const isShelf = !["overview", "decide", "ranking"].includes(active);
-  const statusTab = active.startsWith("st_") ? (active.slice(3) as Status) : null;
+
+  const active = TAB_IDS.includes(tab) ? tab : "overview";
+  const filters = active === "all" ? SHELF_FILTERS : FILTERS;
+  const effFilter = filters.includes(filter) ? filter : "all";
   const shelfView: ShelfView = settings.shelf_view === "spines" ? "spines" : "covers";
 
   const view = useMemo(
     () =>
-      isShelf
-        ? active === "library"
-          ? applyView(games, "all", filter, sort)
-          : statusTab
-          ? applyView(shelf, "all", statusTab, sort)
-          : applyView(shelf, active, filter, sort)
+      active === "library"
+        ? applyView(games, "all", effFilter, sort)
+        : active === "all"
+        ? applyView(shelf, "all", effFilter, sort)
         : [],
-    [games, shelf, active, filter, sort, isShelf, statusTab]
+    [games, shelf, active, effFilter, sort]
   );
 
-  const pick = (k: PickKey) => setTab(k === "decide" ? "decide" : `st_${k}`);
-
-  const footer = {
-    onSecondaryButton: () => setSort((s) => nextOf(SORTS, s)),
-    onSecondaryActionDescription: `${t("sort")}: ${t(`sort_${sort}`)}`,
-    onOptionsButton: () => setFilter((f) => nextOf(FILTERS, f)),
-    onOptionsActionDescription: `${t("filter")}: ${t(
-      filter === "all" || filter === "none" ? `filter_${filter}` : `st_${filter}`
-    )}`,
+  const pick = (k: PickKey) => {
+    if (k === "decide") setTab("decide");
+    else if (k === "dropped") openTarget("library:dropped");
+    else openTarget(`all:${k}`);
   };
 
-  const footerSort = {
-    onSecondaryButton: footer.onSecondaryButton,
-    onSecondaryActionDescription: footer.onSecondaryActionDescription,
+  const filterLabel = t("filter") + ": " + t(effFilter === "all" || effFilter === "none" ? `filter_${effFilter}` : `st_${effFilter}`);
+  const sortLabel = `${t("sort")}: ${t(`sort_${sort}`)}`;
+  const nextSort = () => setSort((s) => nextOf(SORTS, s));
+  const nextFilter = () => setFilter(nextOf(filters, effFilter));
+
+  const footer = {
+    onSecondaryButton: nextSort,
+    onSecondaryActionDescription: sortLabel,
+    onOptionsButton: nextFilter,
+    onOptionsActionDescription: filterLabel,
   };
 
   const titleOf = (id: string): string => {
     if (id === "overview") return t("overview");
     if (id === "decide") return `${t("to_decide")} (${candidates.length})`;
-    if (id === "ranking") return t("ranking");
-    if (id === "all") return `${t("tab_shelf")} (${counts.all ?? 0})`;
-    if (id === "library") return `${t("tab_library")} (${games.length})`;
-    if (id.startsWith("st_")) return `${t(`ct_${id.slice(3)}`)} (${counts[id] ?? 0})`;
-    return `${t(`plat_${id}`)} (${counts[id] ?? 0})`;
+    if (id === "all") return `${t("tab_shelf")} (${shelf.length})`;
+    return `${t("tab_library")} (${games.length})`;
   };
 
   const contentOf = (id: string) => {
@@ -110,23 +98,26 @@ export default function EstantePage() {
       );
     }
     if (id === "decide") return <CandidateList />;
-    if (id === "ranking") return <AchievementRanking />;
     return (
       <Shelf
         games={view}
         onOpen={openGameMenu}
         view={shelfView}
         onView={(v) => void saveSetting("shelf_view", v)}
-        onReorder={sort === "manual" && active !== "library" ? (ids) => void moveGames(ids) : undefined}
+        onReorder={sort === "manual" && id === "all" ? (ids) => void moveGames(ids) : undefined}
+        filterText={filterLabel}
+        onFilter={nextFilter}
+        sortText={sortLabel}
+        onSort={nextSort}
       />
     );
   };
 
-  const tabs = tabIds.map((id) => ({
+  const tabs = TAB_IDS.map((id) => ({
     id,
     title: titleOf(id),
     content: contentOf(id),
-    footer: ["overview", "decide", "ranking"].includes(id) ? undefined : id.startsWith("st_") ? footerSort : footer,
+    footer: id === "overview" || id === "decide" ? undefined : footer,
   }));
 
   return (

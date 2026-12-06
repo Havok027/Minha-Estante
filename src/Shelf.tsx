@@ -6,6 +6,7 @@ import GameCard from "./GameCard";
 import type { OpenFn } from "./GameCard";
 import { t, useLang } from "./i18n";
 import { syncNow } from "./store";
+import { BTN } from "./theme";
 import type { Game, ShelfView } from "./types";
 
 interface Props {
@@ -15,6 +16,10 @@ interface Props {
   onView: (v: ShelfView) => void;
   /** Só na ordem manual: segurar e arrastar muda a posição. */
   onReorder?: (ids: number[]) => void;
+  filterText?: string;
+  onFilter?: () => void;
+  sortText?: string;
+  onSort?: () => void;
 }
 
 const HOLD_MS = 380;
@@ -36,7 +41,7 @@ function cellAt(x: number, y: number, skip: HTMLElement): HTMLElement | null {
   return hit;
 }
 
-function ShelfBase({ games, onOpen, view, onView, onReorder }: Props) {
+function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilter, sortText, onSort }: Props) {
   const lang = useLang();
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -119,21 +124,25 @@ function ShelfBase({ games, onOpen, view, onView, onReorder }: Props) {
 
   return (
     <div className="ms-scroll">
-      <Focusable className="ms-toolbar">
+      <Focusable className="ms-toolbar" {...({ "flow-children": "horizontal" } as any)}>
         <span className="ms-count">{games.length}</span>
-        <DialogButton
-          style={{ width: "auto", minWidth: 0, padding: "6px 14px" }}
-          onClick={() => onView(view === "covers" ? "spines" : "covers")}
-        >
+        {onFilter ? (
+          <DialogButton style={BTN} onClick={onFilter}>
+            {filterText}
+          </DialogButton>
+        ) : null}
+        {onSort ? (
+          <DialogButton style={BTN} onClick={onSort}>
+            {sortText}
+          </DialogButton>
+        ) : null}
+        <DialogButton style={BTN} onClick={() => onView(view === "covers" ? "spines" : "covers")}>
           {view === "covers" ? t("view_spines") : t("view_covers")}
         </DialogButton>
-        <DialogButton style={{ width: "auto", minWidth: 0, padding: "6px 14px" }} onClick={() => void syncNow()}>
+        <DialogButton style={BTN} onClick={() => void syncNow()}>
           {t("sync")}
         </DialogButton>
-        <DialogButton
-          style={{ width: "auto", minWidth: 0, padding: "6px 14px" }}
-          onClick={() => showModal(<AddGameModal />)}
-        >
+        <DialogButton style={BTN} onClick={() => showModal(<AddGameModal />)}>
           {t("add_game")}
         </DialogButton>
       </Focusable>
