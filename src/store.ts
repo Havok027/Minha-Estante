@@ -257,6 +257,7 @@ const onDone = () => {
 export async function initStore(): Promise<void> {
   addEventListener<[HltbProgress]>("hltb_progress", onProgress);
   addEventListener<[unknown]>("hltb_done", onDone);
+  addEventListener<[unknown]>("tags_done", onDone);
   try {
     settings = await getSettings();
     setLanguagePref((settings.language as LangPref) ?? "auto");
@@ -274,5 +275,6 @@ export async function initStore(): Promise<void> {
 export function disposeStore(): void {
   removeEventListener("hltb_progress", onProgress);
   removeEventListener("hltb_done", onDone);
+  removeEventListener("tags_done", onDone);
   cancelSync();
 }

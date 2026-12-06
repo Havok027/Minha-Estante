@@ -9,6 +9,7 @@ export const STATUS_COLORS: Record<Status, string> = {
   platinum: "#dfe6ee", // platina
   queue: "#f59e0b",
   dropped: "#ef4444", // vermelho
+  live: "#14b8a6", // verde-água: serviço contínuo
 };
 
 export const STATUS_ICONS: Record<Status, string> = {
@@ -17,6 +18,7 @@ export const STATUS_ICONS: Record<Status, string> = {
   platinum: "🏆",
   queue: "🎯",
   dropped: "🪦",
+  live: "♾️",
 };
 
 /** Cor do texto sobre o fundo do estado (a platina é clara). */

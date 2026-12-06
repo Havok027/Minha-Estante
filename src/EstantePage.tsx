@@ -13,7 +13,7 @@ import { CSS, CSS_CARDS, CSS_DASH, CSS_GLASS } from "./styles";
 import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
 
 /** Abas: Visão geral, Para decidir, Estante (jogando, zerados, platinados, quero zerar) e Biblioteca. */
-const TAB_IDS = ["overview", "decide", "all", "library"];
+const BASE_TABS = ["overview", "decide", "all", "library"];
 
 export default function EstantePage() {
   const t = useT();
@@ -36,9 +36,12 @@ export default function EstantePage() {
     scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)
   }, []);
 
+  // "Para decidir" some quando não há nada a decidir
+  const TAB_IDS = candidates.length ? BASE_TABS : BASE_TABS.filter((x) => x !== "decide");
+
   const openTarget = (id: string) => {
     const [target, f] = id.split(":");
-    if (!TAB_IDS.includes(target)) return;
+    if (!BASE_TABS.includes(target)) return;
     setFilter((f as StatusFilter) || "all");
     setTab(target);
   };

@@ -14,11 +14,13 @@ interface Props {
   game: Game;
   initial: Review;
   onSaved: (r: Review) => void;
+  /** Chamado depois de postar, para fechar também a janela do jogo. */
+  onPosted?: () => void;
   closeModal?: () => void;
 }
 
 /** Formulário da avaliação: caixas de marcação fáceis de tocar; salva sozinho a cada marcação. */
-export default function ReviewModal({ game, initial, onSaved, closeModal }: Props) {
+export default function ReviewModal({ game, initial, onSaved, onPosted, closeModal }: Props) {
   useLang();
   const [answers, setAnswers] = useState<Answers>(initial.answers);
   const [note, setNote] = useState(initial.note);
@@ -49,6 +51,7 @@ export default function ReviewModal({ game, initial, onSaved, closeModal }: Prop
     await saveReview(game.id, toStored({ answers, note })).catch(() => undefined);
     closeModal?.();
     await postReview(game, { answers, note });
+    onPosted?.();
   };
 
   return (

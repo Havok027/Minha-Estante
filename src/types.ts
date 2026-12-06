@@ -1,4 +1,4 @@
-export type Status = "playing" | "finished" | "platinum" | "queue" | "dropped";
+export type Status = "playing" | "finished" | "platinum" | "queue" | "dropped" | "live";
 export type Platform = "steam" | "switch" | "playstation" | "xbox" | "emulator" | "other";
 export type SortMode = "manual" | "recent" | "az" | "platform";
 export type StatusFilter = "all" | "none" | Status;
@@ -24,6 +24,8 @@ export interface Game {
   ach_total: number | null;
   ach_unlocked: number | null;
   auto_playing?: number;
+  tags_json?: string | null;
+  tag_live?: number | null;
 }
 
 export type Period = "month" | "year" | "all";
@@ -66,6 +68,7 @@ export interface Dashboard {
   hours_min: number;
   streak: number;
   counts: { playing: number; queue: number; dropped: number };
+  live: number;
   current_id: number | null;
   mapped: number;
   shelf: number;
@@ -87,7 +90,7 @@ export interface SyncResult {
 
 export const ROUTE = "/minha-estante";
 
-export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
+export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped", "live"];
 
 export const PLATFORMS: { id: Platform; color: string }[] = [
   { id: "steam", color: "#1b6fa8" },

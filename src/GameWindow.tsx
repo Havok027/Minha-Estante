@@ -17,7 +17,7 @@ import { PLATFORMS, platformColor } from "./types";
 import type { Platform, Status } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
-const ALL: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
+const ALL: Status[] = ["playing", "finished", "platinum", "queue", "live", "dropped"];
 const DONE: Status[] = ["finished", "platinum"];
 const INTRO_MS = 2450;
 
@@ -190,8 +190,8 @@ export default function GameWindow({ id, from, closeModal }: Props) {
               }
               onClick={() =>
                 complete
-                  ? void postReview(game, review)
-                  : showModal(<ReviewModal game={game} initial={review} onSaved={setReview} />)
+                  ? void postReview(game, review).then(() => closeModal?.())
+                  : showModal(<ReviewModal game={game} initial={review} onSaved={setReview} onPosted={() => closeModal?.()} />)
               }
             >
               {t("post")}
@@ -206,7 +206,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
             </DialogButton>
           </Focusable>
           <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
-            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} />)}>
+            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} onPosted={() => closeModal?.()} />)}>
               {t("review_title")}
             </DialogButton>
             <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<HltbModal game={game} />)}>

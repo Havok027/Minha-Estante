@@ -43,7 +43,8 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
     { key: "platinum", label: t("ct_platinum"), value: d.platinum, color: STATUS_COLORS.platinum, icon: STATUS_ICONS.platinum },
     { key: "queue", label: t("ct_queue"), value: d.counts.queue, color: STATUS_COLORS.queue, icon: STATUS_ICONS.queue },
     { key: "dropped", label: t("ct_dropped"), value: d.counts.dropped, color: STATUS_COLORS.dropped, icon: STATUS_ICONS.dropped },
-    { key: "decide", label: t("ct_decide"), value: decideCount, color: ACCENT, icon: "🔎" },
+    { key: "live", label: t("ct_live"), value: d.live ?? 0, color: STATUS_COLORS.live, icon: STATUS_ICONS.live },
+    ...(decideCount > 0 ? [{ key: "decide" as PickKey, label: t("ct_decide"), value: decideCount, color: ACCENT, icon: "🔎" }] : []),
   ];
 
   return (
