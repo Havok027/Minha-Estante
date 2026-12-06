@@ -1,12 +1,18 @@
 import { DialogButton, DropdownItem, Focusable, ModalRoot, showModal } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
+import { getReview } from "./api";
 import HltbModal from "./HltbModal";
+import { postReview } from "./post";
+import ReviewModal from "./ReviewModal";
+import { isComplete, countFilled, SECTIONS } from "./review";
+import type { Answers } from "./review";
+import VideoModal from "./VideoModal";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
 import { changePlatform, removeGame, useGames } from "./store";
 import { CSS, CSS_GLASS, CSS_WIN } from "./styles";
-import { BTN, STATUS_COLORS } from "./theme";
+import { BTN, STATUS_COLORS, statusBtn } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
 import type { Platform, Status } from "./types";
 
@@ -28,6 +34,17 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [imgStep, setImgStep] = useState(0);
   const [intro, setIntro] = useState(true);
+  const [review, setReview] = useState<Answers>({});
+
+  useEffect(() => {
+    let alive = true;
+    getReview(id)
+      .then((r) => alive && setReview(r ?? {}))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [id]);
 
   useEffect(() => {
     if (!game) closeModal?.();
@@ -75,6 +92,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   const achTotal = game.ach_total ?? 0;
   const achUnlocked = game.ach_unlocked ?? 0;
   const achPct = achTotal > 0 ? achUnlocked / achTotal : 0;
+  const complete = isComplete(review);
   const options = PLATFORMS.map((p) => ({ data: p.id, label: t(`plat_${p.id}`) }));
 
   const cover = (
@@ -152,7 +170,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
             ) : null}
           </div>
         </div>
-        <div className="ms-win-body">
+        <div className="ms-win-panel">
           <StatusButtons game={game} list={ALL} wrap autoFocus />
           <div className="ms-glass-scope">
             <DropdownItem
@@ -163,11 +181,40 @@ export default function GameWindow({ id, from, closeModal }: Props) {
             />
           </div>
           <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
-            <DialogButton style={{ ...BTN, flex: 1 }} onClick={() => showModal(<HltbModal game={game} />)}>
+            <DialogButton
+              className="ms-own"
+              style={
+                complete
+                  ? { ...statusBtn("#22c55e", true, "#fff"), flex: 1 }
+                  : { ...BTN, flex: 1, opacity: 0.75 }
+              }
+              onClick={() =>
+                complete
+                  ? void postReview(game, review)
+                  : showModal(<ReviewModal game={game} initial={review} onSaved={setReview} />)
+              }
+            >
+              {t("post")}
+              {complete ? "" : ` (${countFilled(review)}/${SECTIONS.length})`}
+            </DialogButton>
+            <DialogButton
+              className="ms-own"
+              style={{ ...BTN, flex: 1 }}
+              onClick={() => showModal(<VideoModal game={game} review={review} />)}
+            >
+              {t("save_video")}
+            </DialogButton>
+          </Focusable>
+          <Focusable className="ms-win-row" {...({ "flow-children": "horizontal" } as any)}>
+            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} />)}>
+              {t("review_title")}
+            </DialogButton>
+            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<HltbModal game={game} />)}>
               {t("hltb_fix")}
             </DialogButton>
             {game.appid === null ? (
               <DialogButton
+                className="ms-own"
                 style={{ ...BTN, flex: 1 }}
                 onClick={() => {
                   void removeGame(game.id);
@@ -177,7 +224,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
                 {t("remove")}
               </DialogButton>
             ) : null}
-            <DialogButton style={{ ...BTN, flex: 1 }} onClick={() => closeModal?.()}>
+            <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => closeModal?.()}>
               {t("win_close")}
             </DialogButton>
           </Focusable>

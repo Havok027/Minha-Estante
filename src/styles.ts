@@ -46,6 +46,22 @@ export const CSS = `
 .ms-stat span { font-size: 11px; opacity: .75; }
 .ms-now { width: 100%; font-size: 13px; }
 .ms-now b { display: block; font-size: 15px; }
+.ms-rv { width: 100%; box-sizing: border-box; padding: 4px 6px; }
+.ms-rv-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 4px 10px; background: rgba(14,16,30,.92); backdrop-filter: blur(12px); }
+.ms-rv-title { display: flex; flex-direction: column; min-width: 0; }
+.ms-rv-title b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-rv-title span { font-size: 12px; opacity: .7; }
+.ms-rv-list { max-height: calc(100vh - 190px); overflow-y: auto; padding: 4px 4px 24px; }
+.ms-rv-sec { margin: 0 0 14px; padding: 10px 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); }
+.ms-rv-sec.done { border-color: rgba(190,170,255,.55); }
+.ms-rv-sh { font-size: 15px; font-weight: 700; margin: 8px 0 8px; }
+.ms-rv-sh small { font-weight: 400; opacity: .6; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-win-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
+  backdrop-filter: blur(14px) saturate(140%); box-sizing: border-box; }
 .ms-sign { text-align: center; opacity: .35; font-size: 11px; letter-spacing: 1px; padding: 14px 0 4px; }
 .ms-sign-fixed { position: fixed; left: 0; right: 0; bottom: 6px; text-align: center; opacity: .3; font-size: 11px;
   letter-spacing: 1px; pointer-events: none; z-index: 1; }
@@ -151,7 +167,7 @@ export const CSS_SEL = `
 `;
 
 export const CSS_WIN = `
-.ms-win { --tint: #3b82f6; position: relative; padding: 14px 16px 12px; border-radius: 18px; overflow: hidden;
+.ms-win { --tint: #3b82f6; position: relative; width: 100%; max-width: 900px; box-sizing: border-box; padding: 14px 16px 12px; border-radius: 18px; overflow: hidden;
   min-height: 340px; background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #14161d 72%);
   border: 1px solid rgba(130,140,255,.28); }
 .ms-win-head { display: flex; gap: 16px; align-items: flex-start; }
@@ -207,3 +223,4 @@ export const CSS_GLASS = `
 .ms-page [class*="gamepadtabbedpage_Tab_"][class*="Active"] { background: linear-gradient(135deg, rgba(150,120,255,.62), rgba(110,80,230,.32)) !important;
   border-color: rgba(190,170,255,.8); box-shadow: 0 0 16px rgba(124,92,255,.5), inset 0 1px 0 rgba(255,255,255,.45); }
 `;
+
