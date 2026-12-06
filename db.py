@@ -5,11 +5,12 @@ import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
-ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music")
+ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
+                    "sgdb_key", "video_dir")
 RECENT_DAYS = 7
 
 TTL_FOUND = 30 * 86400
@@ -122,6 +123,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games ADD COLUMN purchased_at INTEGER NOT NULL DEFAULT 0")
     if "live_flag" not in cols:  # NULL = automático (pelas tags); 1/0 = escolha do usuário
         conn.execute("ALTER TABLE games ADD COLUMN live_flag INTEGER")
+    if "cover_url" not in cols:  # capa escolhida no SteamGridDB (NULL = capa da Steam)
+        conn.execute("ALTER TABLE games ADD COLUMN cover_url TEXT")
     # "Live service" virou etiqueta (um jogo zerado também pode ser live service)
     conn.execute("UPDATE games SET live_flag = 1, status = 'playing' WHERE status = 'live'")
 
@@ -275,6 +278,13 @@ def set_platform(conn: sqlite3.Connection, game_id: int, platform: str) -> Optio
     if platform not in PLATFORMS:
         raise ValueError(f"plataforma inválida: {platform}")
     conn.execute("UPDATE games SET platform=? WHERE id=?", (platform, game_id))
+    conn.commit()
+    return get_game(conn, game_id)
+
+
+def set_cover(conn: sqlite3.Connection, game_id: int, url: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Guarda (ou remove, com None) o endereço da capa personalizada."""
+    conn.execute("UPDATE games SET cover_url=? WHERE id=?", (url or None, game_id))
     conn.commit()
     return get_game(conn, game_id)
 

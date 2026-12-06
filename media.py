@@ -12,6 +12,22 @@ def safe_name(name: str) -> str:
     return (base or "jogo")[:60]
 
 
+def videos_dir(home: str, override: Optional[str] = None) -> str:
+    """Pasta de vídeos do usuário: a escolhida em `video_dir`,
+    senão XDG_VIDEOS_DIR de ~/.config/user-dirs.dirs, senão ~/Videos."""
+    if override and os.path.isabs(override):
+        return override
+    try:
+        with open(os.path.join(home, ".config", "user-dirs.dirs"), encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r'\s*XDG_VIDEOS_DIR\s*=\s*"?([^"\n]+)"?', line)
+                if m:
+                    return m.group(1).replace("$HOME", home).strip()
+    except OSError:
+        pass
+    return os.path.join(home, "Videos")
+
+
 def write_chunk(
     folder: str, name: str, index: int, b64: str, owner_ref: Optional[str] = None, ext: str = "webm"
 ) -> str:

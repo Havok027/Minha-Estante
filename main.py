@@ -17,6 +17,7 @@ import db  # noqa: E402
 import estimate  # noqa: E402
 import jobs  # noqa: E402
 import media  # noqa: E402
+import sgdb  # noqa: E402
 import stats  # noqa: E402
 import tagsjob  # noqa: E402
 from hltb import HltbEntry, HltbProvider, LibraryProvider  # noqa: E402
@@ -152,8 +153,28 @@ class Plugin:
 
     async def save_video_chunk(self, name, index, b64, ext="webm"):
         home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
-        folder = os.path.join(home, "Videos", "Minha Estante")
+        override = (await self._run(db.get_settings)).get("video_dir")
+        folder = media.videos_dir(home, override)
         return await asyncio.to_thread(media.write_chunk, folder, name, int(index), b64, home, str(ext))
+
+    # ---- capas (SteamGridDB)
+    async def sgdb_find(self, game_id, query=None):
+        def read(conn):
+            return db.get_game(conn, int(game_id)), db.get_settings(conn).get("sgdb_key", "")
+
+        game, key = await self._run(read)
+        if game is None:
+            raise ValueError("jogo não encontrado")
+        try:
+            return await asyncio.to_thread(sgdb.find, key.strip(), game.get("appid"), game["name"], query)
+        except sgdb.SgdbError as e:
+            raise ValueError(str(e))
+
+    async def set_cover(self, game_id, url=None):
+        clean = sgdb.safe_cover_url(url) if url else None
+        if url and not clean:
+            raise ValueError("endereço de capa inválido")
+        return await self._run(db.set_cover, int(game_id), clean)
 
     # ---- cards, ranking e painel
     async def get_candidates(self):
