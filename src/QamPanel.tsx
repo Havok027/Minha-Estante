@@ -13,7 +13,8 @@ import {
   requestTab, resetAll, saveLanguage, saveSetting, scheduleSync, syncNow, useGames,
   useHltbProgress, useSettings,
 } from "./store";
-import { CSS, CSS_DASH, CSS_GLASS } from "./styles";
+import { ddOptions } from "./dropdown";
+import { CSS, CSS_DASH, CSS_FOCUS, CSS_GLASS } from "./styles";
 import { ROUTE } from "./types";
 import type { Period } from "./types";
 
@@ -45,7 +46,8 @@ export default function QamPanel() {
 
   return (
     <div className="ms-glass-scope">
-      <style>{CSS + CSS_DASH + CSS_GLASS}</style>
+      <style>{CSS + CSS_DASH + CSS_GLASS + CSS_FOCUS}</style>
+      <div className="ms-accentbar" />
       {running ? (
         <PanelSection>
           <PanelSectionRow>
@@ -115,7 +117,7 @@ export default function QamPanel() {
         <PanelSectionRow>
           <DropdownItem
             label={t("confirm_threshold")}
-            rgOptions={thresholds}
+            rgOptions={ddOptions(thresholds, Number(settings.confirm_threshold ?? 60))}
             selectedOption={Number(settings.confirm_threshold ?? 60)}
             onChange={(o) => void saveSetting("confirm_threshold", String(o.data))}
           />
@@ -123,7 +125,7 @@ export default function QamPanel() {
         <PanelSectionRow>
           <DropdownItem
             label={t("language")}
-            rgOptions={langs}
+            rgOptions={ddOptions(langs, getLanguagePref())}
             selectedOption={getLanguagePref()}
             onChange={(o) => void saveLanguage(o.data as LangPref)}
           />

@@ -1,5 +1,6 @@
-import { DialogButton, Focusable, showModal } from "@decky/ui";
+import { DialogButton, Dropdown, Focusable, showModal } from "@decky/ui";
 import { useMemo } from "react";
+import { ddOptions } from "./dropdown";
 import GoalModal from "./GoalModal";
 import { localeTag, t, useLang } from "./i18n";
 import { useDashboard } from "./insights";
@@ -49,18 +50,29 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
 
   return (
     <div className={compact ? "ms-dash compact" : "ms-dash wide"}>
-      <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>
-        {PERIODS.map((p) => (
-          <DialogButton
-            className="ms-own"
-            key={p}
-            style={{ ...(p === period ? BTN_ON : BTN), padding: "4px 14px" }}
-            onClick={() => onPeriod(p)}
-          >
-            {t(`period_${p}`)}
-          </DialogButton>
-        ))}
-      </Focusable>
+      {compact ? (
+        <Dropdown
+          rgOptions={ddOptions(
+            PERIODS.map((p) => ({ data: p, label: t(`period_${p}`) })),
+            period
+          )}
+          selectedOption={period}
+          onChange={(o: { data: unknown }) => onPeriod(o.data as Period)}
+        />
+      ) : (
+        <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>
+          {PERIODS.map((p) => (
+            <DialogButton
+              className="ms-own"
+              key={p}
+              style={{ ...(p === period ? BTN_ON : BTN), padding: "4px 14px" }}
+              onClick={() => onPeriod(p)}
+            >
+              {t(`period_${p}`)}
+            </DialogButton>
+          ))}
+        </Focusable>
+      )}
 
       <div className="ms-res" style={{ padding: "0 4px" }}>
         {t("mapped")}: {d.mapped} · {t("on_shelf")}: {d.shelf}

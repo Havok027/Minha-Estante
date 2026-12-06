@@ -229,3 +229,42 @@ export const CSS_GLASS = `
   border-color: rgba(190,170,255,.8); box-shadow: 0 0 16px rgba(124,92,255,.5), inset 0 1px 0 rgba(255,255,255,.45); }
 `;
 
+
+/** Foco luminoso azul-violeta, barra de acento e menus suspensos (estilo Panel de Control). Transições curtas, sem animação contínua. */
+export const CSS_FOCUS = `
+.ms-accentbar { height: 3px; margin: 2px 0 10px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(88,120,255,0) 0%, #5b7cff 16%, #8b6cff 62%, rgba(139,108,255,0) 100%);
+  box-shadow: 0 0 10px rgba(110,100,255,.55); }
+
+/* repouso: limpo e discreto */
+.ms-dash .ms-tile, .ms-dash .ms-panel { background: rgba(20,22,46,.55); backdrop-filter: none;
+  border: 1px solid rgba(150,160,255,.16); box-shadow: none; }
+.ms-tile, .ms-dcard, .ms-own, .ms-glass-scope .DialogButton, .ms-glass-scope .DialogDropDown {
+  transition: box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+.ms-card, .ms-spine { transition: transform 140ms ease, box-shadow 140ms ease, outline-color 140ms ease; }
+
+/* foco / D-pad: borda violeta, brilho difuso e leve realce interno */
+.ms-tile.gpfocus, .ms-tile:focus-visible, .ms-dcard.gpfocus, .ms-dcard:focus-visible,
+.ms-card.gpfocus, .ms-card:focus-visible, .ms-spine.gpfocus, .ms-spine:focus-visible,
+.ms-own.gpfocus, .ms-own:focus-visible,
+.ms-glass-scope .DialogButton.gpfocus, .ms-glass-scope .DialogDropDown.gpfocus,
+.ms-glass-scope .DialogDropDown:focus-visible {
+  border-color: #8b7bff !important; outline: none !important;
+  box-shadow: 0 0 0 1px rgba(139,123,255,.7), 0 0 16px 2px rgba(110,100,255,.45),
+    inset 0 0 14px rgba(150,135,255,.22), inset 0 1px 0 rgba(255,255,255,.22) !important;
+  background-color: rgba(139,123,255,.14) !important; }
+.ms-dash.compact .ms-tile.gpfocus { transform: none; }
+
+/* menus suspensos: ✓ à esquerda do selecionado e, no botão fechado, sem o ✓ */
+.ms-ddcheck, .ms-ddsp { display: inline-block; width: 1.3em; }
+.ms-ddcheck { color: #b9aeff; font-weight: 700; }
+.ms-glass-scope .DialogDropDown .ms-ddcheck, .ms-glass-scope .DialogDropDown .ms-ddsp { display: none; }
+[class*="contextmenu_contextMenuContainer"], [class*="contextmenu_contextMenu_"] {
+  border: 1px solid rgba(139,123,255,.55) !important; border-radius: 14px !important; overflow: hidden;
+  background: rgba(16,18,38,.97) !important;
+  box-shadow: 0 0 22px rgba(110,100,255,.35), inset 0 1px 0 rgba(255,255,255,.12) !important; }
+[class*="contextmenu_"] .gpfocus { background: rgba(139,123,255,.2) !important; border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(139,123,255,.65), inset 0 0 12px rgba(150,135,255,.25) !important;
+  transition: box-shadow 140ms ease, background-color 140ms ease; }
+@media (prefers-reduced-motion: reduce) { .ms-tile, .ms-dcard, .ms-card, .ms-spine { transition: none; } }
+`;

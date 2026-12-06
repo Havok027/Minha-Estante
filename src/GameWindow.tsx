@@ -12,7 +12,7 @@ import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
 import { FaDownload } from "react-icons/fa";
 import { changeLive, changePlatform, removeGame, useGames } from "./store";
-import { CSS, CSS_GLASS, CSS_WIN } from "./styles";
+import { CSS, CSS_FOCUS, CSS_GLASS, CSS_WIN } from "./styles";
 import { BTN, BTN_ON, STATUS_COLORS, statusBtn } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
 import type { Platform, Status } from "./types";
@@ -110,7 +110,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-      <style>{CSS + CSS_WIN + CSS_GLASS}</style>
+      <style>{CSS + CSS_WIN + CSS_GLASS + CSS_FOCUS}</style>
       <div
         ref={root}
         className="ms-win"
