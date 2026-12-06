@@ -12,22 +12,6 @@ def safe_name(name: str) -> str:
     return (base or "jogo")[:60]
 
 
-def videos_dir(home: str, override: Optional[str] = None) -> str:
-    """Pasta de vídeos do usuário: a escolhida em `video_dir`,
-    senão XDG_VIDEOS_DIR de ~/.config/user-dirs.dirs, senão ~/Videos."""
-    if override and os.path.isabs(override):
-        return override
-    try:
-        with open(os.path.join(home, ".config", "user-dirs.dirs"), encoding="utf-8") as f:
-            for line in f:
-                m = re.match(r'\s*XDG_VIDEOS_DIR\s*=\s*"?([^"\n]+)"?', line)
-                if m:
-                    return m.group(1).replace("$HOME", home).strip()
-    except OSError:
-        pass
-    return os.path.join(home, "Videos")
-
-
 def write_chunk(
     folder: str, name: str, index: int, b64: str, owner_ref: Optional[str] = None, ext: str = "webm"
 ) -> str:
@@ -49,3 +33,70 @@ def write_chunk(
         except OSError:
             pass
     return path
+
+
+THUMBS = ".thumbs"
+VIDEO_EXTS = (".webm", ".mp4")
+MAX_THUMB = 400 * 1024
+
+
+def _chown(path: str, owner_ref: Optional[str]) -> None:
+    if owner_ref:
+        try:
+            st = os.stat(owner_ref)
+            os.chown(path, st.st_uid, st.st_gid)
+        except OSError:
+            pass
+
+
+def save_thumb(folder: str, name: str, b64: str, owner_ref: Optional[str] = None) -> str:
+    """Miniatura (JPEG) do vídeo, em <pasta>/.thumbs/<nome>.jpg."""
+    data = base64.b64decode(b64)
+    if len(data) > MAX_THUMB:
+        raise ValueError("miniatura grande demais")
+    tdir = os.path.join(folder, THUMBS)
+    os.makedirs(tdir, exist_ok=True)
+    path = os.path.join(tdir, safe_name(name) + ".jpg")
+    with open(path, "wb") as f:
+        f.write(data)
+    _chown(tdir, owner_ref)
+    _chown(path, owner_ref)
+    return path
+
+
+def list_videos(folder: str) -> list:
+    """Vídeos da pasta (mais novos primeiro), com a miniatura em data URI quando existir."""
+    out = []
+    if not os.path.isdir(folder):
+        return out
+    for fn in os.listdir(folder):
+        stem, ext = os.path.splitext(fn)
+        path = os.path.join(folder, fn)
+        if ext.lower() not in VIDEO_EXTS or not os.path.isfile(path):
+            continue
+        st = os.stat(path)
+        thumb = None
+        tp = os.path.join(folder, THUMBS, stem + ".jpg")
+        if os.path.isfile(tp) and os.path.getsize(tp) <= MAX_THUMB:
+            with open(tp, "rb") as f:
+                thumb = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+        out.append({"file": fn, "name": stem.replace("_", " "), "size": st.st_size, "mtime": int(st.st_mtime), "thumb": thumb})
+    out.sort(key=lambda v: -v["mtime"])
+    return out
+
+
+def delete_video(folder: str, file: str) -> bool:
+    """Apaga um vídeo (e a miniatura). Só aceita nome simples de arquivo .webm/.mp4 dessa pasta."""
+    if not file or os.path.basename(file) != file:
+        raise ValueError("nome inválido")
+    stem, ext = os.path.splitext(file)
+    if ext.lower() not in VIDEO_EXTS:
+        raise ValueError("nome inválido")
+    path = os.path.join(folder, file)
+    if not os.path.isfile(path):
+        return False
+    os.remove(path)
+    tp = os.path.join(folder, THUMBS, stem + ".jpg")
+    if os.path.isfile(tp):
+        os.remove(tp)
+    return True

@@ -1,0 +1,133 @@
+import { Tabs } from "@decky/ui";
+import { useEffect, useMemo, useState } from "react";
+import CandidateList from "./ConfirmList";
+import Dashboard from "./Dashboard";
+import type { PickKey } from "./Dashboard";
+import { openGameMenu } from "./GameMenu";
+import { useT } from "./i18n";
+import { useCandidates } from "./insights";
+import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, nextOf } from "./logic";
+import Shelf from "./Shelf";
+import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
+import { CSS_ALL } from "./styles";
+import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
+
+/** Abas: Visão geral, Para decidir, Estante (jogando, zerados, platinados, quero zerar) e Biblioteca. */
+const BASE_TABS = ["overview", "decide", "all", "library"];
+
+export default function EstantePage() {
+  const t = useT();
+  const games = useGames();
+  const settings = useSettings();
+  const request = useTabRequest();
+  const candidates = useCandidates();
+  const [tab, setTab] = useState("overview");
+  const [period, setPeriod] = useState<Period>("month");
+  const [sort, setSort] = useState<SortMode>("manual");
+  const [filter, setFilter] = useState<StatusFilter>("all");
+
+  useEffect(() => {
+    // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
+    const id = takeTabRequest();
+    if (id) openTarget(id);
+  }, [request]);
+
+  useEffect(() => {
+    scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)
+  }, []);
+
+  // "Para decidir" some quando não há nada a decidir
+  const TAB_IDS = candidates.length ? BASE_TABS : BASE_TABS.filter((x) => x !== "decide");
+
+  const openTarget = (id: string) => {
+    const [target, f] = id.split(":");
+    if (!BASE_TABS.includes(target)) return;
+    setFilter((f as StatusFilter) || "all");
+    setTab(target);
+  };
+
+  const shelf = useMemo(
+    () => games.filter((g) => g.status !== null && SHELF_STATUSES.includes(g.status)),
+    [games]
+  );
+
+  const active = TAB_IDS.includes(tab) ? tab : "overview";
+  const filters = active === "all" ? SHELF_FILTERS : FILTERS;
+  const effFilter = filters.includes(filter) ? filter : "all";
+  const shelfView: ShelfView = settings.shelf_view === "spines" ? "spines" : "covers";
+
+  const view = useMemo(
+    () =>
+      active === "library"
+        ? applyView(games, "all", effFilter, sort)
+        : active === "all"
+        ? applyView(shelf, "all", effFilter, sort)
+        : [],
+    [games, shelf, active, effFilter, sort]
+  );
+
+  const pick = (k: PickKey) => {
+    if (k === "decide") setTab("decide");
+    else if (k === "dropped") openTarget("library:dropped");
+    else openTarget(`all:${k}`);
+  };
+
+  const filterLabel = t("filter") + ": " + t(effFilter === "all" || effFilter === "none" ? `filter_${effFilter}` : `st_${effFilter}`);
+  const sortLabel = `${t("sort")}: ${t(`sort_${sort}`)}`;
+  const nextSort = () => setSort((s) => nextOf(SORTS, s));
+  const nextFilter = () => setFilter(nextOf(filters, effFilter));
+
+  const footer = {
+    onSecondaryButton: nextSort,
+    onSecondaryActionDescription: sortLabel,
+    onOptionsButton: nextFilter,
+    onOptionsActionDescription: filterLabel,
+  };
+
+  const titleOf = (id: string): string => {
+    if (id === "overview") return t("overview");
+    if (id === "decide") return `${t("to_decide")} (${candidates.length})`;
+    if (id === "all") return `${t("tab_shelf")} (${shelf.length})`;
+    return `${t("tab_library")} (${games.length})`;
+  };
+
+  const contentOf = (id: string) => {
+    if (id !== active) return <div />;
+    if (id === "overview") {
+      return (
+        <div className="ms-scroll">
+          <Dashboard period={period} onPeriod={setPeriod} decideCount={candidates.length} onPick={pick} />
+        </div>
+      );
+    }
+    if (id === "decide") return <CandidateList />;
+    return (
+      <Shelf
+        games={view}
+        onOpen={openGameMenu}
+        view={shelfView}
+        onView={(v) => void saveSetting("shelf_view", v)}
+        onReorder={sort === "manual" && id === "all" ? (ids) => void moveGames(ids) : undefined}
+        filterText={filterLabel}
+        onFilter={nextFilter}
+        sortText={sortLabel}
+        onSort={nextSort}
+      />
+    );
+  };
+
+  const tabs = TAB_IDS.map((id) => ({
+    id,
+    title: titleOf(id),
+    content: contentOf(id),
+    footer: id === "overview" || id === "decide" ? undefined : footer,
+  }));
+
+  return (
+    <div className="ms-page ms-glass-scope" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
+      <style>{CSS_ALL}</style>
+      <Tabs activeTab={active} onShowTab={(id: string) => setTab(id)} tabs={tabs} autoFocusContents />
+      <div className="ms-sign-fixed">{t("sign")}</div>
+    </div>
+  );
+}

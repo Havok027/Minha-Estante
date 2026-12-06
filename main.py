@@ -153,9 +153,24 @@ class Plugin:
 
     async def save_video_chunk(self, name, index, b64, ext="webm"):
         home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
-        override = (await self._run(db.get_settings)).get("video_dir")
-        folder = media.videos_dir(home, override)
+        folder = os.path.join(home, "Videos", "Minha Estante")
         return await asyncio.to_thread(media.write_chunk, folder, name, int(index), b64, home, str(ext))
+
+    def _video_folder(self):
+        home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+        return os.path.join(home, "Videos", "Minha Estante"), home
+
+    async def save_video_thumb(self, name, b64):
+        folder, home = self._video_folder()
+        return await asyncio.to_thread(media.save_thumb, folder, name, b64, home)
+
+    async def list_videos(self):
+        folder, _ = self._video_folder()
+        return await asyncio.to_thread(media.list_videos, folder)
+
+    async def delete_video(self, file):
+        folder, _ = self._video_folder()
+        return await asyncio.to_thread(media.delete_video, folder, str(file))
 
     # ---- capas (SteamGridDB)
     async def sgdb_find(self, game_id, query=None):
