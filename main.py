@@ -26,6 +26,7 @@ DEFAULT_THRESHOLD = 60
 class Plugin:
     _job: Optional["asyncio.Task[Any]"] = None
     _provider_obj: Optional[HltbProvider] = None
+    _queued: Optional[set] = None
 
     # ---- infraestrutura
     def _db_path(self) -> str:
@@ -39,12 +40,20 @@ class Plugin:
     async def _run(self, fn, *args):
         return await asyncio.to_thread(db.run, self._db_path(), fn, *args)
 
+    async def _job_loop(self, only_ids: Optional[List[int]]) -> None:
+        await jobs.enrich(self._db_path(), self._provider(), decky.emit, only_ids)
+        while self._queued:  # jogos adicionados enquanto a busca rodava
+            ids = sorted(self._queued)
+            self._queued = set()
+            await jobs.enrich(self._db_path(), self._provider(), decky.emit, ids)
+
     def _start_job(self, only_ids: Optional[List[int]] = None) -> bool:
         if self._job is not None and not self._job.done():
+            if only_ids:
+                self._queued = (self._queued or set()) | {int(i) for i in only_ids}
+                return True
             return False
-        self._job = asyncio.create_task(
-            jobs.enrich(self._db_path(), self._provider(), decky.emit, only_ids)
-        )
+        self._job = asyncio.create_task(self._job_loop(only_ids))
         return True
 
     # ---- biblioteca
@@ -62,7 +71,23 @@ class Plugin:
         return await self._run(db.add_manual, name, platform, status)
 
     async def set_status(self, game_id, status=None):
-        return await self._run(db.set_status, game_id, status)
+        game = await self._run(db.set_status, game_id, status)
+        # jogo que entra na estante já busca o HLTB (e a previsão) sozinho
+        if game and status and game.get("appid") is not None and game.get("hltb_source") is None:
+            self._start_job([int(game_id)])
+        return game
+
+    async def set_platform(self, game_id, platform):
+        return await self._run(db.set_platform, game_id, platform)
+
+    async def reorder_games(self, ids):
+        return await self._run(db.reorder, list(ids or []))
+
+    async def reset_progress(self):
+        if self._job is not None and not self._job.done():
+            self._job.cancel()
+        self._queued = None
+        return await self._run(db.reset_all)
 
     async def delete_game(self, game_id):
         return await self._run(db.delete_game, game_id)
@@ -95,8 +120,8 @@ class Plugin:
         return await self._run(db.get_game, game_id)
 
     # ---- conquistas
-    async def get_ach_pending(self, limit=40):
-        return await self._run(db.ach_pending, None, int(limit))
+    async def get_ach_pending(self, limit=40, exclude=None):
+        return await self._run(db.ach_pending, None, int(limit), list(exclude or []))
 
     async def sync_achievements(self, items):
         def work(conn):

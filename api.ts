@@ -1,0 +1,89 @@
+import { callable } from "@decky/api";
+import type {
+  AchItem, Candidate, Dashboard, Game, HltbEntry, Period, Platform, RankEntry, Status, SteamItem,
+  SyncResult,
+} from "./types";
+
+export const getGames = callable<[], Game[]>("get_games");
+export const syncSteam = callable<[items: SteamItem[]], SyncResult>("sync_steam");
+export const addManual = callable<
+  [name: string, platform: Platform, status: Status | null],
+  Game
+>("add_manual");
+export const setStatus = callable<[id: number, status: Status | null], Game | null>("set_status");
+export const setPlatform = callable<[id: number, platform: Platform], Game | null>("set_platform");
+export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
+export const resetProgress = callable<[], number>("reset_progress");
+export const deleteGame = callable<[id: number], boolean>("delete_game");
+export const getSettings = callable<[], Record<string, string>>("get_settings");
+export const setSetting = callable<[key: string, value: string], boolean>("set_setting");
+
+export const startHltb = callable<[ids: number[]], boolean>("start_hltb");
+export const hltbSearch = callable<[query: string], HltbEntry[]>("hltb_search");
+export const hltbLinkEntry = callable<[id: number, entry: HltbEntry], Game>("hltb_link_entry");
+export const hltbLinkId = callable<[id: number, hltbId: number], Game>("hltb_link_id");
+export const getCandidates = callable<[], Candidate[]>("get_candidates");
+export const dismissCandidate = callable<[id: number], Game | null>("dismiss_candidate");
+export const getRanking = callable<[], RankEntry[]>("get_ranking");
+export const getAchPending = callable<[limit: number, exclude: number[]], { id: number; appid: number }[]>(
+  "get_ach_pending"
+);
+export const syncAchievements = callable<
+  [items: AchItem[]],
+  { saved: number; promoted: number[] }
+>("sync_achievements");
+export const getDashboard = callable<[period: Period], Dashboard>("get_dashboard");
+
+const NOT_GAMES = ["proton", "steam linux runtime", "steamworks", "redistributable", "directx", "vcredist"];
+
+/** Descobre os appids da biblioteca (instalados ou não), tentando várias fontes do cliente Steam. */
+async function discoverAppIds(): Promise<number[]> {
+  const w = window as any;
+  const clean = (list: any[]): number[] =>
+    list.map((a) => Number(a?.appid ?? a)).filter((n) => Number.isFinite(n) && n > 0 && n <= 0x7fffffff);
+  const sources: (() => Promise<any[] | undefined> | any[] | undefined)[] = [
+    () => w.SteamClient?.Apps?.GetAllApps?.(),
+    () => w.collectionStore?.allAppsCollection?.allApps,
+    () => w.collectionStore?.allGamesCollection?.allApps,
+    () => w.appStore?.allApps,
+    () => (w.appStore?.m_mapApps instanceof Map ? Array.from(w.appStore.m_mapApps.keys()) : undefined),
+  ];
+  for (const src of sources) {
+    try {
+      const list = await src();
+      if (list && list.length) {
+        const ids = clean(Array.from(list));
+        if (ids.length) return ids;
+      }
+    } catch {
+      /* tenta a próxima fonte */
+    }
+  }
+  return [];
+}
+
+/** Lê a biblioteca salva no aparelho: nome, tempo de jogo e último jogado de cada jogo da Steam. */
+export async function readSteamLibrary(): Promise<SteamItem[]> {
+  const store = (window as any).appStore;
+  if (!store?.GetAppOverviewByAppID) return [];
+  const out: SteamItem[] = [];
+  for (const appid of await discoverAppIds()) {
+    try {
+      const o = store.GetAppOverviewByAppID(appid);
+      if (!o) continue;
+      if (o.app_type !== undefined && o.app_type !== 1) continue; // 1 = jogo (exclui ferramentas e DLC)
+      const name = String(o.display_name ?? "").trim();
+      const lower = name.toLowerCase();
+      if (!name || NOT_GAMES.some((p) => lower.includes(p))) continue;
+      out.push({
+        appid,
+        name,
+        playtime_min: Number(o.minutes_playtime_forever) || 0,
+        last_played: Number(o.rt_last_time_played) || 0,
+      });
+    } catch {
+      /* ignora jogo com dados incompletos */
+    }
+  }
+  return out;
+}

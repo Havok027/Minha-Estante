@@ -4,11 +4,12 @@ import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
-ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold")
+ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view")
+RECENT_DAYS = 7
 
 TTL_FOUND = 30 * 86400
 TTL_NONE = 7 * 86400
@@ -86,6 +87,7 @@ def init_db(path: str) -> None:
     try:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        _migrate(conn)
         conn.execute(
             "INSERT INTO settings(key, value) VALUES('schema_version', ?)"
             " ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -94,6 +96,13 @@ def init_db(path: str) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Acrescenta colunas novas em bancos criados por versões anteriores."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(games)")}
+    if "auto_playing" not in cols:
+        conn.execute("ALTER TABLE games ADD COLUMN auto_playing INTEGER NOT NULL DEFAULT 0")
 
 
 def run(path: str, fn: Callable[..., Any], *args: Any) -> Any:
@@ -166,8 +175,28 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             )
             updated += 1
     conn.commit()
+    playing = apply_recent_playing(conn, now)
     total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
-    return {"added": added, "updated": updated, "total": int(total)}
+    return {"added": added, "updated": updated, "total": int(total), "playing": len(playing)}
+
+
+def apply_recent_playing(
+    conn: sqlite3.Connection, now: Optional[int] = None, days: int = RECENT_DAYS
+) -> List[int]:
+    """Jogo da Steam aberto nos últimos 7 dias vai sozinho para 'Jogando'.
+    Acontece uma vez por jogo (auto_playing): depois disso a escolha do usuário vale."""
+    now = int(now if now is not None else time.time())
+    rows = conn.execute(
+        "SELECT id FROM games WHERE appid IS NOT NULL AND auto_playing = 0 AND last_played >= ?"
+        " AND (status IS NULL OR status = 'queue')",
+        (now - days * 86400,),
+    ).fetchall()
+    ids = [int(r["id"]) for r in rows]
+    for game_id in ids:
+        set_status(conn, game_id, "playing")
+        conn.execute("UPDATE games SET auto_playing = 1 WHERE id = ?", (game_id,))
+    conn.commit()
+    return ids
 
 
 def add_manual(
@@ -210,6 +239,57 @@ def set_status(
     )
     conn.commit()
     return get_game(conn, game_id)
+
+
+def set_platform(conn: sqlite3.Connection, game_id: int, platform: str) -> Optional[Dict[str, Any]]:
+    """Troca a plataforma (a fita do card); serve para marcar emuladores, por exemplo."""
+    if platform not in PLATFORMS:
+        raise ValueError(f"plataforma inválida: {platform}")
+    conn.execute("UPDATE games SET platform=? WHERE id=?", (platform, game_id))
+    conn.commit()
+    return get_game(conn, game_id)
+
+
+def reorder(conn: sqlite3.Connection, ids: List[int]) -> List[Dict[str, int]]:
+    """Aplica a nova ordem aos jogos informados, reaproveitando as posições que eles já ocupavam
+    (a posição relativa em relação aos demais jogos não muda)."""
+    clean: List[int] = []
+    for i in ids:
+        try:
+            n = int(i)
+        except (TypeError, ValueError):
+            continue
+        if n not in clean:
+            clean.append(n)
+    if not clean:
+        return []
+    marks = ",".join("?" for _ in clean)
+    found = {
+        int(r["id"]): int(r["sort_order"])
+        for r in conn.execute(f"SELECT id, sort_order FROM games WHERE id IN ({marks})", clean)
+    }
+    clean = [i for i in clean if i in found]
+    slots = sorted(found[i] for i in clean)
+    if len(set(slots)) != len(slots):  # posições repetidas: usa uma sequência nova
+        base = min(slots) if slots else 0
+        slots = [base + n for n in range(len(clean))]
+    out = []
+    for game_id, pos in zip(clean, slots):
+        conn.execute("UPDATE games SET sort_order=? WHERE id=?", (pos, game_id))
+        out.append({"id": game_id, "sort_order": pos})
+    conn.commit()
+    return out
+
+
+def reset_all(conn: sqlite3.Connection) -> int:
+    """Reinicia o progresso: apaga jogos, estados, conquistas e vínculos do HLTB.
+    Metas e idioma ficam; o cache de buscas do HLTB também (economiza rede)."""
+    total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
+    conn.execute("DELETE FROM ach")
+    conn.execute("DELETE FROM hltb")
+    conn.execute("DELETE FROM games")
+    conn.commit()
+    return int(total)
 
 
 def delete_game(conn: sqlite3.Connection, game_id: int) -> bool:
@@ -373,20 +453,27 @@ def save_ach(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> int:
 
 
 def ach_pending(
-    conn: sqlite3.Connection, now: Optional[int] = None, limit: int = 40
+    conn: sqlite3.Connection,
+    now: Optional[int] = None,
+    limit: int = 40,
+    exclude: Optional[List[int]] = None,
 ) -> List[Dict[str, Any]]:
     """Jogos já jogados cujas conquistas ainda precisam ser lidas (ou estão velhas).
     Jogos com 100% nunca são relidos."""
     now = int(now if now is not None else time.time())
+    skip = [int(x) for x in (exclude or []) if str(x).lstrip("-").isdigit()]
+    skip_sql = f" AND g.id NOT IN ({','.join('?' for _ in skip)})" if skip else ""
     sql = (
         "SELECT g.id, g.appid FROM games g LEFT JOIN ach a ON a.game_id = g.id"
         " WHERE g.appid IS NOT NULL AND g.playtime_min > 0 AND ("
         " a.game_id IS NULL"
         " OR (a.total = 0 AND a.checked_at < ?)"
         " OR (a.total > 0 AND a.unlocked < a.total AND a.checked_at < ?))"
-        " ORDER BY g.playtime_min DESC LIMIT ?"
+        + skip_sql
+        + " ORDER BY g.playtime_min DESC LIMIT ?"
     )
-    return [dict(r) for r in conn.execute(sql, (now - TTL_ACH_NONE, now - TTL_ACH_OPEN, limit))]
+    params = [now - TTL_ACH_NONE, now - TTL_ACH_OPEN, *skip, limit]
+    return [dict(r) for r in conn.execute(sql, params)]
 
 
 def apply_auto_platinum(conn: sqlite3.Connection) -> List[int]:
