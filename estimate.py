@@ -10,7 +10,7 @@ MIN_PLAYTIME_MIN = 30  # abaixo disso o jogo só fica mapeado, sem card
 ACH_FINISHED_PCT = 85  # conquistas a partir daqui sugerem "zerei"
 DROPPED_DAYS = 365  # sem jogar há mais de 1 ano sugere "desisti"
 PLAYING_DAYS = 60  # jogado nos últimos 60 dias sugere "jogando"
-_ORDER = {"finished": 0, "live": 1, "playing": 2, "dropped": 3, None: 4}
+_ORDER = {"finished": 0, "playing": 1, "dropped": 2, None: 3}
 
 _NOISE = re.compile(
     r"\b(the|goty|game of the year( edition)?|definitive edition|complete edition|"
@@ -101,8 +101,6 @@ def candidates(
             suggestion, strength = "finished", est["confidence"]
         elif ach_pct is not None and ach_pct >= ACH_FINISHED_PCT:
             suggestion, strength = "finished", ach_pct
-        elif g.get("tag_live") and not (idle_days is not None and idle_days > DROPPED_DAYS):
-            suggestion = "live"  # jogo de serviço contínuo nunca é "zerado"
         elif idle_days is not None and idle_days > DROPPED_DAYS:
             suggestion = "dropped"
         elif idle_days is not None and idle_days <= PLAYING_DAYS:

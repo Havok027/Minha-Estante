@@ -87,6 +87,9 @@ class Plugin:
             self._start_job([int(game_id)])
         return game
 
+    async def set_live(self, game_id, value=None):
+        return await self._run(db.set_live, int(game_id), value)
+
     async def set_platform(self, game_id, platform):
         return await self._run(db.set_platform, game_id, platform)
 
@@ -147,10 +150,10 @@ class Plugin:
     async def save_review(self, game_id, data):
         return await self._run(db.save_review, int(game_id), data)
 
-    async def save_video_chunk(self, name, index, b64):
+    async def save_video_chunk(self, name, index, b64, ext="webm"):
         home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
         folder = os.path.join(home, "Videos", "Minha Estante")
-        return await asyncio.to_thread(media.write_chunk, folder, name, int(index), b64, home)
+        return await asyncio.to_thread(media.write_chunk, folder, name, int(index), b64, home, str(ext))
 
     # ---- cards, ranking e painel
     async def get_candidates(self):

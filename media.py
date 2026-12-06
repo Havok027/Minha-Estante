@@ -12,10 +12,13 @@ def safe_name(name: str) -> str:
     return (base or "jogo")[:60]
 
 
-def write_chunk(folder: str, name: str, index: int, b64: str, owner_ref: Optional[str] = None) -> str:
+def write_chunk(
+    folder: str, name: str, index: int, b64: str, owner_ref: Optional[str] = None, ext: str = "webm"
+) -> str:
     """Grava um pedaço do vídeo (índice 0 recria o arquivo). Devolve o caminho."""
     os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, safe_name(name) + ".webm")
+    ext = ext if ext in ("webm", "mp4") else "webm"
+    path = os.path.join(folder, safe_name(name) + "." + ext)
     data = base64.b64decode(b64)
     mode = "wb" if int(index) == 0 else "ab"
     if mode == "ab" and os.path.exists(path) and os.path.getsize(path) + len(data) > MAX_BYTES:

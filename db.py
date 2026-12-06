@@ -5,8 +5,8 @@ import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-SCHEMA_VERSION = 6
-STATUSES = ("playing", "finished", "platinum", "queue", "dropped", "live")
+SCHEMA_VERSION = 7
+STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music")
@@ -80,7 +80,8 @@ SELECT g.*, h.hltb_id AS hltb_id, h.name AS hltb_name,
        h.full_min AS hltb_full_min, h.source AS hltb_source,
        h.dismissed AS hltb_dismissed,
        a.total AS ach_total, a.unlocked AS ach_unlocked,
-       tg.names AS tags_json, tg.live AS tag_live
+       tg.names AS tags_json, tg.live AS tag_live,
+       COALESCE(g.live_flag, tg.live, 0) AS is_live
 FROM games g LEFT JOIN hltb h ON h.game_id = g.id
 LEFT JOIN ach a ON a.game_id = g.id
 LEFT JOIN tags tg ON tg.appid = g.appid
@@ -117,6 +118,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(games)")}
     if "auto_playing" not in cols:
         conn.execute("ALTER TABLE games ADD COLUMN auto_playing INTEGER NOT NULL DEFAULT 0")
+    if "purchased_at" not in cols:
+        conn.execute("ALTER TABLE games ADD COLUMN purchased_at INTEGER NOT NULL DEFAULT 0")
+    if "live_flag" not in cols:  # NULL = automático (pelas tags); 1/0 = escolha do usuário
+        conn.execute("ALTER TABLE games ADD COLUMN live_flag INTEGER")
+    # "Live service" virou etiqueta (um jogo zerado também pode ser live service)
+    conn.execute("UPDATE games SET live_flag = 1, status = 'playing' WHERE status = 'live'")
 
 
 def run(path: str, fn: Callable[..., Any], *args: Any) -> Any:
@@ -158,7 +165,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
     existing = {
         r["appid"]: r
         for r in conn.execute(
-            "SELECT id, appid, playtime_min, last_played FROM games WHERE appid IS NOT NULL"
+            "SELECT id, appid, playtime_min, last_played, purchased_at FROM games WHERE appid IS NOT NULL"
         )
     }
     order = _next_order(conn)
@@ -169,6 +176,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             name = str(it.get("name") or "").strip()
             minutes = max(0, int(it.get("playtime_min") or 0))
             last = max(0, int(it.get("last_played") or 0))
+            bought = max(0, int(it.get("purchased") or 0))
         except (KeyError, TypeError, ValueError):
             continue
         if not name:
@@ -176,16 +184,20 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
         row = existing.get(appid)
         if row is None:
             conn.execute(
-                "INSERT INTO games(appid, name, platform, playtime_min, last_played, sort_order, added_at)"
-                " VALUES(?, ?, 'steam', ?, ?, ?, ?)",
-                (appid, name, minutes, last, order, now),
+                "INSERT INTO games(appid, name, platform, playtime_min, last_played, purchased_at,"
+                " sort_order, added_at) VALUES(?, ?, 'steam', ?, ?, ?, ?, ?)",
+                (appid, name, minutes, last, bought, order, now),
             )
             order += 1
             added += 1
-        elif row["playtime_min"] != minutes or row["last_played"] != last:
+        elif (
+            row["playtime_min"] != minutes
+            or row["last_played"] != last
+            or (bought and row["purchased_at"] != bought)
+        ):
             conn.execute(
-                "UPDATE games SET playtime_min=?, last_played=? WHERE id=?",
-                (minutes, last, row["id"]),
+                "UPDATE games SET playtime_min=?, last_played=?, purchased_at=? WHERE id=?",
+                (minutes, last, bought or row["purchased_at"], row["id"]),
             )
             updated += 1
     conn.commit()
@@ -197,13 +209,16 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
 def apply_recent_playing(
     conn: sqlite3.Connection, now: Optional[int] = None, days: int = RECENT_DAYS
 ) -> List[int]:
-    """Jogo da Steam aberto nos últimos 7 dias vai sozinho para 'Jogando'.
+    """Jogo da Steam aberto nos últimos 7 dias, ou comprado neste mês, vai sozinho para 'Jogando'.
     Acontece uma vez por jogo (auto_playing): depois disso a escolha do usuário vale."""
     now = int(now if now is not None else time.time())
+    lt = time.localtime(now)
+    month_start = int(time.mktime((lt.tm_year, lt.tm_mon, 1, 0, 0, 0, 0, 0, -1)))
     rows = conn.execute(
-        "SELECT id FROM games WHERE appid IS NOT NULL AND auto_playing = 0 AND last_played >= ?"
+        "SELECT id FROM games WHERE appid IS NOT NULL AND auto_playing = 0"
+        " AND (last_played >= ? OR (purchased_at > 0 AND purchased_at >= ?))"
         " AND (status IS NULL OR status = 'queue')",
-        (now - days * 86400,),
+        (now - days * 86400, month_start),
     ).fetchall()
     ids = [int(r["id"]) for r in rows]
     for game_id in ids:
@@ -260,6 +275,14 @@ def set_platform(conn: sqlite3.Connection, game_id: int, platform: str) -> Optio
     if platform not in PLATFORMS:
         raise ValueError(f"plataforma inválida: {platform}")
     conn.execute("UPDATE games SET platform=? WHERE id=?", (platform, game_id))
+    conn.commit()
+    return get_game(conn, game_id)
+
+
+def set_live(conn: sqlite3.Connection, game_id: int, value: Optional[bool]) -> Optional[Dict[str, Any]]:
+    """Marca ou desmarca a etiqueta Live service (None volta ao automático, pelas tags da Steam)."""
+    flag = None if value is None else (1 if value else 0)
+    conn.execute("UPDATE games SET live_flag=? WHERE id=?", (flag, game_id))
     conn.commit()
     return get_game(conn, game_id)
 

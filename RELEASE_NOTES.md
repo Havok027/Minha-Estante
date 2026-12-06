@@ -1,8 +1,10 @@
-## v0.6.0
+## v0.7.0
 
-- Postar agora fecha a janela do jogo depois de copiar o texto e abrir a página da Steam.
-- "Para decidir" some quando não há nada a decidir (aba e card da Visão geral).
-- "Para decidir" voltou a ter os botões em cada card. A seleção de vários jogos só entra ao segurar um jogo ou ao tocar em "Selecionar vários": toque nos outros, escolha a ação no topo e ela vale para todos. B cancela.
-- Novo seletor por filtro dentro de "Selecionar vários": marque horas jogadas, sugestão, conquistas, última vez que jogou, progresso no HLTB e tags, e o plugin seleciona os jogos que combinam.
-- Tags dos jogos (gêneros e modos como multijogador, co-op e PvP) buscadas em segundo plano na loja da Steam.
-- Novo estado "Live service" para jogos de serviço contínuo, que nunca são zerados: não entram na contagem de zerados e têm card próprio na Visão geral. O plugin sugere o estado quando as tags indicam MMO ou PvP online sem modo solo.
+- Corrigidos os textos que apareciam como código (ct_live, q_live, select_*): todos os idiomas agora têm as traduções.
+- Filtro do "Selecionar vários" refeito no estilo de filtros de sites: grupos recolhíveis, opções em lista (uma abaixo da outra) com caixa de marcação e contagem de jogos, e botão "Selecionar N" no topo.
+- Live service agora é uma etiqueta, não um estado: um jogo zerado também pode ser live service (ex.: Monster Hunter). Vem das tags da Steam e pode ser ligada ou desligada na janela do jogo. Aparece com ♾️ no card, no filtro da Estante e na Visão geral.
+- Jogos comprados no mês atual entram sozinhos em Jogando.
+- Baixar vídeo: botão pequeno com ícone de download ao lado de um Postar maior; ao escolher a música, toca uma prévia; o vídeo é criado em segundo plano, sem travar a navegação, e avisa quando termina.
+- Vídeos em MP4 quando o Steam permitir (senão WebM), salvos em Vídeos/Minha Estante.
+- Nos créditos, o protagonista agora é o nome da sua conta Steam.
+- Postar com a avaliação incompleta leva direto à primeira seção sem resposta.
