@@ -42,6 +42,14 @@ const pt: Dict = {
   mapped: "Mapeados", on_shelf: "Na estante", ach_label: "Conquistas", never_played: "Nunca jogado",
   platinum_auto_title: "Platinados na estante", platinum_auto_body: "{n} jogo(s) com 100% das conquistas entraram na estante",
   lib_empty: "Biblioteca vazia. Sincronize com a Steam.",
+  view_covers: "Capas", view_spines: "Lombadas", drag_hint: "Segure um jogo e arraste para mudar a ordem.",
+  reset: "Reiniciar progresso", reset_title: "Reiniciar progresso?",
+  reset_desc: "Apaga estados, conquistas, tempos do HLTB e jogos adicionados à mão, e lê a Steam de novo. Metas e idioma ficam.",
+  reset_ok: "Reiniciar", reset_done: "Progresso reiniciado",
+  rib_steam: "Steam", rib_switch: "Switch", rib_playstation: "PlayStation", rib_xbox: "Xbox",
+  rib_emulator: "Emulador", rib_other: "Outra",
+  win_platform: "Plataforma (fita do card)", win_close: "Fechar", status_on: "{status} em {date}",
+  not_on_shelf: "Fora da estante", hltb_wait: "Buscando tempos…", sign: "by Havok027",
 
 };
 
@@ -83,6 +91,14 @@ const en: Dict = {
   mapped: "Mapped", on_shelf: "On shelf", ach_label: "Achievements", never_played: "Never played",
   platinum_auto_title: "Platinum games on the shelf", platinum_auto_body: "{n} game(s) with 100% achievements were added to the shelf",
   lib_empty: "Library is empty. Sync with Steam.",
+  view_covers: "Covers", view_spines: "Spines", drag_hint: "Hold a game and drag to change the order.",
+  reset: "Reset progress", reset_title: "Reset progress?",
+  reset_desc: "Clears statuses, achievements, HLTB times and manually added games, then reads Steam again. Goals and language stay.",
+  reset_ok: "Reset", reset_done: "Progress reset",
+  rib_steam: "Steam", rib_switch: "Switch", rib_playstation: "PlayStation", rib_xbox: "Xbox",
+  rib_emulator: "Emulator", rib_other: "Other",
+  win_platform: "Platform (card ribbon)", win_close: "Close", status_on: "{status} on {date}",
+  not_on_shelf: "Not on shelf", hltb_wait: "Looking up times…", sign: "by Havok027",
 
 };
 
@@ -124,6 +140,14 @@ const es: Dict = {
   mapped: "Mapeados", on_shelf: "En la estantería", ach_label: "Logros", never_played: "Nunca jugado",
   platinum_auto_title: "Platinos en la estantería", platinum_auto_body: "{n} juego(s) con 100% de logros entraron en la estantería",
   lib_empty: "Biblioteca vacía. Sincroniza con Steam.",
+  view_covers: "Portadas", view_spines: "Lomos", drag_hint: "Mantén pulsado un juego y arrastra para cambiar el orden.",
+  reset: "Reiniciar progreso", reset_title: "¿Reiniciar progreso?",
+  reset_desc: "Borra estados, logros, tiempos de HLTB y juegos añadidos a mano, y vuelve a leer Steam. Metas e idioma se mantienen.",
+  reset_ok: "Reiniciar", reset_done: "Progreso reiniciado",
+  rib_steam: "Steam", rib_switch: "Switch", rib_playstation: "PlayStation", rib_xbox: "Xbox",
+  rib_emulator: "Emulador", rib_other: "Otra",
+  win_platform: "Plataforma (cinta de la tarjeta)", win_close: "Cerrar", status_on: "{status} el {date}",
+  not_on_shelf: "Fuera de la estantería", hltb_wait: "Buscando tiempos…", sign: "by Havok027",
 
 };
 

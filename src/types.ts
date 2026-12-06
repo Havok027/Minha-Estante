@@ -23,6 +23,7 @@ export interface Game {
   hltb_dismissed: number | null;
   ach_total: number | null;
   ach_unlocked: number | null;
+  auto_playing?: number;
 }
 
 export type Period = "month" | "year" | "all";
@@ -81,6 +82,7 @@ export interface SyncResult {
   added: number;
   updated: number;
   total: number;
+  playing?: number;
 }
 
 export const ROUTE = "/minha-estante";
@@ -98,3 +100,20 @@ export const PLATFORMS: { id: Platform; color: string }[] = [
 
 export const platformColor = (id: Platform): string =>
   PLATFORMS.find((p) => p.id === id)?.color ?? "#666d78";
+
+export type ShelfView = "covers" | "spines";
+
+/** Código curto da plataforma, usado na fita da lombada. */
+export const PLATFORM_CODES: Record<Platform, string> = {
+  steam: "STE", switch: "SW", playstation: "PS", xbox: "XBO", emulator: "EMU", other: "OUT",
+};
+
+/** Cores da lombada (fundo e texto) por plataforma. */
+export const SPINE_STYLE: Record<Platform, { bg: string; fg: string }> = {
+  steam: { bg: "#1b1d27", fg: "#fff" },
+  switch: { bg: "#ececf0", fg: "#1b1d27" },
+  playstation: { bg: "#f1f1f6", fg: "#1b1d27" },
+  xbox: { bg: "#22a73f", fg: "#fff" },
+  emulator: { bg: "#2c2140", fg: "#fff" },
+  other: { bg: "#2b2f38", fg: "#fff" },
+};

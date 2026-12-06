@@ -15,13 +15,14 @@ const LABEL: Record<Status, string> = {
 interface Props {
   game: Game;
   list: Status[];
+  wrap?: boolean;
 }
 
 /** Botões coloridos de adição rápida: Jogando (azul), Zerei (verde), Desisti (vermelho), Platinado (platina). */
-export default function StatusButtons({ game, list }: Props) {
+export default function StatusButtons({ game, list, wrap }: Props) {
   useLang();
   return (
-    <Focusable className="ms-btnrow" {...({ "flow-children": "horizontal" } as any)}>
+    <Focusable className={wrap ? "ms-btnrow wrap" : "ms-btnrow"} {...({ "flow-children": "horizontal" } as any)}>
       {list.map((s) => {
         const active = game.status === s;
         const color = STATUS_COLORS[s];
@@ -29,7 +30,7 @@ export default function StatusButtons({ game, list }: Props) {
           <DialogButton
             key={s}
             style={{
-              flex: 1, minWidth: 0, width: "auto", padding: "8px 4px", fontSize: 13,
+              flex: wrap ? "1 1 30%" : 1, minWidth: 0, width: "auto", padding: "8px 4px", fontSize: 13,
               border: `2px solid ${color}`,
               background: active ? color : `${color}26`,
               color: active ? statusFg(s) : "#fff",

@@ -47,7 +47,7 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
   ];
 
   return (
-    <div className={compact ? "ms-dash compact" : "ms-dash"}>
+    <div className={compact ? "ms-dash compact" : "ms-dash wide"}>
       <Focusable className="ms-periods">
         {PERIODS.map((p) => (
           <DialogButton

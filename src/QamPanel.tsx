@@ -1,5 +1,5 @@
 import {
-  ButtonItem, DropdownItem, Navigation, PanelSection, PanelSectionRow, showModal,
+  ButtonItem, ConfirmModal, DropdownItem, Navigation, PanelSection, PanelSectionRow, showModal,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import AddGameModal from "./AddGameModal";
@@ -10,7 +10,7 @@ import type { LangPref } from "./i18n";
 import { useCandidates } from "./insights";
 import { useRunningAppId } from "./running";
 import {
-  saveLanguage, saveSetting, scheduleSync, startHltbJob, syncNow, useGames,
+  requestTab, resetAll, saveLanguage, saveSetting, scheduleSync, syncNow, useGames,
   useHltbProgress, useSettings,
 } from "./store";
 import { CSS, CSS_DASH } from "./styles";
@@ -60,7 +60,8 @@ export default function QamPanel() {
             period={period}
             onPeriod={setPeriod}
             decideCount={candidates.length}
-            onPick={() => {
+            onPick={(k) => {
+              requestTab(k === "decide" ? "decide" : `st_${k}`);
               Navigation.CloseSideMenus();
               Navigation.Navigate(ROUTE);
             }}
@@ -80,22 +81,35 @@ export default function QamPanel() {
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={() => void syncNow()}>
-            {t("sync")}
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
           <ButtonItem
             layout="below"
             description={progress ? t("hltb_progress", { done: progress.done, total: progress.total }) : undefined}
-            onClick={() => void startHltbJob()}
+            onClick={() => void syncNow()}
           >
-            {t("hltb_fetch")}
+            {t("sync")}
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
           <ButtonItem layout="below" onClick={() => showModal(<AddGameModal />)}>
             {t("add_game")}
+          </ButtonItem>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ButtonItem
+            layout="below"
+            onClick={() =>
+              showModal(
+                <ConfirmModal
+                  strTitle={t("reset_title")}
+                  strDescription={t("reset_desc")}
+                  strOKButtonText={t("reset_ok")}
+                  bDestructiveWarning
+                  onOK={() => void resetAll()}
+                />
+              )
+            }
+          >
+            {t("reset")}
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
@@ -115,6 +129,7 @@ export default function QamPanel() {
           />
         </PanelSectionRow>
       </PanelSection>
+      <div className="ms-sign">{t("sign")}</div>
     </>
   );
 }

@@ -1,10 +1,10 @@
 import { Focusable } from "@decky/ui";
-import { memo, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { formatHours } from "./logic";
 import { t } from "./i18n";
 import { STATUS_COLORS, statusFg } from "./theme";
-import { platformColor } from "./types";
-import type { Game } from "./types";
+import { PLATFORM_CODES, SPINE_STYLE, platformColor } from "./types";
+import type { Game, ShelfView } from "./types";
 
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
 
@@ -15,45 +15,66 @@ function coverUrl(g: Game, step: number): string | null {
   return null;
 }
 
+export type OpenFn = (g: Game, from?: { x: number; y: number }) => void;
+
 interface Props {
   g: Game;
-  onOpen: (g: Game) => void;
+  view: ShelfView;
+  onOpen: OpenFn;
 }
 
-function GameCardBase({ g, onOpen }: Props) {
+/** Card da estante: capa da Steam com a fita da plataforma por cima (ou a lombada, no modo Lombadas). */
+function GameCardBase({ g, view, onOpen }: Props) {
   const [step, setStep] = useState(g.appid === null ? 2 : 0);
-  const src = coverUrl(g, step);
+  const cell = useRef<HTMLDivElement>(null);
   const color = platformColor(g.platform);
+  const open = () => {
+    const r = cell.current?.getBoundingClientRect();
+    onOpen(g, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
+  };
+
+  if (view === "spines") {
+    const sp = SPINE_STYLE[g.platform];
+    return (
+      <div className="ms-cell ms-spine-cell" data-gid={g.id} ref={cell}>
+        <Focusable
+          className="ms-spine"
+          style={{ ["--sp-bg" as any]: sp.bg, ["--sp-fg" as any]: sp.fg }}
+          onActivate={open}
+          onOKActionDescription={t("actions")}
+        >
+          <div className="ms-rib" style={{ background: color }}>
+            {PLATFORM_CODES[g.platform]}
+          </div>
+          <div className="ms-spine-t">
+            <span>{g.name}</span>
+          </div>
+          <div className="ms-spine-bar" style={{ background: g.status ? STATUS_COLORS[g.status] : "transparent" }} />
+        </Focusable>
+      </div>
+    );
+  }
+
+  const src = coverUrl(g, step);
   return (
-    <div className="ms-cell">
-      <Focusable
-        className="ms-card"
-        onActivate={() => onOpen(g)}
-        onOKActionDescription={t("actions")}
-      >
+    <div className="ms-cell" data-gid={g.id} ref={cell}>
+      <Focusable className="ms-card" onActivate={open} onOKActionDescription={t("actions")}>
+        <div className="ms-rib" style={{ background: color }}>
+          {t(`rib_${g.platform}`)}
+        </div>
         <div className="ms-cover" style={{ background: `linear-gradient(160deg, ${color}, #14181f)` }}>
           {src ? (
-            <img
-              src={src}
-              loading="lazy"
-              decoding="async"
-              alt=""
-              onError={() => setStep((s) => s + 1)}
-            />
+            <img src={src} loading="lazy" decoding="async" alt="" onError={() => setStep((s) => s + 1)} />
           ) : (
             <span className="ms-ph">{g.name}</span>
           )}
-          <span className="ms-badge" style={{ background: color }}>
-            {t(`plat_${g.platform}`)}
-          </span>
           {g.status ? (
             <span className="ms-status" style={{ background: STATUS_COLORS[g.status], color: statusFg(g.status) }}>
               {t(`st_${g.status}`)}
             </span>
           ) : null}
           <div className="ms-info">
-            <span className="ms-title">{g.name}</span>
-            <span className="ms-hours">{formatHours(g.playtime_min)}</span>
+            {g.name} · {formatHours(g.playtime_min)}
           </div>
         </div>
       </Focusable>
@@ -65,6 +86,7 @@ const GameCard = memo(
   GameCardBase,
   (a, b) =>
     a.onOpen === b.onOpen &&
+    a.view === b.view &&
     (a.g === b.g ||
       (a.g.id === b.g.id &&
         a.g.name === b.g.name &&

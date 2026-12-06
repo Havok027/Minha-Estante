@@ -11,6 +11,9 @@ export const addManual = callable<
   Game
 >("add_manual");
 export const setStatus = callable<[id: number, status: Status | null], Game | null>("set_status");
+export const setPlatform = callable<[id: number, platform: Platform], Game | null>("set_platform");
+export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
+export const resetProgress = callable<[], number>("reset_progress");
 export const deleteGame = callable<[id: number], boolean>("delete_game");
 export const getSettings = callable<[], Record<string, string>>("get_settings");
 export const setSetting = callable<[key: string, value: string], boolean>("set_setting");
@@ -22,7 +25,9 @@ export const hltbLinkId = callable<[id: number, hltbId: number], Game>("hltb_lin
 export const getCandidates = callable<[], Candidate[]>("get_candidates");
 export const dismissCandidate = callable<[id: number], Game | null>("dismiss_candidate");
 export const getRanking = callable<[], RankEntry[]>("get_ranking");
-export const getAchPending = callable<[limit: number], { id: number; appid: number }[]>("get_ach_pending");
+export const getAchPending = callable<[limit: number, exclude: number[]], { id: number; appid: number }[]>(
+  "get_ach_pending"
+);
 export const syncAchievements = callable<
   [items: AchItem[]],
   { saved: number; promoted: number[] }
