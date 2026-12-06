@@ -505,6 +505,7 @@ def apply_auto_platinum(conn: sqlite3.Connection) -> List[int]:
 # -------------------------------------------------------------- avaliações
 
 MAX_REVIEW_KEYS = 40
+MAX_NOTE = 2000
 
 
 def _review_key(conn: sqlite3.Connection, game_id: int) -> Optional[str]:
@@ -530,14 +531,20 @@ def get_review(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[str, Any
 
 
 def save_review(conn: sqlite3.Connection, game_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
-    """Guarda as marcações da avaliação: {seção: [índices das opções marcadas]}."""
+    """Guarda a avaliação: {seção: [índices marcados]} e, em "_note", a nota pessoal."""
     key = _review_key(conn, game_id)
     if key is None:
         raise ValueError("jogo não encontrado")
     if not isinstance(data, dict) or len(data) > MAX_REVIEW_KEYS:
         raise ValueError("avaliação inválida")
-    clean: Dict[str, List[int]] = {}
+    clean: Dict[str, Any] = {}
     for k, v in data.items():
+        if k == "_note":  # nota pessoal livre
+            if not isinstance(v, str):
+                raise ValueError("avaliação inválida")
+            if v.strip():
+                clean[k] = v.strip()[:MAX_NOTE]
+            continue
         if not isinstance(k, str) or len(k) > 40 or not isinstance(v, list) or len(v) > 20:
             raise ValueError("avaliação inválida")
         clean[k] = sorted({int(i) for i in v if isinstance(i, int) and 0 <= i < 100})
