@@ -18,6 +18,7 @@ import estimate  # noqa: E402
 import jobs  # noqa: E402
 import media  # noqa: E402
 import stats  # noqa: E402
+import tagsjob  # noqa: E402
 from hltb import HltbEntry, HltbProvider, LibraryProvider  # noqa: E402
 
 DB_NAME = "estante.db"
@@ -28,6 +29,7 @@ class Plugin:
     _job: Optional["asyncio.Task[Any]"] = None
     _provider_obj: Optional[HltbProvider] = None
     _queued: Optional[set] = None
+    _tags_job: Optional["asyncio.Task[Any]"] = None
 
     # ---- infraestrutura
     def _db_path(self) -> str:
@@ -57,6 +59,12 @@ class Plugin:
         self._job = asyncio.create_task(self._job_loop(only_ids))
         return True
 
+    def _start_tags(self) -> bool:
+        if self._tags_job is not None and not self._tags_job.done():
+            return False
+        self._tags_job = asyncio.create_task(tagsjob.enrich_tags(self._db_path(), decky.emit))
+        return True
+
     # ---- biblioteca
     async def get_games(self):
         return await self._run(db.list_games)
@@ -66,6 +74,7 @@ class Plugin:
         if result["added"] or result["updated"]:
             decky.logger.info(f"sync: {result}")
         self._start_job()
+        self._start_tags()
         return result
 
     async def add_manual(self, name, platform, status=None):
@@ -170,6 +179,7 @@ class Plugin:
         decky.logger.info("Minha Estante iniciado")
 
     async def _unload(self):
-        if self._job is not None and not self._job.done():
-            self._job.cancel()
+        for job in (self._job, self._tags_job):
+            if job is not None and not job.done():
+                job.cancel()
         decky.logger.info("Minha Estante descarregado")

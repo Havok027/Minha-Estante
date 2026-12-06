@@ -70,6 +70,7 @@ def dashboard(
             "queue": sum(1 for g in games if g.get("status") == "queue"),
             "dropped": sum(1 for g in games if g.get("status") == "dropped"),
         },
+        "live": sum(1 for g in games if g.get("status") == "live"),
         "current_id": current["id"] if current else None,
         "mapped": len(games),
         "shelf": sum(1 for g in games if g.get("status")),

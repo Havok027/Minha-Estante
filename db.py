@@ -5,8 +5,8 @@ import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-SCHEMA_VERSION = 5
-STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
+SCHEMA_VERSION = 6
+STATUSES = ("playing", "finished", "platinum", "queue", "dropped", "live")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music")
@@ -56,6 +56,12 @@ CREATE TABLE IF NOT EXISTS ach (
     checked_at INTEGER NOT NULL DEFAULT 0,
     auto_applied INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS tags (
+    appid INTEGER PRIMARY KEY,
+    names TEXT NOT NULL DEFAULT '[]',
+    live INTEGER NOT NULL DEFAULT 0,
+    checked_at INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS reviews (
     key TEXT PRIMARY KEY,
     data TEXT NOT NULL,
@@ -73,9 +79,11 @@ SELECT g.*, h.hltb_id AS hltb_id, h.name AS hltb_name,
        h.main_min AS hltb_main_min, h.extra_min AS hltb_extra_min,
        h.full_min AS hltb_full_min, h.source AS hltb_source,
        h.dismissed AS hltb_dismissed,
-       a.total AS ach_total, a.unlocked AS ach_unlocked
+       a.total AS ach_total, a.unlocked AS ach_unlocked,
+       tg.names AS tags_json, tg.live AS tag_live
 FROM games g LEFT JOIN hltb h ON h.game_id = g.id
 LEFT JOIN ach a ON a.game_id = g.id
+LEFT JOIN tags tg ON tg.appid = g.appid
 """
 
 
@@ -555,3 +563,34 @@ def save_review(conn: sqlite3.Connection, game_id: int, data: Dict[str, Any]) ->
     )
     conn.commit()
     return clean
+
+
+# -------------------------------------------------------------------- tags
+
+TTL_TAGS = 90 * 86400
+TTL_TAGS_EMPTY = 7 * 86400
+
+
+def tags_targets(
+    conn: sqlite3.Connection, now: Optional[int] = None, limit: int = 400
+) -> List[Dict[str, Any]]:
+    """Jogos da Steam sem tags (ou com tags velhas), dos mais jogados para os menos."""
+    now = int(now if now is not None else time.time())
+    sql = (
+        "SELECT g.appid FROM games g LEFT JOIN tags t ON t.appid = g.appid"
+        " WHERE g.appid IS NOT NULL AND (t.appid IS NULL"
+        " OR (t.names != '[]' AND t.checked_at < ?) OR (t.names = '[]' AND t.checked_at < ?))"
+        " ORDER BY g.playtime_min DESC LIMIT ?"
+    )
+    return [dict(r) for r in conn.execute(sql, (now - TTL_TAGS, now - TTL_TAGS_EMPTY, limit))]
+
+
+def save_tags(conn: sqlite3.Connection, appid: int, names: List[str], live: bool) -> None:
+    clean = [str(n)[:40] for n in names if str(n).strip()][:30]
+    conn.execute(
+        "INSERT INTO tags(appid, names, live, checked_at) VALUES(?, ?, ?, ?)"
+        " ON CONFLICT(appid) DO UPDATE SET names=excluded.names, live=excluded.live,"
+        " checked_at=excluded.checked_at",
+        (int(appid), json.dumps(clean, ensure_ascii=False), 1 if live else 0, int(time.time())),
+    )
+    conn.commit()
