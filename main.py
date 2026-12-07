@@ -214,10 +214,10 @@ class Plugin:
     async def get_ranking(self):
         return await self._run(lambda conn: stats.ranking(db.list_games(conn)))
 
-    async def get_dashboard(self, period="month"):
+    async def get_dashboard(self, period="month", offset=0):
         def work(conn):
             return stats.dashboard(
-                db.list_games(conn), period, db.get_settings(conn), hours_log=db.hours_rows(conn)
+                db.list_games(conn), period, db.get_settings(conn), hours_log=db.hours_rows(conn), offset=int(offset or 0)
             )
 
         return await self._run(work)

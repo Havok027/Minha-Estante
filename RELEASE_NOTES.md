@@ -1,6 +1,8 @@
-## v0.9.9
+## v0.10.0
 
-- A aba Visão geral (tela cheia) agora é o Painel completo, com widgets, modo Editar e filtro Mês/Ano/Tudo. A rota separada do Painel foi removida.
-- O menu rápido continua como resumo direto. Tocar em "Horas jogadas" ou "Sequência" abre a Visão geral no mesmo período.
-- Novo widget "Relação dos jogos": rosca com a proporção de Zerados, Jogando e Desisti, com quantidade e porcentagem de cada um (e platinados dentro de Zerados), seguindo o filtro Mês/Ano/Tudo.
-- Os cards de status do painel levam direto para a lista correspondente.
+- Visão geral: o filtro selecionado (Mês, Ano, Tudo) agora fica destacado.
+- Mês e Ano: abre no período atual e as setas ‹ › navegam pelos períodos anteriores. Meta, relação, horas, gráfico e capas seguem o período escolhido.
+- Horas jogadas: legendas e números à esquerda, gráfico à direita, com média móvel de 7 períodos (7 dias no mês, 7 meses no ano).
+- Novo widget "Vídeos": quantidade, espaço usado, os vídeos mais recentes e botão para gerenciar.
+- Ordem padrão dos widgets reorganizada para leitura: meta e relação, horas, números rápidos, status, listas, capas e vídeos. Layouts salvos ganham os widgets novos no fim.
+- Filtro automático: jogo sem estado, na fila ou desistido que somar 2 h ou mais jogadas nos últimos 7 dias vai sozinho para Jogando. Zerado, Platinado e Jogando não mudam, e o estado escolhido manualmente não é desfeito pela sincronização.

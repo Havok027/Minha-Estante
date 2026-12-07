@@ -12,6 +12,7 @@ PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout")
 RECENT_DAYS = 7
+AUTO_PLAY_MIN = 120  # minutos jogados nos últimos 7 dias para ir sozinho a "Jogando"
 
 TTL_FOUND = 30 * 86400
 TTL_NONE = 7 * 86400
@@ -37,6 +38,12 @@ CREATE TABLE IF NOT EXISTS hours_log (
     minutes INTEGER NOT NULL,
     PRIMARY KEY (day, game_id)
 );
+CREATE TABLE IF NOT EXISTS play_log (
+    game_id INTEGER NOT NULL,
+    ts INTEGER NOT NULL,
+    minutes INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_play_log_game ON play_log(game_id, ts);
 CREATE INDEX IF NOT EXISTS idx_games_status ON games(status);
 CREATE INDEX IF NOT EXISTS idx_games_platform ON games(platform);
 CREATE INDEX IF NOT EXISTS idx_games_last_played ON games(last_played);
@@ -133,6 +140,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games ADD COLUMN cover_url TEXT")
     if "dropped_at" not in cols:  # quando o jogo foi para "Desisti" (NULL = sem data)
         conn.execute("ALTER TABLE games ADD COLUMN dropped_at INTEGER")
+    if "status_at" not in cols:  # quando o estado foi definido pela última vez (0 = nunca)
+        conn.execute("ALTER TABLE games ADD COLUMN status_at INTEGER NOT NULL DEFAULT 0")
     # "Live service" virou etiqueta (um jogo zerado também pode ser live service)
     conn.execute("UPDATE games SET live_flag = 1, status = 'playing' WHERE status = 'live'")
 
@@ -180,6 +189,10 @@ def _log_hours(conn: sqlite3.Connection, game_id: int, delta: int, last: int, no
         "INSERT INTO hours_log(day, game_id, minutes) VALUES(?, ?, ?)"
         " ON CONFLICT(day, game_id) DO UPDATE SET minutes = minutes + excluded.minutes",
         (day, game_id, int(delta)),
+    )
+    # Registro com horário exato: base da regra "2 h nos últimos 7 dias" (filtro automático).
+    conn.execute(
+        "INSERT INTO play_log(game_id, ts, minutes) VALUES(?, ?, ?)", (game_id, int(stamp), int(delta))
     )
     return False
 
@@ -244,18 +257,31 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
 def apply_recent_playing(
     conn: sqlite3.Connection, now: Optional[int] = None, days: int = RECENT_DAYS
 ) -> List[int]:
-    """Jogo da Steam aberto nos últimos 7 dias, ou comprado neste mês, vai sozinho para 'Jogando'.
-    Acontece uma vez por jogo (auto_playing): depois disso a escolha do usuário vale."""
+    """Filtro automático para 'Jogando' (jogo da Steam; nunca mexe em Zerado, Platinado ou Jogando):
+    1) jogo sem estado, na fila ou desistido que somou AUTO_PLAY_MIN minutos ou mais jogados nos
+       últimos 7 dias, contando só o tempo jogado depois da última vez que o estado foi definido
+       (assim, o que o usuário escolher manualmente não é desfeito pela sincronização);
+    2) jogo sem estado ou na fila comprado neste mês (uma vez por jogo, via auto_playing)."""
     now = int(now if now is not None else time.time())
     lt = time.localtime(now)
     month_start = int(time.mktime((lt.tm_year, lt.tm_mon, 1, 0, 0, 0, 0, 0, -1)))
-    rows = conn.execute(
-        "SELECT id FROM games WHERE appid IS NOT NULL AND auto_playing = 0"
-        " AND (last_played >= ? OR (purchased_at > 0 AND purchased_at >= ?))"
-        " AND (status IS NULL OR status = 'queue')",
-        (now - days * 86400, month_start),
+    conn.execute("DELETE FROM play_log WHERE ts < ?", (now - 30 * 86400,))
+    by_time = conn.execute(
+        "SELECT g.id FROM games g WHERE g.appid IS NOT NULL"
+        " AND (g.status IS NULL OR g.status NOT IN ('playing', 'finished', 'platinum'))"
+        " AND (SELECT COALESCE(SUM(p.minutes), 0) FROM play_log p"
+        "      WHERE p.game_id = g.id AND p.ts >= MAX(?, g.status_at)) >= ?",
+        (now - days * 86400, AUTO_PLAY_MIN),
     ).fetchall()
-    ids = [int(r["id"]) for r in rows]
+    by_buy = conn.execute(
+        "SELECT id FROM games WHERE appid IS NOT NULL AND auto_playing = 0"
+        " AND purchased_at > 0 AND purchased_at >= ? AND (status IS NULL OR status = 'queue')",
+        (month_start,),
+    ).fetchall()
+    ids: List[int] = []
+    for r in list(by_time) + list(by_buy):
+        if int(r["id"]) not in ids:
+            ids.append(int(r["id"]))
     for game_id in ids:
         set_status(conn, game_id, "playing")
         conn.execute("UPDATE games SET auto_playing = 1 WHERE id = ?", (game_id,))
@@ -300,8 +326,8 @@ def set_status(
         finished_at = None
     dropped_at = (game.get("dropped_at") or int(time.time())) if status == "dropped" else None
     conn.execute(
-        "UPDATE games SET status=?, finished_at=?, dropped_at=? WHERE id=?",
-        (status, finished_at, dropped_at, game_id),
+        "UPDATE games SET status=?, finished_at=?, dropped_at=?, status_at=? WHERE id=?",
+        (status, finished_at, dropped_at, int(time.time()), game_id),
     )
     conn.commit()
     return get_game(conn, game_id)

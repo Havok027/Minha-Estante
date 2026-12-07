@@ -22,6 +22,18 @@ def _in_period(ts: Optional[int], period: str, now: float) -> bool:
     return t.tm_year == n.tm_year and t.tm_mon == n.tm_mon
 
 
+def ref_time(period: str, now: float, offset: int = 0) -> float:
+    """Um instante dentro do mês/ano escolhido (offset negativo = períodos anteriores; nunca no futuro)."""
+    offset = min(0, int(offset or 0))
+    if period == "all" or offset == 0:
+        return now
+    lt = time.localtime(now)
+    if period == "year":
+        return time.mktime((lt.tm_year + offset, 6, 15, 12, 0, 0, 0, 0, -1))
+    idx = lt.tm_year * 12 + (lt.tm_mon - 1) + offset
+    return time.mktime((idx // 12, idx % 12 + 1, 15, 12, 0, 0, 0, 0, -1))
+
+
 def streak_months(done_ts: List[int], now: float) -> int:
     """Meses seguidos com pelo menos um jogo zerado. O mês atual vazio não quebra a sequência."""
     months = {_month_index(ts) for ts in done_ts}
@@ -42,16 +54,19 @@ def _int(value: Any) -> int:
         return 0
 
 
-def hours_series(rows: List[Dict[str, Any]], period: str, now: float) -> Dict[str, Any]:
+def hours_series(
+    rows: List[Dict[str, Any]], period: str, now: float, ref: Optional[float] = None
+) -> Dict[str, Any]:
     """Horas jogadas por dia (mês atual) ou por mês (ano atual / últimos 12 meses) e os jogos mais jogados."""
-    lt = time.localtime(now)
+    nl = time.localtime(now)  # hoje (marca a barra atual)
+    lt = time.localtime(now if ref is None else ref)  # mês/ano exibido
     if period == "month":
         n = calendar.monthrange(lt.tm_year, lt.tm_mon)[1]
         keys = [f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{d:02d}" for d in range(1, n + 1)]
-        cur, cut, unit = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}", 10, "day"
+        cur, cut, unit = f"{nl.tm_year:04d}-{nl.tm_mon:02d}-{nl.tm_mday:02d}", 10, "day"
     elif period == "year":
         keys = [f"{lt.tm_year:04d}-{m:02d}" for m in range(1, 13)]
-        cur, cut, unit = f"{lt.tm_year:04d}-{lt.tm_mon:02d}", 7, "month"
+        cur, cut, unit = f"{nl.tm_year:04d}-{nl.tm_mon:02d}", 7, "month"
     else:
         idx = lt.tm_year * 12 + (lt.tm_mon - 1)
         keys = [f"{(i // 12):04d}-{(i % 12) + 1:02d}" for i in range(idx - 11, idx + 1)]
@@ -101,10 +116,14 @@ def dashboard(
     settings: Dict[str, str],
     now: Optional[float] = None,
     hours_log: Optional[List[Dict[str, Any]]] = None,
+    offset: int = 0,
 ) -> Dict[str, Any]:
     if period not in ("month", "year", "all"):
         raise ValueError(f"período inválido: {period}")
     now = time.time() if now is None else now
+    real_now = now
+    now = ref_time(period, real_now, offset)  # filtros por mês/ano usam o período escolhido
+    rl = time.localtime(now)
     done = [g for g in games if g.get("status") in DONE]
     in_period = [g for g in done if _in_period(g.get("finished_at"), period, now)]
     hours_src = games if period == "all" else in_period
@@ -113,17 +132,18 @@ def dashboard(
     goal = _int(settings.get("goal_month")) if period == "month" else (
         _int(settings.get("goal_year")) if period == "year" else 0
     )
-    series = hours_series(hours_log or [], period, now)
+    series = hours_series(hours_log or [], period, real_now, now)
     played = sum(int(g.get("playtime_min") or 0) for g in games) if period == "all" else series["total"]
     return {
         "period": period,
+        "ref": {"year": rl.tm_year, "month": rl.tm_mon},
         "series": series,
         "played_min": played,
         "finished": len(in_period),
         "platinum": sum(1 for g in in_period if g.get("status") == "platinum"),
         "goal": goal,
         "hours_min": sum(int(g.get("playtime_min") or 0) for g in hours_src),
-        "streak": streak_months([g["finished_at"] for g in done if g.get("finished_at")], now),
+        "streak": streak_months([g["finished_at"] for g in done if g.get("finished_at")], real_now),
         "counts": {
             "playing": len(playing),
             "queue": sum(1 for g in games if g.get("status") == "queue"),
