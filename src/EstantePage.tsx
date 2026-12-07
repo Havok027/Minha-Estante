@@ -125,7 +125,6 @@ export default function EstantePage() {
         query={query}
         onQuery={setQuery}
         gauge={gauge}
-        onSort={nextSort}
       />
     );
   };
