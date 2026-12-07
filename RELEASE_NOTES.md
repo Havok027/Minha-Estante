@@ -1,3 +1,4 @@
-## v0.9.4
+## v0.9.5
 
-- Página do jogo: layout compacto (capa, botões, espaços e textos menores) para caber inteira na tela do portátil, sem a parte cinza passar da borda.
+- Platinados: novo filtro "Platinado" na Estante (antes só existia na Biblioteca; tocar no card da Visão geral caía em "Todos").
+- Card Platinados da Visão geral agora mostra o total de jogos platinados, igual à lista que abre ao tocar (antes contava só os do mês/ano e aparecia 0).
