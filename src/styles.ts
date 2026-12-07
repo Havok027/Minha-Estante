@@ -400,6 +400,38 @@ export const CSS_GAMER = `
   box-shadow: 0 0 0 2px var(--ms-foc), 0 0 10px 1px rgba(75,107,255,.35), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
 .ms-link.gpfocus, .ms-detail-head.gpfocus { border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .ms-help, .ms-thumb { transition: none; } }
+
+/* v0.8.7: botões do menu rápido mais finos (o espaço entre eles continua o mesmo) */
+.ms-glass-scope.ms-qam { --ms-h: 34px; }
+.ms-qam .ms-own { margin: 6px 0 !important; }
+.ms-qam .ms-idd-head { min-height: 34px; padding: 0 12px !important; }
+.ms-qam .ms-idd-item { padding: 8px 12px; }
+
+/* card "Meu próximo jogo" */
+.ms-next { display: flex; flex-direction: column; gap: 8px; }
+.ms-next-head { display: flex; align-items: center; gap: 10px; }
+.ms-next-head .ms-ico { font-size: 26px; }
+.ms-next-head b { display: block; font-size: 15px; }
+.ms-next-head small { display: block; opacity: .7; font-size: 12px; }
+.ms-next-view { position: relative; overflow: hidden; height: 108px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--ms-line); }
+.ms-next-strip { position: absolute; left: 0; top: 6px; display: flex; gap: 8px; will-change: transform; }
+.ms-next-it { flex: none; width: 64px; height: 96px; border-radius: 8px; overflow: hidden; background: #22252f; display: flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 10px; font-weight: 700; padding: 4px; box-sizing: border-box; opacity: .85; }
+.ms-next-it img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-next-it.win { opacity: 1; outline: 2px solid #b45cff; box-shadow: 0 0 14px 2px rgba(150,110,255,.7); }
+.ms-next-mark { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); pointer-events: none; }
+.ms-next-name { text-align: center; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-next-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ms-next-btns .ms-own { height: 36px !important; min-height: 36px !important; padding: 0 10px !important; margin: 0 !important; width: auto !important; min-width: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; white-space: nowrap; gap: 6px; font-size: 13px !important; }
+.ms-next-btns.one { grid-template-columns: minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { .ms-next-strip { transition: none !important; } }
+
+/* editar meta: − valor + */
+.ms-stepper { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; gap: 10px; align-items: center; }
+.ms-stepper .ms-own { height: 52px !important; min-height: 52px !important; font-size: 26px !important; padding: 0 !important; width: auto !important; }
+.ms-stepper-val { text-align: center; font-size: 40px; font-weight: 800; line-height: 1; }
+.ms-stepper-val small { display: block; font-size: 12px; font-weight: 600; opacity: .65; margin-top: 4px; }
 `;
 
 /** Tudo junto, para modais e telas. */

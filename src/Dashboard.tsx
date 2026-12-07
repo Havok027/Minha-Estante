@@ -6,6 +6,7 @@ import { openGameMenu } from "./GameMenu";
 import { localeTag, t, useLang } from "./i18n";
 import { useDashboard } from "./insights";
 import { formatHours } from "./logic";
+import NextGame from "./NextGame";
 import Ring from "./Ring";
 import { useGames } from "./store";
 import { ACCENT, BTN, BTN_ON, LIVE_COLOR, LIVE_ICON, STATUS_COLORS, STATUS_ICONS } from "./theme";
@@ -136,6 +137,8 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
           </div>
         </div>
       )}
+
+      <NextGame onOpen={(g) => openCurrent(g, compact)} />
 
       <Focusable className="ms-tiles" {...({ "flow-children": "grid" } as any)}>
         {tiles.map((x) => (

@@ -6,8 +6,8 @@ export interface CreditBlock {
   value: string;
 }
 
-export type ThemeId = "classico" | "espaco" | "neon" | "matrix";
-export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix"];
+export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas";
+export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas"];
 
 export interface CreditsData {
   theme?: ThemeId;
@@ -104,6 +104,10 @@ const LOOKS: Record<ThemeId, Look> = {
   espaco: { title: "#ffe066", body: "#ffe066", label: "#c9a93a", accent: "#ffd23f", shadow: true, crawl: true },
   neon: { title: "#fff", body: "#fdf2ff", label: "#e08bff", accent: "#ff5ec4", shadow: true, crawl: false },
   matrix: { title: "#e6ffe6", body: "#d7ffd7", label: "#5fe38a", accent: "#39ff7a", shadow: true, crawl: false },
+  aurora: { title: "#fff", body: "#f2fff9", label: "#8fe3c8", accent: "#5ef2c0", shadow: true, crawl: false },
+  pixels: { title: "#fff", body: "#f4f6ff", label: "#9db4ff", accent: "#ffd23f", shadow: true, crawl: false },
+  brasas: { title: "#fff", body: "#fff4e6", label: "#e0a070", accent: "#ff9340", shadow: true, crawl: false },
+  ondas: { title: "#fff", body: "#eaf6ff", label: "#8cc4f0", accent: "#5cc8ff", shadow: true, crawl: false },
 };
 
 /** Número pseudo-aleatório fixo (0..1), para o fundo ser o mesmo a cada quadro. */
@@ -112,8 +116,101 @@ const rnd = (n: number): number => {
   return x - Math.floor(x);
 };
 
+/** Escurece o fundo animado: garante contraste do texto dos créditos sobre qualquer efeito. */
+function scrim(ctx: CanvasRenderingContext2D, a: number): void {
+  ctx.fillStyle = `rgba(0,0,0,${a})`;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawBackgroundNew(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): boolean {
+  if (theme === "aurora") {
+    ctx.fillStyle = "#030812";
+    ctx.fillRect(0, 0, W, H);
+    const cols = ["94,242,192", "120,140,255", "190,110,255"];
+    for (let b = 0; b < 3; b++) {
+      const base = H * (0.22 + b * 0.2);
+      const g = ctx.createLinearGradient(0, base - 120, 0, base + 220);
+      g.addColorStop(0, `rgba(${cols[b]},0)`);
+      g.addColorStop(0.45, `rgba(${cols[b]},.17)`);
+      g.addColorStop(1, `rgba(${cols[b]},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, base - 120);
+      for (let x = 0; x <= W; x += 24) ctx.lineTo(x, base + Math.sin(x * 0.008 + t * (0.35 + b * 0.12) + b * 2) * 70 - 120);
+      ctx.lineTo(W, base + 220);
+      ctx.lineTo(0, base + 220);
+      ctx.closePath();
+      ctx.fill();
+    }
+    scrim(ctx, 0.3);
+    return true;
+  }
+  if (theme === "pixels") {
+    ctx.fillStyle = "#060616";
+    ctx.fillRect(0, 0, W, H);
+    const pal = ["#ff4d6d", "#ffd23f", "#4dd2ff", "#7cff6b", "#b46bff"];
+    for (let i = 0; i < 70; i++) {
+      const sz = 8 + Math.floor(rnd(i + 4) * 2) * 8;
+      const sp = 14 + rnd(i + 20) * 40;
+      const y = Math.floor(((rnd(i + 1) * H + t * sp) % (H + 40)) / 8) * 8 - 20;
+      const x = Math.floor((rnd(i + 60) * W) / 8) * 8;
+      ctx.globalAlpha = 0.14 + 0.1 * rnd(i + 9);
+      ctx.fillStyle = pal[Math.floor(rnd(i + 33) * pal.length)];
+      ctx.fillRect(x, y, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+    scrim(ctx, 0.25);
+    return true;
+  }
+  if (theme === "brasas") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#080302");
+    g.addColorStop(1, "#2a0e05");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 80; i++) {
+      const sp = 22 + rnd(i + 5) * 55;
+      const y = H + 20 - ((rnd(i + 1) * (H + 40) + t * sp) % (H + 40));
+      const x = rnd(i + 70) * W + Math.sin(t * (0.6 + rnd(i + 2)) + i) * 16;
+      const r = 1 + rnd(i + 8) * 2.4;
+      const fl = 0.5 + 0.5 * Math.sin(t * (2 + rnd(i + 3) * 3) + i);
+      ctx.globalAlpha = (0.15 + 0.3 * fl) * (0.4 + 0.6 * (y / H));
+      ctx.fillStyle = rnd(i + 12) > 0.5 ? "#ff8a2b" : "#ffc15e";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    scrim(ctx, 0.2);
+    return true;
+  }
+  if (theme === "ondas") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#020a16");
+    g.addColorStop(1, "#05213a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      ctx.strokeStyle = `rgba(92,200,255,${0.05 + i * 0.012})`;
+      ctx.beginPath();
+      const base = H * 0.18 + i * (H * 0.1);
+      for (let x = 0; x <= W; x += 16) {
+        const y = base + Math.sin(x * 0.012 + t * (0.5 + i * 0.05) + i * 1.7) * (14 + i * 2);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    scrim(ctx, 0.25);
+    return true;
+  }
+  return false;
+}
+
 /** Fundos animados e discretos (ficam bem atrás do texto para não atrapalhar a leitura). */
 function drawBackground(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): void {
+  if (drawBackgroundNew(ctx, theme, t)) return;
   if (theme === "classico") {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, W, H);
