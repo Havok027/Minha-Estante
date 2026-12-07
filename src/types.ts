@@ -93,6 +93,7 @@ export interface SyncResult {
 }
 
 export const ROUTE = "/minha-estante";
+export const GAME_ROUTE = "/minha-estante/jogo";
 
 export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
 

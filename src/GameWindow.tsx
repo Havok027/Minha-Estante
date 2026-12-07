@@ -1,7 +1,6 @@
-import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
+import { DialogButton, Focusable, Navigation, showModal } from "@decky/ui";
 import InlineDropdown from "./dropdown";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { getReview } from "./api";
 import HltbModal from "./HltbModal";
 import { postReview } from "./post";
@@ -33,28 +32,11 @@ interface Props {
 }
 
 /** Janela do jogo. Abre com a animação: o card sai da prateleira, a capa abre e o disco gira antes da página. */
-export default function GameWindow({ id, from, closeModal }: Props) {
+export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
+  const closeModal = closeProp ?? (() => Navigation.NavigateBack());
   useLang();
   const game = useGames().find((g) => g.id === id);
   const root = useRef<HTMLDivElement>(null);
-  const anchor = useRef<HTMLSpanElement>(null);
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    // Desenha a janela fora do box do modal (que limita tamanho/posição), mas DENTRO da árvore do modal do Steam:
-    // fora dela o cliente bloqueia toque e controle. Sobe até o ancestral que cobre a tela inteira.
-    const el0 = anchor.current;
-    const doc = el0?.ownerDocument ?? document;
-    const win = doc.defaultView ?? window;
-    let best: HTMLElement | null = null;
-    let top: HTMLElement | null = null;
-    for (let el = el0?.parentElement ?? null; el && el !== doc.body && el !== doc.documentElement; el = el.parentElement) {
-      const r = el.getBoundingClientRect();
-      if (r.width >= win.innerWidth - 4 && r.height >= win.innerHeight - 4) best = el;
-      const pos = win.getComputedStyle(el).position;
-      if (pos === "fixed" || pos === "absolute") top = el;
-    }
-    setHost(best ?? top ?? el0?.parentElement ?? doc.body);
-  }, []);
   const [imgStep, setImgStep] = useState(0);
   const [intro, setIntro] = useState(true);
   const [review, setReview] = useState<Review>(EMPTY_REVIEW);
@@ -130,11 +112,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   );
 
   return (
-    <ModalRoot closeModal={closeModal} onCancel={closeModal} {...({ bAllowFullSize: true, modalClassName: "ms-fullmodal" } as any)}>
-      <span ref={anchor} />
-      {host
-        ? createPortal(
-            <div className="ms-overlay ms-glass-scope">
+    <div className="ms-gamepage ms-glass-scope" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
       <style>{CSS_ALL}</style>
       <div
         ref={root}
@@ -279,10 +257,6 @@ export default function GameWindow({ id, from, closeModal }: Props) {
           </Focusable>
         </div>
       </div>
-            </div>,
-            host
-          )
-        : null}
-    </ModalRoot>
+    </div>
   );
 }

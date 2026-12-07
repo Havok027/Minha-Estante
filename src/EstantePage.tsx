@@ -15,23 +15,30 @@ import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
 /** Abas: Visão geral, Para decidir, Estante (jogando, zerados, platinados, quero zerar) e Biblioteca. */
 const BASE_TABS = ["overview", "decide", "all", "library"];
 
+/** Guarda a aba e os filtros: a página do jogo é outra rota e, ao voltar, a estante reabre onde estava. */
+let memo = { tab: "overview", period: "month" as Period, sort: "manual" as SortMode, filter: "all" as StatusFilter, query: "" };
+
 export default function EstantePage() {
   const t = useT();
   const games = useGames();
   const settings = useSettings();
   const request = useTabRequest();
   const candidates = useCandidates();
-  const [tab, setTab] = useState("overview");
-  const [period, setPeriod] = useState<Period>("month");
-  const [sort, setSort] = useState<SortMode>("manual");
-  const [filter, setFilter] = useState<StatusFilter>("all");
-  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState(memo.tab);
+  const [period, setPeriod] = useState<Period>(memo.period);
+  const [sort, setSort] = useState<SortMode>(memo.sort);
+  const [filter, setFilter] = useState<StatusFilter>(memo.filter);
+  const [query, setQuery] = useState(memo.query);
 
   useEffect(() => {
     // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
     const id = takeTabRequest();
     if (id) openTarget(id);
   }, [request]);
+
+  useEffect(() => {
+    memo = { tab, period, sort, filter, query };
+  }, [tab, period, sort, filter, query]);
 
   useEffect(() => {
     scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)

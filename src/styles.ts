@@ -172,8 +172,8 @@ export const CSS_SEL = `
 `;
 
 export const CSS_WIN = `
-.ms-overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483000; background: rgba(0,0,0,.72); }
-.ms-win { --tint: #3b82f6; position: absolute; left: 0; right: 0; top: 46px; bottom: 46px; z-index: 1; width: auto; max-width: none; box-sizing: border-box; padding: 16px 28px 28px; border-radius: 18px; overflow-x: hidden; overflow-y: auto;
+.ms-gamepage { box-sizing: border-box; padding: 0 16px; }
+.ms-win { --tint: #3b82f6; position: relative; height: calc(100vh - 100px); width: auto; max-width: none; box-sizing: border-box; padding: 16px 28px 28px; border-radius: 18px; overflow-x: hidden; overflow-y: auto;
   min-height: 0; background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #14161d 72%);
   border: 1px solid rgba(255,255,255,.12); }
 .ms-win-head { display: flex; gap: 16px; align-items: flex-start; }

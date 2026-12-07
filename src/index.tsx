@@ -2,14 +2,17 @@ import { definePlugin, routerHook } from "@decky/api";
 import { staticClasses } from "@decky/ui";
 import { FaBookOpen } from "react-icons/fa";
 import EstantePage from "./EstantePage";
+import GameWindow from "./GameWindow";
+import { getGameId } from "./GameMenu";
 import QamPanel from "./QamPanel";
 import { t } from "./i18n";
 import { initRunning } from "./running";
 import { disposeStore, initStore, scheduleSync } from "./store";
-import { ROUTE } from "./types";
+import { GAME_ROUTE, ROUTE } from "./types";
 
 export default definePlugin(() => {
   routerHook.addRoute(ROUTE, () => <EstantePage />, { exact: true });
+  routerHook.addRoute(GAME_ROUTE, () => <GameWindow id={getGameId() ?? -1} />, { exact: true });
   void initStore();
   const stopRunning = initRunning();
 
@@ -31,6 +34,7 @@ export default definePlugin(() => {
       stopRunning();
       disposeStore();
       routerHook.removeRoute(ROUTE);
+      routerHook.removeRoute(GAME_ROUTE);
     },
   };
 });

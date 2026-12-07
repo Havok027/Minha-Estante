@@ -1,8 +1,16 @@
-import { showModal } from "@decky/ui";
-import GameWindow from "./GameWindow";
+import { Navigation } from "@decky/ui";
+import { GAME_ROUTE } from "./types";
 import type { Game } from "./types";
 
-/** Abre a janela do jogo; `from` é a posição do card, de onde a animação parte. */
-export function openGameMenu(g: Game, from?: { x: number; y: number }) {
-  showModal(<GameWindow id={g.id} from={from} />);
+let currentId: number | null = null;
+
+/** Jogo mostrado na página do jogo. */
+export function getGameId(): number | null {
+  return currentId;
+}
+
+/** Abre a página do jogo (tela cheia, como uma tela normal do Steam). */
+export function openGameMenu(g: Game, _from?: { x: number; y: number }) {
+  currentId = g.id;
+  Navigation.Navigate(GAME_ROUTE);
 }
