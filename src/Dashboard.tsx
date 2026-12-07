@@ -1,10 +1,9 @@
 import { DialogButton, Focusable, Navigation, showModal } from "@decky/ui";
 import { useMemo } from "react";
 import InlineDropdown from "./dropdown";
-import GamesStrip from "./GamesStrip";
 import GoalModal from "./GoalModal";
-import HoursChart from "./HoursChart";
 import { openGameMenu } from "./GameMenu";
+import { openPanel } from "./panelNav";
 import { localeTag, t, useLang } from "./i18n";
 import { useDashboard } from "./insights";
 import { formatHours } from "./logic";
@@ -62,9 +61,6 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
     ...(decideCount > 0 ? [{ key: "decide" as PickKey, label: t("ct_decide"), value: decideCount, color: ACCENT, icon: "🔎" }] : []),
   ];
 
-  const byId = new Map(games.map((g) => [g.id, g]));
-  const topMax = Math.max(1, ...d.series.top.map((x) => x.min));
-
   const goalPanel = (
     <div className="ms-panel ms-goal">
       <Ring value={d.finished} goal={d.goal} label={t("finished_word")} size={compact ? 86 : 120} />
@@ -84,16 +80,17 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
     </div>
   );
 
+  const open = () => openPanel(period, compact);
   const minis = (
     <div className="ms-two">
-      <div className="ms-panel ms-mini">
+      <Focusable className="ms-panel ms-mini ms-link" onActivate={open} onClick={open} onOKActionDescription={t("open_panel")}>
         <small>{t("hours_played")}</small>
         <b>{formatHours(d.played_min)}</b>
-      </div>
-      <div className="ms-panel ms-mini">
+      </Focusable>
+      <Focusable className="ms-panel ms-mini ms-link" onActivate={open} onClick={open} onOKActionDescription={t("open_panel")}>
         <small>{t("streak")}</small>
         <b>🔥 {d.streak === 1 ? t("streak_one") : t("streak_many", { n: d.streak })}</b>
-      </div>
+      </Focusable>
     </div>
   );
 
@@ -160,74 +157,14 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
     </div>
   );
 
-  if (compact) {
-    return (
-      <div className="ms-dash compact">
-        {periodPicker}
-        {counts}
-        {goalPanel}
-        {minis}
-        <div className="ms-panel ms-chartp">
-          <div className="ms-chartp-title">{t("chart_title")}</div>
-          <HoursChart series={d.series} compact />
-        </div>
-        {currentCard}
-        <NextGame onOpen={(g) => openCurrent(g, true)} />
-        {tilesRow}
-      </div>
-    );
-  }
-
   return (
-    <div className="ms-dash wide">
-      <div className="ms-toprow">
-        {periodPicker}
-        {counts}
-      </div>
-
-      <div className="ms-grid2">
-        <div className="ms-col">
-          {goalPanel}
-          {minis}
-          {currentCard}
-          <NextGame onOpen={(g) => openCurrent(g, false)} />
-        </div>
-        <div className="ms-col">
-          <div className="ms-panel ms-chartp">
-            <div className="ms-chartp-title">{t("chart_title")}</div>
-            <HoursChart series={d.series} />
-          </div>
-          {d.series.top.length ? (
-            <div className="ms-panel ms-top">
-              <div className="ms-chartp-title">{t("top_games")}</div>
-              <Focusable className="ms-top-list" {...({ "flow-children": "vertical" } as any)}>
-                {d.series.top.map((x) => {
-                  const g = byId.get(x.id);
-                  if (!g) return null;
-                  return (
-                    <Focusable
-                      key={x.id}
-                      className="ms-top-row"
-                      onActivate={() => openCurrent(g, false)}
-                      onClick={() => openCurrent(g, false)}
-                      onOKActionDescription={t("open_game")}
-                    >
-                      <span className="ms-top-name">{g.name}</span>
-                      <span className="ms-top-bar">
-                        <i style={{ width: `${Math.max(4, (x.min / topMax) * 100)}%` }} />
-                      </span>
-                      <span className="ms-top-h">{formatHours(x.min)}</span>
-                    </Focusable>
-                  );
-                })}
-              </Focusable>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <GamesStrip games={games} period={period} onOpen={(g) => openCurrent(g, false)} />
-
+    <div className={compact ? "ms-dash compact" : "ms-dash wide"}>
+      {periodPicker}
+      {counts}
+      {goalPanel}
+      {minis}
+      {currentCard}
+      <NextGame onOpen={(g) => openCurrent(g, !!compact)} />
       {tilesRow}
     </div>
   );

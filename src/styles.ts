@@ -458,7 +458,6 @@ export const CSS_GAMER = `
 .ms-qam .ms-idd-item { min-height: 32px; }
 
 /* Visão geral nova (dashboard) */
-.ms-dash.wide { max-width: 1180px; }
 .ms-toprow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .ms-grid2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 10px; align-items: start; }
 .ms-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -494,6 +493,39 @@ export const CSS_GAMER = `
 .ms-gs-name { font-size: 11px; font-weight: 700; line-height: 1.15; max-height: 2.3em; overflow: hidden; }
 .ms-gs-item small { font-size: 10px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-gs-empty { padding: 14px 4px; opacity: .6; font-size: 13px; }
+
+/* Painel em tela cheia (widgets) */
+.ms-dpage { box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; min-height: 0; }
+.ms-dpage * { box-sizing: border-box; min-width: 0; }
+.ms-dp-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 8px; }
+.ms-dp-head h2 { margin: 0; font-size: 20px; letter-spacing: .4px; }
+.ms-dp-spacer { flex: 1; }
+.ms-dp-head .ms-own { height: 34px !important; min-height: 34px !important; margin: 0 !important; width: auto !important; display: flex !important; align-items: center !important; white-space: nowrap; font-size: 13px !important; }
+.ms-dp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 2px 40px; height: calc(100vh - 150px); }
+.ms-dgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 116px; grid-auto-flow: row dense; gap: 10px; }
+.ms-w { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 16px; display: flex; flex-direction: column; }
+.ms-w > .ms-panel, .ms-w > .ms-tiles { flex: 1; min-height: 0; overflow: hidden; margin: 0; }
+.ms-w .ms-panel { padding: 12px; border-radius: 16px; }
+.ms-w .ms-goal { display: flex; align-items: center; gap: 14px; }
+.ms-w .ms-mini { display: flex; flex-direction: column; justify-content: center; }
+.ms-w .ms-now { height: 100%; }
+.ms-w .ms-chartp { display: flex; flex-direction: column; }
+.ms-w .ms-chart { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ms-w .ms-chart svg { flex: 1 1 0; min-height: 0; width: 100%; height: 0; }
+.ms-w .ms-gs { display: flex; flex-direction: column; }
+.ms-w .ms-gs-row { flex: 1; min-height: 0; overflow-y: hidden; }
+.ms-w .ms-next { overflow-y: auto; }
+.ms-w .ms-top-list { overflow-y: auto; }
+.ms-w .ms-wstatus { display: flex; align-items: stretch; }
+.ms-w .ms-wstatus .ms-tiles { flex: 1; align-content: stretch; }
+.ms-w .ms-tile { padding: 8px 10px; }
+.ms-w.editing > .ms-panel { opacity: .55; pointer-events: none; }
+.ms-w-edit { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 16px; border: 2px dashed rgba(150,130,255,.7); background: rgba(8,10,24,.35); z-index: 3; }
+.ms-w-name { font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; background: rgba(8,10,24,.85); padding: 3px 10px; border-radius: 10px; }
+.ms-w-btns { display: flex; gap: 6px; }
+.ms-w-btns .ms-own { width: 40px !important; min-width: 40px !important; height: 34px !important; min-height: 34px !important; padding: 0 !important; margin: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; font-size: 14px !important; }
 `;
 
 /** Tudo junto, para modais e telas. */
