@@ -1,0 +1,453 @@
+export const CSS = `
+.ms-scroll { height: calc(100vh - 190px); overflow-y: auto; padding: 4px 16px 36px; box-sizing: border-box; }
+.ms-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px 6px; }
+.ms-toolbar .ms-count { margin-right: auto; opacity: .75; font-size: 14px; }
+.ms-drag-hint { padding: 0 12px 10px; opacity: .6; font-size: 13px; }
+.ms-grid { --rowh: 262px; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start;
+  background: linear-gradient(to bottom, transparent calc(var(--rowh) - 16px), #a2733e calc(var(--rowh) - 16px),
+  #7d522a calc(var(--rowh) - 8px), #4b2f17 100%) 0 0 / 100% var(--rowh) repeat-y; touch-action: pan-y; }
+.ms-cell { position: relative; flex: none; width: 170px; height: var(--rowh); box-sizing: border-box;
+  content-visibility: auto; contain-intrinsic-size: 170px 262px; user-select: none; }
+.ms-cell.ms-spine-cell { width: 76px; contain-intrinsic-size: 76px 262px; }
+.ms-cell.ms-drop .ms-card, .ms-cell.ms-drop .ms-spine { outline: 3px dashed #ffd24a; }
+.ms-cell.ms-dragging { z-index: 20; pointer-events: none; }
+.ms-cell.ms-dragging .ms-card, .ms-cell.ms-dragging .ms-spine { box-shadow: 0 14px 24px rgba(0,0,0,.65); opacity: .95; }
+.ms-card, .ms-spine { position: absolute; bottom: 16px; border-radius: 8px 8px 4px 4px;
+  box-shadow: 0 6px 10px rgba(0,0,0,.5); outline: 3px solid transparent; transition: transform 120ms ease; }
+.ms-card { left: 10px; width: 150px; height: 232px; }
+.ms-card.gpfocus, .ms-card:focus, .ms-spine.gpfocus, .ms-spine:focus { transform: translateY(-8px) scale(1.04);
+  outline-color: #fff; z-index: 2; }
+.ms-rib { height: 22px; line-height: 22px; padding: 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .6px;
+  color: #fff; text-transform: uppercase; border-radius: 8px 8px 0 0; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; box-sizing: border-box; }
+.ms-cover { position: absolute; top: 22px; left: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 0 0 4px 4px;
+  background: #14181f; }
+.ms-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 14px 10px 44px; text-align: center; font-weight: 700; font-size: 15px; word-break: break-word; }
+.ms-status { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 3px; font-size: 10px;
+  font-weight: 700; text-transform: uppercase; max-width: 100px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.ms-livebadge { position: absolute; top: 5px; left: 6px; font-size: 14px; padding: 0 4px; border-radius: 4px; background: rgba(20,184,166,.9); }
+.ms-info { position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 4px 8px; border-radius: 10px;
+  background: rgba(18,18,22,.88); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.ms-spine { left: 7px; width: 62px; height: 232px; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--sp-bg); color: var(--sp-fg); }
+.ms-spine .ms-rib { text-align: center; padding: 0; flex: none; }
+.ms-spine-t { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 8px 0; }
+.ms-spine-t span { writing-mode: vertical-rl; transform: rotate(180deg); height: 100%; max-height: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 600; }
+.ms-spine-bar { flex: none; height: 6px; }
+.ms-empty { padding: 40px; text-align: center; opacity: .7; }
+.ms-stats { display: flex; width: 100%; gap: 6px; flex-wrap: wrap; }
+.ms-stat { flex: 1 1 28%; min-width: 70px; background: rgba(255,255,255,.07); border-radius: 4px;
+  padding: 6px 8px; text-align: center; }
+.ms-stat b { display: block; font-size: 18px; }
+.ms-stat span { font-size: 11px; opacity: .75; }
+.ms-now { width: 100%; font-size: 13px; }
+.ms-now b { display: block; font-size: 15px; }
+.ms-rv { width: 100%; box-sizing: border-box; padding: 4px 6px; }
+.ms-rv-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 4px 10px; background: rgba(14,16,30,.92); backdrop-filter: blur(12px); }
+.ms-rv-title { display: flex; flex-direction: column; min-width: 0; }
+.ms-rv-title b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-rv-title span { font-size: 12px; opacity: .7; }
+.ms-rv-list { max-height: calc(100vh - 170px); overflow-y: auto; padding: 4px 4px 24px; }
+.ms-rv-sec { margin: 0 0 14px; padding: 10px 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); }
+.ms-rv-sec.done { border-color: rgba(190,170,255,.55); }
+.ms-rv-sh { font-size: 15px; font-weight: 700; margin: 8px 0 8px; }
+.ms-rv-sh small { font-weight: 400; opacity: .6; }
+.ms-opts { display: flex; flex-direction: column; gap: 6px; }
+.ms-opts .DialogButton { display: flex; align-items: center; }
+.ms-fgroup { margin: 0 0 10px; }
+.ms-fgroup .ms-opts { margin: 8px 0 4px 14px; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-win-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
+  backdrop-filter: blur(14px) saturate(140%); box-sizing: border-box; }
+.ms-sign { text-align: center; opacity: .35; font-size: 11px; letter-spacing: 1px; padding: 14px 0 4px; }
+.ms-sign-fixed { position: fixed; left: 0; right: 0; bottom: 6px; text-align: center; opacity: .3; font-size: 11px;
+  letter-spacing: 1px; pointer-events: none; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .ms-card, .ms-spine { transition: none; } }
+`;
+
+export const CSS_DASH = `
+.ms-dash { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box;
+  overflow: hidden; }
+.ms-dash * { box-sizing: border-box; min-width: 0; }
+.ms-panel { background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 16px; padding: 14px; }
+.ms-periods { display: flex; gap: 6px; }
+.ms-goal { display: flex; align-items: center; gap: 14px; }
+.ms-goal h3 { margin: 0 0 4px; font-size: 18px; }
+.ms-goal p { margin: 0 0 8px; opacity: .65; font-size: 13px; }
+.ms-ring { position: relative; flex: none; }
+.ms-ring-c { position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; }
+.ms-ring-c b { font-size: 30px; line-height: 1; }
+.ms-ring-c span { font-size: 12px; opacity: .65; }
+.ms-two { display: flex; gap: 10px; }
+.ms-two .ms-panel { flex: 1; min-width: 0; }
+.ms-mini small { display: block; opacity: .65; font-size: 12px; }
+.ms-mini b { font-size: 20px; }
+.ms-now { display: flex; align-items: center; gap: 12px; }
+.ms-now .ms-ico { font-size: 28px; }
+.ms-now small { display: block; opacity: .65; font-size: 12px; }
+.ms-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ms-dash.compact .ms-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ms-tile { background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 10px 12px;
+  display: flex; justify-content: space-between; align-items: center; outline: 3px solid transparent;
+  transition: transform 120ms ease; }
+.ms-tile.gpfocus, .ms-tile:focus { transform: scale(1.02); outline-color: #fff; }
+.ms-dash.compact .ms-tile.gpfocus, .ms-dash.compact .ms-tile:focus { transform: none; }
+.ms-tile > div { flex: 1; min-width: 0; }
+.ms-tile small { display: flex; align-items: center; gap: 6px; opacity: .8; font-size: 12px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.ms-tile small i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.ms-tile b { display: block; font-size: 24px; }
+.ms-tile .ms-ico { font-size: 22px; }
+.ms-dash.compact .ms-goal h3 { font-size: 15px; }
+.ms-dash.compact .ms-panel { padding: 10px; border-radius: 12px; }
+.ms-dash.compact .ms-tile { padding: 8px 10px; }
+.ms-dash.compact .ms-tile b { font-size: 18px; }
+.ms-dash.compact .ms-tile .ms-ico { font-size: 18px; }
+.ms-dash.compact .ms-tile small { font-size: 11px; }
+.ms-dash.compact .ms-mini b { font-size: 16px; }
+.ms-dash.compact .ms-goal { gap: 10px; }
+.ms-dash.compact .ms-goal p { font-size: 12px; }
+.ms-dash .ms-goal > div:last-child { flex: 1; min-width: 0; }
+.ms-dash .ms-mini b, .ms-dash .ms-now b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.ms-dash.wide { max-width: 980px; }
+.ms-btnrow { display: flex; gap: 6px; width: 100%; }
+.ms-btnrow.wrap { flex-wrap: wrap; }
+.ms-detail { background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 10px;
+  width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+.ms-detail-head { display: flex; gap: 10px; }
+.ms-detail-head img { width: 72px; height: 108px; object-fit: cover; border-radius: 6px; flex: none; }
+.ms-detail-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
+.ms-detail-info b { font-size: 15px; }
+.ms-detail-info span { opacity: .75; }
+.ms-bar { height: 6px; background: rgba(255,255,255,.22); border-radius: 3px; overflow: hidden; }
+.ms-bar i { display: block; height: 100%; width: 100%; background: #4b6bff;
+  transform-origin: left center; }
+.ms-crow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0 6px 8px;
+  background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; }
+.ms-crow .ms-ctext { flex: 1; min-width: 0; }
+.ms-crow .ms-ctext b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-crow .ms-ctext span { opacity: .7; font-size: 13px; }
+.ms-hint { padding: 6px 14px 12px; opacity: .7; font-size: 13px; }
+.ms-res { opacity: .6; font-size: 12px; }
+`;
+
+export const CSS_CARDS = `
+.ms-dcard { display: flex; gap: 12px; margin: 0 6px 10px; padding: 10px; background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255,255,255,.22); border-radius: 14px; outline: 3px solid transparent; }
+.ms-dcard.gpfocuswithin { outline-color: rgba(255,255,255,.35); }
+.ms-dcover { width: 84px; height: 126px; object-fit: cover; border-radius: 6px; flex: none; }
+.ms-dbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ms-dname { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-dreason { font-size: 12px; opacity: .72; }
+.ms-dbody .ms-btnrow { margin-top: auto; padding-top: 6px; }
+.ms-rrow { display: flex; align-items: center; gap: 12px; margin: 0 6px 8px; padding: 10px 14px;
+  background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.04)); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; outline: 3px solid transparent;
+  content-visibility: auto; contain-intrinsic-size: auto 56px; }
+.ms-rrow.gpfocus, .ms-rrow:focus { outline-color: #fff; }
+.ms-rpos { width: 28px; text-align: center; font-weight: 700; opacity: .7; }
+.ms-rmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ms-rmain b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.ms-rtext { font-size: 12px; opacity: .8; white-space: nowrap; }
+`;
+
+export const CSS_SEL = `
+.ms-selbar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px;
+  margin: 0 6px 10px; padding: 10px 12px; border-radius: 18px; background: linear-gradient(135deg, rgba(60,64,110,.88), rgba(24,26,52,.92));
+  border: 1px solid rgba(130,140,255,.3); box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.ms-selbar .ms-seltxt { font-size: 13px; opacity: .8; }
+.ms-dcard.sel { border-color: #ffd24a; box-shadow: 0 0 16px rgba(255,210,74,.35); }
+.ms-check { position: absolute; top: 8px; right: 10px; width: 24px; height: 24px; border-radius: 50%; background: #ffd24a;
+  color: #1b1d27; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.ms-dcard { position: relative; }
+.ms-dsug { font-size: 12px; color: #ffd24a; }
+`;
+
+export const CSS_WIN = `
+.ms-gamepage { box-sizing: border-box; padding: 0 16px; }
+.ms-win { --tint: #3b82f6; position: relative; height: calc(100vh - 100px); width: auto; max-width: none; box-sizing: border-box; padding: 16px 28px 28px; border-radius: 18px; overflow-x: hidden; overflow-y: auto;
+  min-height: 0; background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #14161d 72%);
+  border: 1px solid rgba(255,255,255,.12); }
+.ms-win-head { display: flex; gap: 16px; align-items: flex-start; }
+.ms-win-cover { position: relative; flex: none; width: 124px; height: 192px; border-radius: 8px 8px 4px 4px;
+  box-shadow: 0 8px 18px rgba(0,0,0,.55); background: #14181f; }
+.ms-win-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; animation: ms-fade 380ms ease both; }
+.ms-win-plat { font-size: 12px; font-weight: 800; letter-spacing: 1px; opacity: .75; text-transform: uppercase; }
+.ms-win-name { font-size: 22px; font-weight: 700; line-height: 1.15; }
+.ms-win-sub { font-size: 14px; opacity: .8; }
+.ms-win-line { font-size: 13px; opacity: .8; }
+.ms-win-body { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.ms-win-row { display: flex; gap: 8px; align-items: center; }
+.ms-disc { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #d4dbe8; position: relative;
+  vertical-align: middle; margin-right: 8px; animation: ms-spin 1.1s linear infinite; }
+.ms-disc::before, .ms-bigdisc::before { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%; background: #14161d; }
+.ms-disc::after { content: ""; position: absolute; left: 50%; top: 2px; width: 2px; height: 5px; margin-left: -1px; background: #7c5cff; }
+.ms-intro { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  background: #0c0a08; animation: ms-introout 380ms ease 2050ms both; }
+.ms-stage { position: relative; width: 124px; height: 192px; animation: ms-grow 520ms cubic-bezier(.2,.8,.2,1) both; }
+.ms-shelfline { position: absolute; left: -90px; right: -90px; bottom: -10px; height: 10px; border-radius: 3px;
+  background: linear-gradient(#7d522a, #4b2f17); opacity: .9; }
+.ms-case { position: absolute; inset: 0; border-radius: 6px; background: #1b1d4a; box-shadow: 0 8px 18px rgba(0,0,0,.6); }
+.ms-case-t { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 13px; padding: 0 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .92; }
+.ms-bigdisc { position: absolute; right: -34px; top: 18px; width: 92px; height: 92px; border-radius: 50%; background: #d4dbe8;
+  animation: ms-spin 1.3s linear 1050ms infinite; }
+.ms-bigdisc i { position: absolute; left: 50%; top: 6px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: #7c5cff; }
+.ms-front { position: absolute; inset: 0; transform-origin: left center; border-radius: 8px 8px 4px 4px; background: #14181f;
+  overflow: hidden; animation: ms-swing 640ms cubic-bezier(.5,0,.2,1) 560ms both; backface-visibility: hidden; }
+.ms-front .ms-cover { top: 22px; }
+@keyframes ms-grow { 0% { opacity: .2; transform: translate(var(--dx, 0), var(--dy, 0)) scale(.38); } 100% { opacity: 1; transform: none; } }
+@keyframes ms-swing { 0% { transform: perspective(900px) rotateY(0); } 100% { transform: perspective(900px) rotateY(-112deg); } }
+@keyframes ms-introout { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes ms-fade { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
+@keyframes ms-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ms-intro { display: none; } .ms-win-info { animation: none; } .ms-disc { animation: none; } }
+`;
+
+/** Vidro fosco nos controles nativos do Steam (abas, botões de linha, menus suspensos). Melhor esforço: as classes são do cliente. */
+export const CSS_GLASS = `
+.ms-glass-scope .DialogButton:not(.ms-own), .ms-glass-scope .DialogDropDown {
+  border-radius: 16px !important; border: 1px solid rgba(255,255,255,.28) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.05)) !important;
+  backdrop-filter: blur(14px) saturate(140%); box-shadow: 0 2px 6px rgba(0,0,0,.35) !important; }
+.ms-glass-scope .DialogButton:not(.ms-own).gpfocus, .ms-glass-scope .DialogButton:not(.ms-own):focus, .ms-glass-scope .DialogDropDown.gpfocus {
+  background: linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.12)) !important; border-color: #fff !important; }
+.ms-glass-scope [class*="gamepaddialog_Field_"] { background: transparent !important; box-shadow: none !important; }
+.ms-glass-scope [class*="gamepaddialog_FieldChildren"] { background: transparent !important; }
+.ms-page [class*="gamepadtabbedpage_Tab_"] { border-radius: 999px !important; padding: 6px 18px !important; margin: 0 4px !important;
+  border: 1px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.04)) !important;
+  backdrop-filter: blur(14px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.ms-page [class*="gamepadtabbedpage_Tab_"][class*="Active"] { background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.10)) !important;
+  border-color: rgba(255,255,255,.5); box-shadow: none; }
+`;
+
+
+/** Foco no estilo "Geração de quadros" do Panel de Control: borda azul luminosa, fundo escuro e lista embutida. Transições curtas. */
+export const CSS_FOCUS = `
+/* repouso: limpo e discreto */
+.ms-dash .ms-tile, .ms-dash .ms-panel { background: rgba(20,22,46,.55); backdrop-filter: none;
+  border: 1px solid rgba(255,255,255,.12); box-shadow: none; }
+.ms-tile, .ms-dcard, .ms-own, .ms-idd-head, .ms-idd-item, .ms-glass-scope .DialogButton, .ms-glass-scope .DialogDropDown {
+  transition: box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+.ms-card, .ms-spine { transition: transform 140ms ease, box-shadow 140ms ease, outline-color 140ms ease; }
+
+/* foco / D-pad: borda azul grossa com brilho difuso e realce interno */
+.ms-tile.gpfocus, .ms-tile:focus-visible, .ms-dcard.gpfocus, .ms-dcard:focus-visible,
+.ms-card.gpfocus, .ms-card:focus-visible, .ms-spine.gpfocus, .ms-spine:focus-visible,
+.ms-own.gpfocus, .ms-own:focus-visible, .ms-idd-head.gpfocus, .ms-idd-item.gpfocus,
+.ms-glass-scope .DialogButton.gpfocus, .ms-glass-scope .DialogDropDown.gpfocus {
+  border-color: #4b6bff !important; outline: none !important;
+  box-shadow: 0 0 0 2px #4b6bff, 0 0 10px 1px rgba(75,107,255,.35), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
+.ms-tile.gpfocus, .ms-tile:focus-visible, .ms-dcard.gpfocus, .ms-dcard:focus-visible,
+.ms-idd-head.gpfocus, .ms-idd-item.gpfocus { background-color: #22252d !important; }
+.ms-dash.compact .ms-tile.gpfocus { transform: none; }
+
+/* lista embutida (como "Geração de quadros"): cabeçalho com seta, itens com ✓ à esquerda */
+.ms-idd { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.ms-idd-label { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; opacity: .85; padding: 4px 6px 0; }
+.ms-idd-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); font-weight: 700; font-size: 15px; }
+.ms-idd-chev { font-size: 16px; opacity: .85; }
+.ms-idd-list { display: flex; flex-direction: column; padding: 4px 0; }
+.ms-idd-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 14px; margin: 0 2px;
+  border: 1px solid transparent; border-radius: 18px; font-size: 15px; }
+.ms-idd-item + .ms-idd-item::before { content: ""; position: absolute; top: -1px; left: 18px; right: 18px; height: 1px;
+  background: rgba(255,255,255,.1); }
+.ms-idd-item.gpfocus::before, .ms-idd-item.gpfocus + .ms-idd-item::before { opacity: 0; }
+.ms-idd-ck { width: 1.4em; text-align: center; font-weight: 700; }
+
+/* menus suspensos nativos (janela do jogo etc.) */
+[class*="contextmenu_contextMenuContainer"], [class*="contextmenu_contextMenu_"] {
+  border: 1px solid rgba(255,255,255,.16) !important; border-radius: 18px !important; overflow: hidden;
+  background: rgba(18,20,26,.97) !important; }
+[class*="contextmenu_"] .gpfocus { background: #22252d !important; border-radius: 16px;
+  box-shadow: 0 0 0 2px #4b6bff, 0 0 10px 1px rgba(75,107,255,.35) !important; transition: box-shadow 140ms ease; }
+@media (prefers-reduced-motion: reduce) { .ms-tile, .ms-dcard, .ms-card, .ms-spine, .ms-idd-head, .ms-idd-item { transition: none; } }
+`;
+
+/**
+ * Pegada gamer (dark, alto contraste): superfícies escuras com profundidade, bordas definidas, foco azul-violeta luminoso
+ * e o MESMO tamanho/alinhamento de botão em todas as telas. Vem depois de CSS_FOCUS e vence por especificidade/!important.
+ */
+export const CSS_GAMER = `
+.ms-glass-scope, .ms-page, .ms-win, .ms-modal, .ms-rv { --ms-h: 44px; --ms-r: 14px; --ms-line: rgba(255,255,255,.12);
+  --ms-s1: #1b1d24; --ms-s2: #13151a; --ms-acc: #4b6bff; --ms-foc: #4b6bff; }
+
+/* superfícies */
+.ms-dash .ms-panel, .ms-dash .ms-tile, .ms-detail, .ms-dcard, .ms-crow, .ms-rrow, .ms-rv-sec, .ms-win-panel {
+  background: linear-gradient(180deg, var(--ms-s1), var(--ms-s2)) !important; backdrop-filter: none !important;
+  border: 1px solid var(--ms-line) !important; border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.05); }
+.ms-win { background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #0c0e1c 70%) !important; border: 1px solid var(--ms-line) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+.ms-selbar { background: linear-gradient(180deg, #23262e, #16181d) !important; border: 1px solid var(--ms-line) !important; }
+.ms-goal h3, .ms-rv-title b, .ms-win-name { letter-spacing: .3px; }
+.ms-res, .ms-hint, .ms-seltxt { opacity: .78; }
+.ms-now[class*="ms-link"], .ms-link { cursor: pointer; }
+
+/* botões: mesma altura, centralizados, sem quebra (resolve o "Live service" torto) */
+.ms-win-row, .ms-btnrow { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; align-items: stretch; }
+.ms-btnrow.wrap { flex-wrap: nowrap; }
+.ms-btnrow.g2 { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ms-btnrow.g3 { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ms-win-row.post { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 72px; }
+.ms-win-row .ms-own, .ms-btnrow .ms-own, .ms-modal-actions .ms-own, .ms-qam .ms-own, .ms-toolbar .ms-own, .ms-modal .ms-own:not(.ms-opt) {
+  height: var(--ms-h) !important; min-height: var(--ms-h) !important; padding: 0 10px !important; margin: 0 !important;
+  box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  gap: 6px; line-height: 1.1 !important; white-space: nowrap; overflow: hidden; width: auto !important; min-width: 0 !important;
+  border-radius: var(--ms-r) !important; flex: none !important; }
+.ms-win-row.actions .ms-own { font-size: 13px !important; }
+.ms-dcard, .ms-selbar { --ms-h: 38px; }
+.ms-dcard .ms-btnrow .ms-own, .ms-selbar .ms-btnrow .ms-own { font-size: 12px !important; padding: 0 6px !important; }
+.ms-detail { --ms-h: 40px; }
+.ms-detail .ms-btnrow .ms-own { font-size: 12px !important; padding: 0 4px !important; }
+.ms-toolbar { --ms-h: 40px; }
+.ms-toolbar .ms-own { padding: 0 16px !important; }
+.ms-opts .ms-own { min-height: var(--ms-h); height: auto; }
+.ms-modal .ms-own.ms-opt { min-height: var(--ms-h); height: auto; padding: 8px 14px; white-space: normal; justify-content: flex-start; text-align: left; border-radius: var(--ms-r); }
+.ms-ico-live { font-size: 16px; line-height: 1; display: inline-block; }
+.ms-win-row .ms-own.ms-locked { opacity: .55; }
+.ms-win-hint { font-size: 12px; padding: 0 6px; opacity: .85; }
+.ms-win-hint.ready { color: #4ade80; opacity: 1; }
+.ms-modal { width: 100%; box-sizing: border-box; padding: 4px 6px; display: flex; flex-direction: column; gap: 10px; }
+.ms-modal-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 6px; }
+.ms-modal-label { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; opacity: .85; padding: 2px 6px 0; }
+.ms-helptext p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; opacity: .92; }
+
+/* QAM */
+.ms-qam .ms-own { margin: 6px 0 !important; width: 100% !important; }
+
+/* ajuda (?) ao lado do rótulo */
+.ms-idd-labelrow { display: flex; align-items: center; gap: 8px; padding: 4px 6px 0; }
+.ms-idd-labelrow .ms-idd-label { padding: 0; }
+.ms-help { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px; color: #fff; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1);
+  transition: box-shadow 140ms ease, border-color 140ms ease; }
+
+.ms-toolbar { --ms-h: 40px; align-items: center; }
+.ms-gauge { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.ms-gauge svg { width: 58px; height: 58px; flex: none; filter: drop-shadow(0 0 6px rgba(75,107,255,.35)); }
+.ms-gauge-txt { display: flex; flex-direction: column; line-height: 1.25; }
+.ms-gauge-txt b { font-size: 14px; }
+.ms-gauge-txt span { font-size: 12px; opacity: .7; }
+.ms-seg { display: flex; gap: 4px; padding: 3px; border-radius: 16px; border: 1px solid var(--ms-line); background: rgba(0,0,0,.25); }
+.ms-toolbar .ms-seg .ms-own, .ms-toolbar .ms-own { gap: 8px; }
+.ms-toolbar .ms-seg .ms-own { padding: 0 12px !important; height: 34px !important; min-height: 34px !important; }
+.ms-toolbar .ms-own svg, .ms-vact .ms-own svg { font-size: 13px; opacity: .85; flex: none; }
+.ms-vact { display: flex; gap: 8px; width: auto; }
+.ms-vact .ms-own { width: 96px !important; font-size: 13px !important; }
+.ms-pv { display: flex; justify-content: center; }
+.ms-pv video { max-height: 56vh; max-width: 100%; border-radius: 12px; background: #000; }
+
+.ms-split { display: flex; gap: 16px; height: calc(100vh - 190px); padding: 4px 16px 0; box-sizing: border-box; }
+.ms-main { flex: 1; min-width: 0; overflow-y: auto; padding-bottom: 36px; }
+.ms-side { width: 300px; flex: none; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 4px 36px 16px;
+  border-left: 1px solid var(--ms-line); box-sizing: border-box; }
+.ms-filterbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; align-items: start; padding: 4px 2px 8px; }
+.ms-filterbar .ms-own { height: 44px !important; min-height: 44px !important; padding: 0 !important; width: 100% !important; justify-content: center; }
+.ms-searchrow { padding: 0 2px 8px; }
+.ms-gauge-big { align-self: center; width: 190px; height: 190px; filter: drop-shadow(0 0 10px rgba(59,108,255,.35)); }
+.ms-gauge-big svg { width: 100%; height: 100%; }
+.ms-side-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ms-side-row b { font-size: 14px; }
+.ms-side-cap { font-size: 12px; opacity: .75; margin-top: -4px; }
+.ms-side .ms-seg .ms-own { width: 44px !important; padding: 0 !important; height: 34px !important; min-height: 34px !important; }
+.ms-topic { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .85; padding: 6px 4px 2px; }
+.ms-topic::after { content: ""; flex: 1; height: 1px; background: var(--ms-line); }
+
+/* botões no estilo do mockup: fundo escuro, borda em degradê azul→violeta, ícone + texto centralizados */
+.ms-glow { background: linear-gradient(#171a33, #171a33) padding-box, linear-gradient(90deg, #4b6bff, #b45cff) border-box !important;
+  border: 2px solid transparent !important; border-radius: 14px !important; color: #fff !important; box-shadow: 0 0 10px rgba(110,100,255,.22) !important; }
+.ms-glow.ms-on { background: linear-gradient(135deg, #2f3f98, #5f3aa8) padding-box, linear-gradient(90deg, #7f9bff, #d08cff) border-box !important; }
+.ms-qam .ms-idd-head, .ms-side .ms-idd-head, .ms-filterbar .ms-idd-head {
+  background: linear-gradient(#171a33, #171a33) padding-box, linear-gradient(90deg, #4b6bff, #b45cff) border-box !important;
+  border: 2px solid transparent !important; border-radius: 14px !important; min-height: 44px; box-sizing: border-box; padding: 0 14px !important;
+  box-shadow: 0 0 10px rgba(110,100,255,.22) !important; }
+.ms-idd-val { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
+.ms-idd-val svg { font-size: 14px; opacity: .85; flex: none; }
+.ms-idd-head.center { justify-content: center; position: relative; }
+.ms-idd-head.center .ms-idd-chev { position: absolute; right: 12px; }
+.ms-glow.gpfocus, .ms-glow:focus-visible, .ms-qam .ms-idd-head.gpfocus, .ms-side .ms-idd-head.gpfocus, .ms-filterbar .ms-idd-head.gpfocus {
+  border-color: transparent !important; box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 14px 2px rgba(120,110,255,.55) !important; }
+
+/* gerenciador de vídeos */
+.ms-vlist { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; padding: 2px 4px; }
+.ms-vrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--ms-line);
+  background: linear-gradient(180deg, var(--ms-s1), var(--ms-s2)); }
+.ms-vthumb { flex: none; width: 54px; height: 96px; border-radius: 8px; overflow: hidden; background: #0c0e12; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.ms-vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-vinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ms-vinfo b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-vinfo span { font-size: 12px; opacity: .7; }
+
+/* capas (SteamGridDB) */
+.ms-cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 46vh; overflow-y: auto; padding: 6px 4px; }
+.ms-thumb { aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; border: 1px solid var(--ms-line); background: #0c0e1c; transition: box-shadow 140ms ease, border-color 140ms ease; }
+.ms-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* foco luminoso também nos itens novos e nas abas */
+.ms-help.gpfocus, .ms-help:focus-visible, .ms-thumb.gpfocus, .ms-thumb:focus-visible, .ms-link.gpfocus, .ms-link:focus-visible,
+.ms-detail-head.gpfocus, .ms-detail-head:focus-visible,
+.ms-page [class*="gamepadtabbedpage_Tab_"].gpfocus {
+  border-color: var(--ms-foc) !important; outline: none !important;
+  box-shadow: 0 0 0 2px var(--ms-foc), 0 0 10px 1px rgba(75,107,255,.35), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
+.ms-link.gpfocus, .ms-detail-head.gpfocus { border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) { .ms-help, .ms-thumb { transition: none; } }
+
+/* v0.8.7: botões do menu rápido mais finos (o espaço entre eles continua o mesmo) */
+.ms-glass-scope.ms-qam { --ms-h: 34px; }
+.ms-qam .ms-own { margin: 6px 0 !important; }
+.ms-qam .ms-idd-head { min-height: 34px; padding: 0 12px !important; }
+.ms-qam .ms-idd-item { padding: 8px 12px; }
+
+/* card "Meu próximo jogo" */
+.ms-next { display: flex; flex-direction: column; gap: 8px; }
+.ms-next-head { display: flex; align-items: center; gap: 10px; }
+.ms-next-head .ms-ico { font-size: 26px; }
+.ms-next-head b { display: block; font-size: 15px; }
+.ms-next-head small { display: block; opacity: .7; font-size: 12px; }
+.ms-next-view { position: relative; overflow: hidden; height: 108px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--ms-line); }
+.ms-next-strip { position: absolute; left: 0; top: 6px; display: flex; gap: 8px; will-change: transform; }
+.ms-next-it { flex: none; width: 64px; height: 96px; border-radius: 8px; overflow: hidden; background: #22252f; display: flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 10px; font-weight: 700; padding: 4px; box-sizing: border-box; opacity: .85; }
+.ms-next-it img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-next-it.win { opacity: 1; outline: 2px solid #b45cff; box-shadow: 0 0 14px 2px rgba(150,110,255,.7); }
+.ms-next-mark { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); pointer-events: none; }
+.ms-next-name { text-align: center; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-next-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ms-next-btns .ms-own { height: 36px !important; min-height: 36px !important; padding: 0 10px !important; margin: 0 !important; width: auto !important; min-width: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; white-space: nowrap; gap: 6px; font-size: 13px !important; }
+.ms-next-btns.one { grid-template-columns: minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { .ms-next-strip { transition: none !important; } }
+
+/* editar meta: − valor + */
+.ms-stepper { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; gap: 10px; align-items: center; }
+.ms-stepper .ms-own { height: 52px !important; min-height: 52px !important; font-size: 26px !important; padding: 0 !important; width: auto !important; }
+.ms-stepper-val { text-align: center; font-size: 40px; font-weight: 800; line-height: 1; }
+.ms-stepper-val small { display: block; font-size: 12px; font-weight: 600; opacity: .65; margin-top: 4px; }
+
+/* v0.9.4: página do jogo compacta, para caber inteira na tela do portátil (sem rolar) */
+.ms-win.ms-glass-scope { --ms-h: 38px; padding: 12px 22px 12px !important; }
+.ms-win .ms-win-cover { width: 96px; height: 148px; }
+.ms-win .ms-win-head { gap: 14px; }
+.ms-win .ms-win-info { gap: 2px; }
+.ms-win .ms-win-name { font-size: 20px; }
+.ms-win .ms-win-sub { font-size: 13px; }
+.ms-win .ms-win-line { font-size: 12px; }
+.ms-win .ms-win-panel { gap: 6px; margin-top: 8px; padding: 8px; }
+.ms-win .ms-btnrow .ms-own, .ms-win .ms-win-row .ms-own { font-size: 13px !important; }
+.ms-win .ms-idd-label { padding-top: 0; }
+.ms-win .ms-idd-head { min-height: 38px; padding: 0 14px; }
+.ms-win .ms-win-hint { font-size: 11px; line-height: 1.2; }
+`;
+
+/** Tudo junto, para modais e telas. */
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER;
