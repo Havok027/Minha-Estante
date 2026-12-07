@@ -32,7 +32,8 @@ export default function NextGame({ onOpen }: Props) {
   const games = useGames();
   const queue = useMemo(() => games.filter((g) => g.status === "queue"), [games]);
   const [strip, setStrip] = useState<Game[]>([]);
-  const [phase, setPhase] = useState<"idle" | "spin" | "done">("idle");
+  const [phase, setPhase] = useState<"idle" | "prep" | "spin" | "done">("idle");
+  const [run, setRun] = useState(0);
   const [shift, setShift] = useState(0);
   const view = useRef<HTMLDivElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,7 +47,7 @@ export default function NextGame({ onOpen }: Props) {
   );
 
   const spin = () => {
-    if (!queue.length || phase === "spin") return;
+    if (!queue.length || phase === "spin" || phase === "prep") return;
     const pick = queue[Math.floor(Math.random() * queue.length)];
     const list: Game[] = [];
     for (let i = 0; i < COUNT; i++) {
@@ -56,18 +57,22 @@ export default function NextGame({ onOpen }: Props) {
     const center = WIN_AT * (ITEM_W + GAP) + ITEM_W / 2;
     // pequeno desvio dentro da capa sorteada, para parecer natural
     const jitter = Math.floor((Math.random() - 0.5) * (ITEM_W - 16));
+    // 1) volta a fita ao início sem transição; 2) só depois dispara a rolagem (senão a 2ª vez não anima)
     setStrip(list);
-    setPhase("spin");
+    setRun((r) => r + 1);
     setShift(0);
-    // dois quadros: primeiro posiciona no início, depois dispara a transição
+    setPhase("prep");
     requestAnimationFrame(() =>
-      requestAnimationFrame(() => setShift(w / 2 - center + jitter))
+      requestAnimationFrame(() => {
+        setPhase("spin");
+        setShift(w / 2 - center + jitter);
+      })
     );
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setPhase("done"), SPIN_MS + 100);
+    timer.current = setTimeout(() => setPhase("done"), SPIN_MS + 400);
   };
 
-  const spinning = phase === "spin";
+  const spinning = phase === "spin" || phase === "prep";
   const label = spinning ? t("next_drawing") : phase === "done" ? t("next_again") : t("next_draw");
   const idleList = queue.slice(0, 12);
   const show = phase === "idle" ? idleList : strip;
@@ -88,11 +93,11 @@ export default function NextGame({ onOpen }: Props) {
               className="ms-next-strip"
               style={{
                 transform: `translateX(${phase === "idle" ? 8 : shift}px)`,
-                transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(.08,.6,.12,1)` : "none",
+                transition: phase === "spin" ? `transform ${SPIN_MS}ms cubic-bezier(.08,.6,.12,1)` : "none",
               }}
             >
               {show.map((g, i) => (
-                <Cover key={`${phase}-${i}-${g.id}`} g={g} win={phase === "done" && i === WIN_AT} />
+                <Cover key={`${phase === "idle" ? "i" : run}-${i}-${g.id}`} g={g} win={phase === "done" && i === WIN_AT} />
               ))}
             </div>
             {phase !== "idle" ? <div className="ms-next-mark" /> : null}
