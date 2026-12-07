@@ -68,7 +68,7 @@ export default function CoverModal({ gameId, closeModal }: Props) {
           <>
             <div className="ms-modal-label">{t("cover_key")}</div>
             <div className="ms-res">{t("cover_key_help")}</div>
-            <TextField value={keyText} onChange={(e) => setKeyText(e.target.value)} />
+            <TextField value={keyText} onChange={(e: { target: { value: string } }) => setKeyText(e.target.value)} />
             <div className="ms-modal-actions">
               <GButton
                 on
@@ -88,7 +88,7 @@ export default function CoverModal({ gameId, closeModal }: Props) {
         ) : (
           <>
             <div className="ms-modal-label">{t("cover_query")}</div>
-            <TextField value={query} onChange={(e) => setQuery(e.target.value)} />
+            <TextField value={query} onChange={(e: { target: { value: string } }) => setQuery(e.target.value)} />
             <div className="ms-modal-actions">
               <GButton on disabled={busy || !query.trim()} onClick={() => void search(query.trim())}>
                 {t("search")}

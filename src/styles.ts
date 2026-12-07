@@ -345,6 +345,37 @@ export const CSS_GAMER = `
 .ms-pv { display: flex; justify-content: center; }
 .ms-pv video { max-height: 56vh; max-width: 100%; border-radius: 12px; background: #000; }
 
+.ms-split { display: flex; gap: 16px; height: calc(100vh - 190px); padding: 4px 16px 0; box-sizing: border-box; }
+.ms-main { flex: 1; min-width: 0; overflow-y: auto; padding-bottom: 36px; }
+.ms-side { width: 300px; flex: none; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 4px 36px 16px;
+  border-left: 1px solid var(--ms-line); box-sizing: border-box; }
+.ms-filterbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; align-items: start; padding: 4px 2px 8px; }
+.ms-filterbar .ms-own { height: 44px !important; min-height: 44px !important; padding: 0 !important; width: 100% !important; justify-content: center; }
+.ms-searchrow { padding: 0 2px 8px; }
+.ms-gauge-big { align-self: center; width: 190px; height: 190px; filter: drop-shadow(0 0 10px rgba(59,108,255,.35)); }
+.ms-gauge-big svg { width: 100%; height: 100%; }
+.ms-side-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ms-side-row b { font-size: 14px; }
+.ms-side-cap { font-size: 12px; opacity: .75; margin-top: -4px; }
+.ms-side .ms-seg .ms-own { width: 44px !important; padding: 0 !important; height: 34px !important; min-height: 34px !important; }
+.ms-topic { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .85; padding: 6px 4px 2px; }
+.ms-topic::after { content: ""; flex: 1; height: 1px; background: var(--ms-line); }
+
+/* botões no estilo do mockup: fundo escuro, borda em degradê azul→violeta, ícone + texto centralizados */
+.ms-glow { background: linear-gradient(#171a33, #171a33) padding-box, linear-gradient(90deg, #4b6bff, #b45cff) border-box !important;
+  border: 2px solid transparent !important; border-radius: 14px !important; color: #fff !important; box-shadow: 0 0 10px rgba(110,100,255,.22) !important; }
+.ms-glow.ms-on { background: linear-gradient(135deg, #2f3f98, #5f3aa8) padding-box, linear-gradient(90deg, #7f9bff, #d08cff) border-box !important; }
+.ms-qam .ms-idd-head, .ms-side .ms-idd-head, .ms-filterbar .ms-idd-head {
+  background: linear-gradient(#171a33, #171a33) padding-box, linear-gradient(90deg, #4b6bff, #b45cff) border-box !important;
+  border: 2px solid transparent !important; border-radius: 14px !important; min-height: 44px; box-sizing: border-box; padding: 0 14px !important;
+  box-shadow: 0 0 10px rgba(110,100,255,.22) !important; }
+.ms-idd-val { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
+.ms-idd-val svg { font-size: 14px; opacity: .85; flex: none; }
+.ms-idd-head.center { justify-content: center; position: relative; }
+.ms-idd-head.center .ms-idd-chev { position: absolute; right: 12px; }
+.ms-glow.gpfocus, .ms-glow:focus-visible, .ms-qam .ms-idd-head.gpfocus, .ms-side .ms-idd-head.gpfocus, .ms-filterbar .ms-idd-head.gpfocus {
+  border-color: transparent !important; box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 14px 2px rgba(120,110,255,.55) !important; }
+
 /* gerenciador de vídeos */
 .ms-vlist { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; padding: 2px 4px; }
 .ms-vrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--ms-line);

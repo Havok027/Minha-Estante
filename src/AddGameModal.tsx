@@ -48,7 +48,7 @@ export default function AddGameModal({ closeModal }: Props) {
           <b>{t("add_game")}</b>
         </div>
         <div className="ms-modal-label">{t("game_name")}</div>
-        <TextField value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField value={name} onChange={(e: { target: { value: string } }) => setName(e.target.value)} />
         <InlineDropdown label={t("platform")} options={options} selected={platform} onChange={setPlatform} />
         <div className="ms-modal-label">{t("add_status")}</div>
         <Focusable className="ms-btnrow" {...({ "flow-children": "horizontal" } as any)}>

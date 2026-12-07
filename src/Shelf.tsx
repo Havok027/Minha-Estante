@@ -187,7 +187,7 @@ function ShelfBase({
       </div>
       {searching || query ? (
         <div className="ms-searchrow">
-          <TextField value={query} placeholder={t("search_game")} onChange={(e) => onQuery(e.target.value)} />
+          <TextField value={query} placeholder={t("search_game")} onChange={(e: { target: { value: string } }) => onQuery(e.target.value)} />
         </div>
       ) : null}
       {onReorder ? <div className="ms-drag-hint">{t("drag_hint")}</div> : null}

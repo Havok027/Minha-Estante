@@ -53,7 +53,7 @@ export default function VideoModal({ game, review, closeModal }: Props) {
           <span>{t("video_title")}</span>
         </div>
         <div className="ms-rv-sh">{t("video_name_label")}</div>
-        <TextField value={player} onChange={(e) => setPlayer(e.target.value)} />
+        <TextField value={player} onChange={(e: { target: { value: string } }) => setPlayer(e.target.value)} />
         <div className="ms-rv-sh">{t("video_music")}</div>
         <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
           {MUSICS.map((m) => (

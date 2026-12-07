@@ -13,19 +13,22 @@ interface BtnProps {
   label?: string;
   /** Texto longo: altura livre, alinhado à esquerda e com quebra de linha (listas de resultados). */
   wide?: boolean;
+  /** Ícone discreto antes do texto. */
+  icon?: ReactNode;
 }
 
 /** Botão padrão (vidro + foco luminoso) para QAM e modais: no lugar do ButtonItem, que não recebe o estilo de foco. */
-export function GButton({ children, onClick, disabled, on, autoFocus, style, label, wide }: BtnProps) {
+export function GButton({ children, onClick, disabled, on, autoFocus, style, label, wide, icon }: BtnProps) {
   return (
     <DialogButton
-      className={wide ? "ms-own ms-opt" : "ms-own"}
+      className={`ms-own ms-glow${wide ? " ms-opt" : ""}${on ? " ms-on" : ""}`}
       {...(autoFocus ? ({ autoFocus: true } as any) : {})}
       disabled={disabled}
       aria-label={label}
       style={{ ...(on ? BTN_ON : BTN), opacity: disabled ? 0.5 : 1, ...style }}
       onClick={onClick}
     >
+      {icon}
       {children}
     </DialogButton>
   );
