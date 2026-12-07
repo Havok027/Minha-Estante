@@ -2,6 +2,8 @@
 import base64
 import os
 import re
+import shutil
+import subprocess
 from typing import Optional
 
 MAX_BYTES = 120 * 1024 * 1024
@@ -112,3 +114,46 @@ def read_chunk(folder: str, file: str, offset: int, size: int = 1024 * 1024) -> 
         f.seek(max(0, int(offset)))
         data = f.read(max(1, min(int(size), 2 * 1024 * 1024)))
     return {"data": base64.b64encode(data).decode(), "size": total}
+
+
+FFMPEG_PATHS = ("/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/home/deck/.local/bin/ffmpeg", "/opt/ffmpeg/ffmpeg")
+
+
+def find_ffmpeg() -> Optional[str]:
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    return next((p for p in FFMPEG_PATHS if os.path.isfile(p)), None)
+
+
+def to_phone_mp4(folder: str, name: str, ext: str, owner_ref: Optional[str] = None,
+                 ffmpeg: Optional[str] = None, run=subprocess.run) -> dict:
+    """Reencoda o vídeo gravado (WebM ou MP4 fragmentado) para MP4 H.264/AAC com `faststart`,
+    que abre em celulares e apps de mensagem. Sem ffmpeg, mantém o arquivo como está."""
+    ext = ext if ext in ("webm", "mp4") else "webm"
+    stem = safe_name(name)
+    src = os.path.join(folder, f"{stem}.{ext}")
+    dst = os.path.join(folder, f"{stem}.mp4")
+    if not os.path.isfile(src):
+        raise ValueError("vídeo não encontrado")
+    ff = ffmpeg or find_ffmpeg()
+    if not ff:
+        return {"file": os.path.basename(src), "converted": False, "reason": "no_ffmpeg"}
+    tmp = os.path.join(folder, f".{stem}.tmp.mp4")
+    for vcodec, extra in (("libx264", ["-preset", "veryfast", "-crf", "23"]), ("libopenh264", ["-b:v", "2500k"])):
+        cmd = [ff, "-y", "-i", src, "-c:v", vcodec, *extra, "-pix_fmt", "yuv420p", "-r", "30",
+               "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", tmp]
+        try:
+            r = run(cmd, capture_output=True, timeout=180)
+            ok = r.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if ok:
+            os.replace(tmp, dst)
+            if src != dst:
+                os.remove(src)
+            _chown(dst, owner_ref)
+            return {"file": os.path.basename(dst), "converted": True, "reason": ""}
+        if os.path.isfile(tmp):
+            os.remove(tmp)
+    return {"file": os.path.basename(src), "converted": False, "reason": "ffmpeg_failed"}

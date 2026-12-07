@@ -160,6 +160,10 @@ class Plugin:
         home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
         return os.path.join(home, "Videos", "Minha Estante"), home
 
+    async def finish_video(self, name, ext="webm"):
+        folder, home = self._video_folder()
+        return await asyncio.to_thread(media.to_phone_mp4, folder, str(name), str(ext), home)
+
     async def save_video_thumb(self, name, b64):
         folder, home = self._video_folder()
         return await asyncio.to_thread(media.save_thumb, folder, name, b64, home)

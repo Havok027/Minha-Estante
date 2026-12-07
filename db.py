@@ -10,7 +10,7 @@ STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
-                    "sgdb_key", "video_name")
+                    "sgdb_key", "video_name", "video_theme")
 RECENT_DAYS = 7
 
 TTL_FOUND = 30 * 86400
