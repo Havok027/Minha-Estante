@@ -188,8 +188,8 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
               style={complete ? statusBtn("#22c55e", true, "#fff") : { ...BTN, opacity: 0.85 }}
               onClick={() =>
                 complete
-                  ? void postReview(game, review).then(() => closeModal?.())
-                  : showModal(<ReviewModal game={game} initial={review} onSaved={setReview} onPosted={() => closeModal?.()} />)
+                  ? void postReview(game, review)
+                  : showModal(<ReviewModal game={game} initial={review} onSaved={setReview} />)
               }
             >
               {t("post")}
@@ -229,7 +229,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             <DialogButton
               className="ms-own"
               style={BTN}
-              onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} onPosted={() => closeModal?.()} />)}
+              onClick={() => showModal(<ReviewModal game={game} initial={review} onSaved={setReview} />)}
             >
               {t("review_title")}
             </DialogButton>

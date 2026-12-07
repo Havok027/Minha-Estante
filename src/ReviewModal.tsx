@@ -27,12 +27,26 @@ export default function ReviewModal({ game, initial, onSaved, onPosted, closeMod
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const complete = isComplete(answers);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const pending = useRef<Review | null>(null);
+
+  // ao sair da janela (B, Fechar ou qualquer outro motivo) grava o que ainda não foi salvo
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      if (pending.current) void saveReview(game.id, toStored(pending.current)).catch(() => undefined);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const persist = (next: Review) => {
     onSaved(next);
+    pending.current = next;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => void saveReview(game.id, toStored(next)).catch(() => undefined), 350);
+    timer.current = setTimeout(() => {
+      pending.current = null;
+      void saveReview(game.id, toStored(next)).catch(() => undefined);
+    }, 350);
   };
   const change = (next: Answers) => {
     setAnswers(next);
@@ -50,6 +64,7 @@ export default function ReviewModal({ game, initial, onSaved, onPosted, closeMod
       if (first) document.getElementById(`rv-${first.id}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
       return;
     }
+    pending.current = null;
     await saveReview(game.id, toStored({ answers, note })).catch(() => undefined);
     closeModal?.();
     await postReview(game, { answers, note });
@@ -74,6 +89,17 @@ export default function ReviewModal({ game, initial, onSaved, onPosted, closeMod
               onClick={() => void post()}
             >
               {t("post")}
+            </DialogButton>
+            <DialogButton
+              className="ms-own"
+              style={BTN_ON}
+              onClick={() => {
+                // salva e fecha sem postar (serve para preencher só para liberar o vídeo)
+                pending.current = { answers, note };
+                closeModal?.();
+              }}
+            >
+              {t("save")}
             </DialogButton>
             <DialogButton className="ms-own" style={BTN} onClick={() => closeModal?.()}>
               {t("win_close")}
