@@ -111,7 +111,7 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   );
 
   return (
-    <ModalRoot closeModal={closeModal} onCancel={closeModal}>
+    <ModalRoot closeModal={closeModal} onCancel={closeModal} {...({ bAllowFullSize: true, modalClassName: "ms-fullmodal" } as any)}>
       <style>{CSS_ALL}</style>
       <div
         ref={root}

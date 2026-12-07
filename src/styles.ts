@@ -172,8 +172,8 @@ export const CSS_SEL = `
 `;
 
 export const CSS_WIN = `
-.ms-win { --tint: #3b82f6; position: relative; width: 100%; max-width: 900px; box-sizing: border-box; padding: 14px 16px 12px; border-radius: 18px; overflow: hidden;
-  min-height: 340px; background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #14161d 72%);
+.ms-win { --tint: #3b82f6; position: fixed; left: 0; right: 0; top: 46px; bottom: 46px; z-index: 9999; width: auto; max-width: none; box-sizing: border-box; padding: 16px 28px 28px; border-radius: 18px; overflow-x: hidden; overflow-y: auto;
+  min-height: 0; background: linear-gradient(160deg, var(--tint-a, #2a3550) 0%, #14161d 72%);
   border: 1px solid rgba(255,255,255,.12); }
 .ms-win-head { display: flex; gap: 16px; align-items: flex-start; }
 .ms-win-cover { position: relative; flex: none; width: 124px; height: 192px; border-radius: 8px 8px 4px 4px;
