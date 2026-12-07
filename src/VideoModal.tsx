@@ -8,6 +8,8 @@ import { saveSetting, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON } from "./theme";
 import type { Game } from "./types";
+import { THEMES } from "./credits";
+import type { ThemeId } from "./credits";
 import VideosModal from "./VideosModal";
 import { startVideoJob, steamName } from "./videoJob";
 
@@ -23,6 +25,7 @@ export default function VideoModal({ game, review, closeModal }: Props) {
   const settings = useSettings();
   const [music, setMusic] = useState<MusicId>((settings.video_music as MusicId) || "padrao");
 
+  const [theme, setTheme] = useState<ThemeId>(THEMES.includes(settings.video_theme as ThemeId) ? (settings.video_theme as ThemeId) : "classico");
   const [player, setPlayer] = useState(settings.video_name ?? "");
   useEffect(() => stopPreview, []);
   useEffect(() => {
@@ -40,7 +43,8 @@ export default function VideoModal({ game, review, closeModal }: Props) {
     stopPreview();
     void saveSetting("video_music", music);
     if (player.trim()) void saveSetting("video_name", player.trim());
-    void startVideoJob(game, review, music, player.trim() || "Você");
+    void saveSetting("video_theme", theme);
+    void startVideoJob(game, review, music, player.trim() || "Você", theme);
     closeModal?.();
   };
 
@@ -54,6 +58,14 @@ export default function VideoModal({ game, review, closeModal }: Props) {
         </div>
         <div className="ms-rv-sh">{t("video_name_label")}</div>
         <TextField value={player} onChange={(e: { target: { value: string } }) => setPlayer(e.target.value)} />
+        <div className="ms-rv-sh">{t("video_theme")}</div>
+        <Focusable className="ms-btnrow g2" {...({ "flow-children": "horizontal" } as any)}>
+          {THEMES.map((id) => (
+            <DialogButton key={id} className="ms-own" style={theme === id ? BTN_ON : BTN} onClick={() => setTheme(id)}>
+              {t(`th_${id}`)}
+            </DialogButton>
+          ))}
+        </Focusable>
         <div className="ms-rv-sh">{t("video_music")}</div>
         <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
           {MUSICS.map((m) => (

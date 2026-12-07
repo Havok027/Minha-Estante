@@ -295,6 +295,7 @@ export const CSS_GAMER = `
 /* botões: mesma altura, centralizados, sem quebra (resolve o "Live service" torto) */
 .ms-win-row, .ms-btnrow { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; align-items: stretch; }
 .ms-btnrow.wrap { flex-wrap: nowrap; }
+.ms-btnrow.g2 { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ms-btnrow.g3 { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ms-win-row.post { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 72px; }
 .ms-win-row .ms-own, .ms-btnrow .ms-own, .ms-modal-actions .ms-own, .ms-qam .ms-own, .ms-toolbar .ms-own, .ms-modal .ms-own:not(.ms-opt) {
@@ -321,7 +322,7 @@ export const CSS_GAMER = `
 .ms-helptext p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; opacity: .92; }
 
 /* QAM */
-.ms-qam .ms-own { margin: 0 !important; width: 100% !important; }
+.ms-qam .ms-own { margin: 6px 0 !important; width: 100% !important; }
 
 /* ajuda (?) ao lado do rótulo */
 .ms-idd-labelrow { display: flex; align-items: center; gap: 8px; padding: 4px 6px 0; }

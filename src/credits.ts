@@ -6,7 +6,11 @@ export interface CreditBlock {
   value: string;
 }
 
+export type ThemeId = "classico" | "espaco" | "neon" | "matrix";
+export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix"];
+
 export interface CreditsData {
+  theme?: ThemeId;
   title: string;
   subtitle: string; // ex.: ZERADO EM 06 · DEZ · 2026
   coverUrl: string | null;
@@ -86,45 +90,148 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number): str
   return s + "…";
 }
 
+interface Look {
+  title: string;
+  body: string;
+  label: string;
+  accent: string;
+  shadow: boolean;
+  crawl: boolean;
+}
+
+const LOOKS: Record<ThemeId, Look> = {
+  classico: { title: "#fff", body: "#fff", label: "#8a8a8a", accent: GOLD, shadow: false, crawl: false },
+  espaco: { title: "#ffe066", body: "#ffe066", label: "#c9a93a", accent: "#ffd23f", shadow: true, crawl: true },
+  neon: { title: "#fff", body: "#fdf2ff", label: "#e08bff", accent: "#ff5ec4", shadow: true, crawl: false },
+  matrix: { title: "#e6ffe6", body: "#d7ffd7", label: "#5fe38a", accent: "#39ff7a", shadow: true, crawl: false },
+};
+
+/** Número pseudo-aleatório fixo (0..1), para o fundo ser o mesmo a cada quadro. */
+const rnd = (n: number): number => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** Fundos animados e discretos (ficam bem atrás do texto para não atrapalhar a leitura). */
+function drawBackground(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): void {
+  if (theme === "classico") {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+    return;
+  }
+  if (theme === "espaco") {
+    ctx.fillStyle = "#02030a";
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 140; i++) {
+      const sp = 4 + rnd(i + 9) * 10; // px/s: estrelas distantes andam mais devagar
+      const y = (rnd(i + 1) * H + t * sp) % H;
+      const x = rnd(i + 50) * W;
+      const tw = 0.35 + 0.35 * Math.sin(t * (1 + rnd(i + 3) * 2) + i);
+      ctx.globalAlpha = Math.max(0.1, tw);
+      ctx.fillStyle = "#fff";
+      const r = 0.6 + rnd(i + 7) * 1.2;
+      ctx.fillRect(x, y, r, r);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (theme === "neon") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0d0221");
+    g.addColorStop(0.6, "#2b0a4f");
+    g.addColorStop(1, "#4a0f5c");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // grade em perspectiva no chão, bem apagada
+    const hy = H * 0.68;
+    ctx.strokeStyle = "rgba(255,94,196,.28)";
+    ctx.lineWidth = 2;
+    for (let i = -10; i <= 10; i++) {
+      ctx.beginPath();
+      ctx.moveTo(W / 2 + i * 14, hy);
+      ctx.lineTo(W / 2 + i * 120, H);
+      ctx.stroke();
+    }
+    for (let k = 0; k < 9; k++) {
+      const f = ((k + (t * 0.6) % 1) / 9) ** 2;
+      const y = hy + f * (H - hy);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    return;
+  }
+  // matrix: chuva de caracteres bem fraca
+  ctx.fillStyle = "#010a04";
+  ctx.fillRect(0, 0, W, H);
+  ctx.font = "600 20px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const chars = "01ｱｲｳｴｵｶｷｸｹｺ";
+  for (let col = 0; col < 24; col++) {
+    const x = col * 30 + 15;
+    const sp = 60 + rnd(col) * 120;
+    const head = (rnd(col + 40) * H + t * sp) % (H + 400);
+    for (let k = 0; k < 14; k++) {
+      const y = head - k * 24;
+      if (y < -20 || y > H + 20) continue;
+      ctx.globalAlpha = Math.max(0, 0.22 - k * 0.016);
+      ctx.fillStyle = k === 0 ? "#b6ffd0" : "#2bd66a";
+      ctx.fillText(chars[Math.floor(rnd(col * 31 + k + Math.floor(t * 3)) * chars.length)], x, y);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 function draw(
   ctx: CanvasRenderingContext2D, d: CreditsData, cover: HTMLImageElement | null,
   items: Item[], scroll: number, t: number
 ): void {
-  ctx.fillStyle = "#000";
-  ctx.fillRect(0, 0, W, H);
+  const theme: ThemeId = d.theme ?? "classico";
+  const look = LOOKS[theme];
+  drawBackground(ctx, theme, t);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const cx = W / 2;
   for (const it of items) {
     const y = it.y - scroll;
     if (y < -300 || y > H + 300) continue;
+    // "crawl": quanto mais alto na tela, menor (efeito de perspectiva, sem perder a leitura)
+    const s = look.crawl ? 0.6 + 0.4 * Math.max(0, Math.min(1, y / H)) : 1;
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.scale(s, s);
+    ctx.translate(-cx, -y);
+    ctx.shadowColor = look.shadow ? "rgba(0,0,0,.85)" : "transparent";
+    ctx.shadowBlur = look.shadow ? 8 : 0;
     if (it.kind === "cover" && cover) {
       const w = 260;
       const h = 390;
       ctx.shadowColor = "rgba(255,255,255,.18)";
       ctx.shadowBlur = 30;
       ctx.drawImage(cover, cx - w / 2, y, w, h);
-      ctx.shadowBlur = 0;
     } else if (it.kind === "title") {
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = look.title;
       ctx.font = "700 60px sans-serif";
       ctx.fillText(fitText(ctx, d.title, W - 80), cx, y);
     } else if (it.kind === "sub") {
-      ctx.fillStyle = GOLD;
+      ctx.fillStyle = look.accent;
       ctx.font = "600 24px sans-serif";
       ctx.fillText(fitText(ctx, d.subtitle, W - 80), cx, y);
     } else if (it.kind === "block" && it.block) {
-      ctx.fillStyle = "#8a8a8a";
+      ctx.fillStyle = look.label;
       ctx.font = "600 20px sans-serif";
       ctx.fillText(it.block.label.toUpperCase().split("").join("\u200A"), cx, y);
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = look.body;
       ctx.font = "500 38px sans-serif";
       (it.lines ?? [it.block.value]).forEach((ln, i) => ctx.fillText(ln, cx, y + 52 + i * 48));
     } else if (it.kind === "end") {
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = look.title;
       ctx.font = "700 54px sans-serif";
       ctx.fillText("Fim.", cx, y);
     }
+    ctx.restore();
   }
   // desbotado no topo e na base
   for (const [y0, y1, a, b] of [[0, 190, 1, 0], [H - 190, H, 0, 1]] as const) {
@@ -137,11 +244,6 @@ function draw(
   ctx.fillStyle = "#777";
   ctx.font = "600 17px sans-serif";
   ctx.fillText("C R É D I T O S   F I N A I S", cx, 48);
-  // fio dourado lateral, como no app
-  ctx.fillStyle = GOLD;
-  ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 2);
-  ctx.fillRect(W - 22, H * 0.2, 3, H * 0.22);
-  ctx.globalAlpha = 1;
 }
 
 function pickMime(): string {

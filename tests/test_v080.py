@@ -102,5 +102,42 @@ class VideoManagerTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(folder, ".thumbs", "Meu_Jogo.jpg")))
 
 
+class PhoneMp4Test(unittest.TestCase):
+    def _setup(self):
+        folder = tempfile.mkdtemp()
+        with open(os.path.join(folder, "Jogo.webm"), "wb") as f:
+            f.write(b"webm")
+        return folder
+
+    def test_no_ffmpeg_keeps_file(self):
+        folder = self._setup()
+        old = media.find_ffmpeg
+        media.find_ffmpeg = lambda: None
+        try:
+            r = media.to_phone_mp4(folder, "Jogo", "webm")
+        finally:
+            media.find_ffmpeg = old
+        self.assertFalse(r["converted"])
+        self.assertEqual(r["reason"], "no_ffmpeg")
+        self.assertTrue(os.path.exists(os.path.join(folder, "Jogo.webm")))
+
+    def test_converts_and_replaces(self):
+        folder = self._setup()
+
+        class R:
+            returncode = 0
+
+        def fake(cmd, **kw):
+            with open(cmd[-1], "wb") as f:
+                f.write(b"mp4data")
+            return R()
+
+        r = media.to_phone_mp4(folder, "Jogo", "webm", ffmpeg="/x/ffmpeg", run=fake)
+        self.assertTrue(r["converted"])
+        self.assertEqual(r["file"], "Jogo.mp4")
+        self.assertFalse(os.path.exists(os.path.join(folder, "Jogo.webm")))
+        self.assertTrue(os.path.exists(os.path.join(folder, "Jogo.mp4")))
+
+
 if __name__ == "__main__":
     unittest.main()

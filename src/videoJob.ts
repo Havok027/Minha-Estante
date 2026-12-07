@@ -1,7 +1,8 @@
 import { toaster } from "@decky/api";
-import { saveVideoChunk, saveVideoThumb } from "./api";
+import { finishVideo, saveVideoChunk, saveVideoThumb } from "./api";
 import { coverUrls } from "./cover";
 import { renderCredits, uploadVideo } from "./credits";
+import type { ThemeId } from "./credits";
 import type { CreditBlock, CreditsData } from "./credits";
 import { t } from "./i18n";
 import { hoursNum } from "./logic";
@@ -49,7 +50,7 @@ function dateText(ts: number): string {
 }
 
 /** Monta o que aparece nos créditos a partir do que está salvo do jogo. */
-export function buildCredits(game: Game, full: Review, player: string): CreditsData {
+export function buildCredits(game: Game, full: Review, player: string, theme: ThemeId = "classico"): CreditsData {
   const review = full.answers;
   const blocks: CreditBlock[] = [
     { label: "Protagonista", value: player },
@@ -84,13 +85,14 @@ export function buildCredits(game: Game, full: Review, player: string): CreditsD
     subtitle,
     coverUrl: coverUrls(game)[0] ?? null,
     blocks,
+    theme,
   };
 }
 
 let busy = false;
 
 /** Cria o vídeo em segundo plano (a navegação continua livre) e avisa quando terminar. */
-export async function startVideoJob(game: Game, review: Review, music: MusicId, player: string): Promise<void> {
+export async function startVideoJob(game: Game, review: Review, music: MusicId, player: string, theme: ThemeId = "classico"): Promise<void> {
   if (!isComplete(review.answers)) {
     // o vídeo só sai com o Postar completo
     toaster.toast({ title: t("video_locked_title"), body: t("video_locked", { n: countFilled(review.answers), total: SECTIONS.length }) });
@@ -104,11 +106,14 @@ export async function startVideoJob(game: Game, review: Review, music: MusicId, 
   toaster.toast({ title: t("video_started"), body: t("video_started_body") });
   try {
     let poster = "";
-    const blob = await renderCredits(buildCredits(game, review, player), music, () => undefined, (p) => (poster = p));
+    const blob = await renderCredits(buildCredits(game, review, player, theme), music, () => undefined, (p) => (poster = p));
     const file = await uploadVideo(blob, game.name, saveVideoChunk);
+    // reencoda para MP4 H.264/AAC (abre no celular); sem ffmpeg o arquivo fica como foi gravado
+    const fin = await finishVideo(game.name, file.toLowerCase().endsWith(".mp4") ? "mp4" : "webm").catch(() => null);
+    if (fin && !fin.converted) toaster.toast({ title: t("video_phone_warn"), body: game.name });
     if (poster) await saveVideoThumb(game.name, poster).catch(() => undefined);
-    toaster.toast({ title: t("video_saved"), body: file });
-    if (!file.toLowerCase().endsWith(".mp4")) toaster.toast({ title: t("video_webm_warn"), body: game.name });
+    toaster.toast({ title: t("video_saved"), body: fin?.converted ? fin.file : file });
+    if (!fin?.converted && !file.toLowerCase().endsWith(".mp4")) toaster.toast({ title: t("video_webm_warn"), body: game.name });
   } catch (e) {
     console.warn("[Minha Estante] vídeo", e);
     toaster.toast({ title: t("video_error"), body: game.name });

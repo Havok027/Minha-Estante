@@ -2,7 +2,7 @@ import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { memo, useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent, RefObject } from "react";
 import { FaFilter, FaGripLinesVertical, FaSearch, FaSortAmountDown, FaThLarge } from "react-icons/fa";
-import { LanguagePicker, useActions } from "./Actions";
+import { useActions } from "./Actions";
 import InlineDropdown from "./dropdown";
 import GameCard from "./GameCard";
 import type { OpenFn } from "./GameCard";
@@ -238,7 +238,6 @@ function ShelfBase({
             {a.label}
           </GButton>
         ))}
-        <LanguagePicker />
       </aside>
     </div>
   );

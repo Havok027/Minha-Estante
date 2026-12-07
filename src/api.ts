@@ -27,6 +27,7 @@ export interface VideoFile {
   mtime: number;
   thumb: string | null;
 }
+export const finishVideo = callable<[name: string, ext: string], { file: string; converted: boolean; reason: string }>("finish_video");
 export const saveVideoThumb = callable<[name: string, b64: string], string>("save_video_thumb");
 export const listVideos = callable<[], VideoFile[]>("list_videos");
 export const readVideoChunk = callable<[file: string, offset: number], { data: string; size: number }>("read_video_chunk");
