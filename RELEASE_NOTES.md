@@ -1,3 +1,3 @@
-## v0.9.1
+## v0.9.2
 
-- Janela do jogo: corrigida a abertura (aparecia como uma caixa pequena e torta no meio da tela). Agora ela é desenhada por cima da tela inteira, sem depender do tamanho do modal do Steam.
+- Janela do jogo: os botões voltam a responder (toque e controle). A janela continua em tela cheia, mas agora fica dentro da árvore do modal do Steam, que bloqueava a interação quando ela era desenhada fora.
