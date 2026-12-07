@@ -330,6 +330,21 @@ export const CSS_GAMER = `
   font-weight: 800; font-size: 14px; color: #fff; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1);
   transition: box-shadow 140ms ease, border-color 140ms ease; }
 
+.ms-toolbar { --ms-h: 40px; align-items: center; }
+.ms-gauge { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.ms-gauge svg { width: 58px; height: 58px; flex: none; filter: drop-shadow(0 0 6px rgba(75,107,255,.35)); }
+.ms-gauge-txt { display: flex; flex-direction: column; line-height: 1.25; }
+.ms-gauge-txt b { font-size: 14px; }
+.ms-gauge-txt span { font-size: 12px; opacity: .7; }
+.ms-seg { display: flex; gap: 4px; padding: 3px; border-radius: 16px; border: 1px solid var(--ms-line); background: rgba(0,0,0,.25); }
+.ms-toolbar .ms-seg .ms-own, .ms-toolbar .ms-own { gap: 8px; }
+.ms-toolbar .ms-seg .ms-own { padding: 0 12px !important; height: 34px !important; min-height: 34px !important; }
+.ms-toolbar .ms-own svg, .ms-vact .ms-own svg { font-size: 13px; opacity: .85; flex: none; }
+.ms-vact { display: flex; gap: 8px; width: auto; }
+.ms-vact .ms-own { width: 96px !important; font-size: 13px !important; }
+.ms-pv { display: flex; justify-content: center; }
+.ms-pv video { max-height: 56vh; max-width: 100%; border-radius: 12px; background: #000; }
+
 /* gerenciador de vídeos */
 .ms-vlist { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; padding: 2px 4px; }
 .ms-vrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--ms-line);
@@ -339,7 +354,6 @@ export const CSS_GAMER = `
 .ms-vinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .ms-vinfo b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-vinfo span { font-size: 12px; opacity: .7; }
-.ms-vact { flex: none; width: 140px; }
 
 /* capas (SteamGridDB) */
 .ms-cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 46vh; overflow-y: auto; padding: 6px 4px; }

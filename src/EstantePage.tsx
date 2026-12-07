@@ -51,6 +51,12 @@ export default function EstantePage() {
     [games]
   );
 
+  // medidor fixo: só a estante (zerados + platinados / total), sem depender de filtro ou aba
+  const gauge = useMemo(
+    () => ({ done: shelf.filter((g) => g.status === "finished" || g.status === "platinum").length, total: shelf.length }),
+    [shelf]
+  );
+
   const active = TAB_IDS.includes(tab) ? tab : "overview";
   const filters = active === "all" ? SHELF_FILTERS : FILTERS;
   const effFilter = filters.includes(filter) ? filter : "all";
@@ -108,9 +114,10 @@ export default function EstantePage() {
         view={shelfView}
         onView={(v) => void saveSetting("shelf_view", v)}
         onReorder={sort === "manual" && id === "all" ? (ids) => void moveGames(ids) : undefined}
-        filterText={filterLabel}
+        filterText={t(effFilter === "all" || effFilter === "none" ? `filter_${effFilter}` : `st_${effFilter}`)}
         onFilter={nextFilter}
-        sortText={sortLabel}
+        sortText={t(`sort_${sort}`)}
+        gauge={gauge}
         onSort={nextSort}
       />
     );

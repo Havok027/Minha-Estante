@@ -88,6 +88,11 @@ class VideoManagerTest(unittest.TestCase):
         self.assertEqual(len(vids), 1)
         self.assertEqual(vids[0]["file"], "Meu_Jogo.mp4")
         self.assertTrue(vids[0]["thumb"].startswith("data:image/jpeg"))
+        r = media.read_chunk(folder, "Meu_Jogo.mp4", 1, 5)
+        self.assertEqual(base64.b64decode(r["data"]), b"bc")
+        self.assertEqual(r["size"], 3)
+        with self.assertRaises(ValueError):
+            media.read_chunk(folder, "../x.mp4", 0)
         with self.assertRaises(ValueError):
             media.delete_video(folder, "../x.mp4")
         with self.assertRaises(ValueError):

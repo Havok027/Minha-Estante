@@ -1,12 +1,13 @@
 import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { memo, useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent, RefObject } from "react";
+import { FaFilter, FaGripLinesVertical, FaPlus, FaSortAmountDown, FaSyncAlt, FaThLarge } from "react-icons/fa";
 import AddGameModal from "./AddGameModal";
 import GameCard from "./GameCard";
 import type { OpenFn } from "./GameCard";
-import { t, useLang } from "./i18n";
+import { t, useLang, useT } from "./i18n";
 import { syncNow } from "./store";
-import { BTN } from "./theme";
+import { BTN, BTN_ON } from "./theme";
 import type { Game, ShelfView } from "./types";
 
 interface Props {
@@ -20,6 +21,42 @@ interface Props {
   onFilter?: () => void;
   sortText?: string;
   onSort?: () => void;
+  /** Zerados da estante / total da estante (fixo, não muda com filtro nem aba). */
+  gauge?: { done: number; total: number };
+}
+
+/** Medidor em arco (270°), no estilo de potência: preenche com a proporção de zerados da estante. */
+function Gauge({ done, total, shown }: { done: number; total: number; shown: number }) {
+  const t = useT();
+  const p = total > 0 ? Math.min(1, done / total) : 0;
+  const R = 24;
+  const C = 2 * Math.PI * R;
+  const arc = 0.75 * C;
+  return (
+    <div className="ms-gauge">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <defs>
+          <linearGradient id="msgrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="#4b6bff" />
+            <stop offset="100%" stopColor="#9b7bff" />
+          </linearGradient>
+        </defs>
+        <g transform="rotate(135 30 30)" fill="none" strokeWidth="6" strokeLinecap="round">
+          <circle cx="30" cy="30" r={R} stroke="rgba(255,255,255,.14)" strokeDasharray={`${arc} ${C}`} />
+          {p > 0 ? <circle cx="30" cy="30" r={R} stroke="url(#msgrad)" strokeDasharray={`${arc * p} ${C}`} /> : null}
+        </g>
+        <text x="30" y="34" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff">
+          {Math.round(p * 100)}%
+        </text>
+      </svg>
+      <div className="ms-gauge-txt">
+        <b>
+          {done}/{total} {t("done_label")}
+        </b>
+        <span>{t("games_count", { n: shown })}</span>
+      </div>
+    </div>
+  );
 }
 
 const HOLD_MS = 380;
@@ -41,7 +78,7 @@ function cellAt(x: number, y: number, skip: HTMLElement): HTMLElement | null {
   return hit;
 }
 
-function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilter, sortText, onSort }: Props) {
+function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilter, sortText, onSort, gauge }: Props) {
   const lang = useLang();
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -125,25 +162,36 @@ function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilte
   return (
     <div className="ms-scroll">
       <Focusable className="ms-toolbar" {...({ "flow-children": "horizontal" } as any)}>
-        <span className="ms-count">{games.length}</span>
+        {gauge ? <Gauge done={gauge.done} total={gauge.total} shown={games.length} /> : <span className="ms-count">{t("games_count", { n: games.length })}</span>}
         {onFilter ? (
-          <DialogButton className="ms-own" style={BTN} onClick={onFilter}>
-            {filterText}
+          <DialogButton className="ms-own" style={BTN} onClick={onFilter} aria-label={t("filter")}>
+            <FaFilter />
+            <span>{filterText}</span>
           </DialogButton>
         ) : null}
         {onSort ? (
-          <DialogButton className="ms-own" style={BTN} onClick={onSort}>
-            {sortText}
+          <DialogButton className="ms-own" style={BTN} onClick={onSort} aria-label={t("sort")}>
+            <FaSortAmountDown />
+            <span>{sortText}</span>
           </DialogButton>
         ) : null}
-        <DialogButton className="ms-own" style={BTN} onClick={() => onView(view === "covers" ? "spines" : "covers")}>
-          {view === "covers" ? t("view_spines") : t("view_covers")}
-        </DialogButton>
+        <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)}>
+          <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")}>
+            <FaThLarge />
+            <span>{t("view_covers")}</span>
+          </DialogButton>
+          <DialogButton className="ms-own" style={view === "spines" ? BTN_ON : BTN} aria-label={t("view_spines")} onClick={() => onView("spines")}>
+            <FaGripLinesVertical />
+            <span>{t("view_side")}</span>
+          </DialogButton>
+        </Focusable>
         <DialogButton className="ms-own" style={BTN} onClick={() => void syncNow()}>
-          {t("sync")}
+          <FaSyncAlt />
+          <span>{t("sync")}</span>
         </DialogButton>
         <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<AddGameModal />)}>
-          {t("add_game")}
+          <FaPlus />
+          <span>{t("add_game")}</span>
         </DialogButton>
       </Focusable>
       {onReorder ? <div className="ms-drag-hint">{t("drag_hint")}</div> : null}

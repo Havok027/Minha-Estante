@@ -1,4 +1,4 @@
-import { DialogButton, Focusable, ModalRoot, TextField } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot, TextField, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { t, useLang } from "./i18n";
 import { MUSICS, previewMusic, stopPreview } from "./music";
@@ -8,6 +8,7 @@ import { saveSetting, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON } from "./theme";
 import type { Game } from "./types";
+import VideosModal from "./VideosModal";
 import { startVideoJob, steamName } from "./videoJob";
 
 interface Props {
@@ -71,6 +72,9 @@ export default function VideoModal({ game, review, closeModal }: Props) {
         <Focusable className="ms-win-row" style={{ marginTop: 14 }} {...({ "flow-children": "horizontal" } as any)}>
           <DialogButton className="ms-own" style={{ ...BTN_ON, flex: 1 }} onClick={make}>
             {t("video_make")}
+          </DialogButton>
+          <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<VideosModal game={game} />)}>
+            {t("videos_manage")}
           </DialogButton>
           <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => closeModal?.()}>
             {t("win_close")}

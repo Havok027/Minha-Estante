@@ -78,6 +78,7 @@ const pt: Dict = {
   videos_manage: "Gerenciar vídeos", videos_empty: "Nenhum vídeo salvo em Vídeos/Minha Estante.", videos_total: "{n} vídeo(s) · {mb} MB",
   videos_delete: "Apagar", videos_delete_title: "Apagar vídeo?", videos_delete_desc: "\"{name}\" será apagado do aparelho.",
   video_name_label: "Nome nos créditos",
+  done_label: "Zerados", games_count: "{n} jogos", view_side: "Lado", video_play: "Ver", video_pause: "Pausar", video_loading: "Carregando vídeo… {p}%", video_too_big: "Vídeo grande demais para o preview.",
   not_on_shelf: "Fora da estante", hltb_wait: "Buscando tempos…", sign: "by Havok027",
 
 };
@@ -156,6 +157,7 @@ const en: Dict = {
   videos_manage: "Manage videos", videos_empty: "No videos saved in Videos/Minha Estante.", videos_total: "{n} video(s) · {mb} MB",
   videos_delete: "Delete", videos_delete_title: "Delete video?", videos_delete_desc: "\"{name}\" will be deleted from the device.",
   video_name_label: "Name in the credits",
+  done_label: "Finished", games_count: "{n} games", view_side: "Side", video_play: "View", video_pause: "Pause", video_loading: "Loading video… {p}%", video_too_big: "Video too large to preview.",
   not_on_shelf: "Not on shelf", hltb_wait: "Looking up times…", sign: "by Havok027",
 
 };
@@ -234,6 +236,7 @@ const es: Dict = {
   videos_manage: "Gestionar vídeos", videos_empty: "No hay vídeos en Vídeos/Minha Estante.", videos_total: "{n} vídeo(s) · {mb} MB",
   videos_delete: "Borrar", videos_delete_title: "¿Borrar vídeo?", videos_delete_desc: "\"{name}\" se borrará del dispositivo.",
   video_name_label: "Nombre en los créditos",
+  done_label: "Terminados", games_count: "{n} juegos", view_side: "Lado", video_play: "Ver", video_pause: "Pausa", video_loading: "Cargando vídeo… {p}%", video_too_big: "Vídeo demasiado grande para la vista previa.",
   not_on_shelf: "Fuera de la estantería", hltb_wait: "Buscando tiempos…", sign: "by Havok027",
 
 };

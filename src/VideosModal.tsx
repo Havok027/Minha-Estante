@@ -1,18 +1,27 @@
 import { ConfirmModal, Focusable, ModalRoot, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
+import { FaPlay } from "react-icons/fa";
 import { deleteVideo, listVideos } from "./api";
 import type { VideoFile } from "./api";
 import { localeTag, t, useLang } from "./i18n";
+import VideoPreview from "./VideoPreview";
 import { GButton, Skin } from "./ui";
+import type { Game } from "./types";
 
 interface Props {
+  /** Se vier, mostra só os vídeos desse jogo. */
+  game?: Game;
   closeModal?: () => void;
 }
+
+/** Mesmo nome-base que o backend usa ao salvar (media.safe_name). */
+const stemOf = (name: string): string =>
+  (name.replace(/[^\p{L}\p{N}_\- ]+/gu, "").trim().replace(/ /g, "_") || "jogo").slice(0, 60);
 
 const mb = (n: number): string => (n / 1048576).toFixed(1);
 
 /** Gerenciador dos vídeos de créditos (Vídeos/Minha Estante): miniatura, tamanho e apagar. */
-export default function VideosModal({ closeModal }: Props) {
+export default function VideosModal({ game, closeModal }: Props) {
   useLang();
   const [list, setList] = useState<VideoFile[] | null>(null);
   const [error, setError] = useState("");
@@ -26,19 +35,20 @@ export default function VideosModal({ closeModal }: Props) {
     void load();
   }, []);
 
-  const total = (list ?? []).reduce((a, v) => a + v.size, 0);
+  const shown = (list ?? []).filter((v) => !game || v.file.slice(0, v.file.lastIndexOf(".")) === stemOf(game.name));
+  const total = shown.reduce((a, v) => a + v.size, 0);
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
       <Skin>
         <div className="ms-rv-title">
-          <b>{t("videos_manage")}</b>
-          <span>{list ? t("videos_total", { n: list.length, mb: mb(total) }) : ""}</span>
+          <b>{game ? game.name : t("videos_manage")}</b>
+          <span>{list ? t("videos_total", { n: shown.length, mb: mb(total) }) : ""}</span>
         </div>
         {error ? <div className="ms-res">{error}</div> : null}
-        {list && list.length === 0 ? <div className="ms-res">{t("videos_empty")}</div> : null}
+        {list && shown.length === 0 ? <div className="ms-res">{t("videos_empty")}</div> : null}
         <div className="ms-vlist">
-          {(list ?? []).map((v) => (
+          {shown.map((v) => (
             <Focusable key={v.file} className="ms-vrow" {...({ "flow-children": "horizontal" } as any)}>
               <div className="ms-vthumb">{v.thumb ? <img src={v.thumb} alt="" /> : <span>🎬</span>}</div>
               <div className="ms-vinfo">
@@ -48,6 +58,10 @@ export default function VideosModal({ closeModal }: Props) {
                 </span>
               </div>
               <div className="ms-vact">
+                <GButton on onClick={() => showModal(<VideoPreview file={v.file} title={v.name} />)}>
+                  <FaPlay />
+                  <span>{t("video_play")}</span>
+                </GButton>
                 <GButton
                   onClick={() =>
                     showModal(
@@ -68,7 +82,7 @@ export default function VideosModal({ closeModal }: Props) {
           ))}
         </div>
         <div className="ms-modal-actions">
-          <GButton on autoFocus={!list || list.length === 0} onClick={() => closeModal?.()}>
+          <GButton on autoFocus={shown.length === 0} onClick={() => closeModal?.()}>
             {t("win_close")}
           </GButton>
         </div>

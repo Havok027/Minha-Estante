@@ -29,6 +29,7 @@ export interface VideoFile {
 }
 export const saveVideoThumb = callable<[name: string, b64: string], string>("save_video_thumb");
 export const listVideos = callable<[], VideoFile[]>("list_videos");
+export const readVideoChunk = callable<[file: string, offset: number], { data: string; size: number }>("read_video_chunk");
 export const deleteVideo = callable<[file: string], boolean>("delete_video");
 export const setLive = callable<[id: number, value: boolean | null], Game | null>("set_live");
 export interface CoverOption {
