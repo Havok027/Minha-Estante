@@ -1,6 +1,7 @@
 import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
 import InlineDropdown from "./dropdown";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { getReview } from "./api";
 import HltbModal from "./HltbModal";
 import { postReview } from "./post";
@@ -36,6 +37,12 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   useLang();
   const game = useGames().find((g) => g.id === id);
   const root = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // a janela é desenhada direto no corpo da página: assim o modal do Steam não limita o tamanho nem a posição
+    setHost(anchor.current?.ownerDocument?.body ?? document.body);
+  }, []);
   const [imgStep, setImgStep] = useState(0);
   const [intro, setIntro] = useState(true);
   const [review, setReview] = useState<Review>(EMPTY_REVIEW);
@@ -112,6 +119,10 @@ export default function GameWindow({ id, from, closeModal }: Props) {
 
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal} {...({ bAllowFullSize: true, modalClassName: "ms-fullmodal" } as any)}>
+      <span ref={anchor} />
+      {host
+        ? createPortal(
+            <div className="ms-overlay ms-glass-scope">
       <style>{CSS_ALL}</style>
       <div
         ref={root}
@@ -256,6 +267,10 @@ export default function GameWindow({ id, from, closeModal }: Props) {
           </Focusable>
         </div>
       </div>
+            </div>,
+            host
+          )
+        : null}
     </ModalRoot>
   );
 }
