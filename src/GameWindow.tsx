@@ -40,8 +40,20 @@ export default function GameWindow({ id, from, closeModal }: Props) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    // a janela é desenhada direto no corpo da página: assim o modal do Steam não limita o tamanho nem a posição
-    setHost(anchor.current?.ownerDocument?.body ?? document.body);
+    // Desenha a janela fora do box do modal (que limita tamanho/posição), mas DENTRO da árvore do modal do Steam:
+    // fora dela o cliente bloqueia toque e controle. Sobe até o ancestral que cobre a tela inteira.
+    const el0 = anchor.current;
+    const doc = el0?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+    let best: HTMLElement | null = null;
+    let top: HTMLElement | null = null;
+    for (let el = el0?.parentElement ?? null; el && el !== doc.body && el !== doc.documentElement; el = el.parentElement) {
+      const r = el.getBoundingClientRect();
+      if (r.width >= win.innerWidth - 4 && r.height >= win.innerHeight - 4) best = el;
+      const pos = win.getComputedStyle(el).position;
+      if (pos === "fixed" || pos === "absolute") top = el;
+    }
+    setHost(best ?? top ?? el0?.parentElement ?? doc.body);
   }, []);
   const [imgStep, setImgStep] = useState(0);
   const [intro, setIntro] = useState(true);
