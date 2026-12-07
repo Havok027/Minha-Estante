@@ -13,15 +13,19 @@ const MAX_SHOWN = 40;
 interface Props {
   games: Game[];
   period: Period;
+  /** Mês/ano exibido (vem do painel); sem ele usa o atual. */
+  refDate?: { year: number; month: number };
   onOpen: (g: Game) => void;
 }
 
-function inPeriod(ts: number | null | undefined, period: Period): boolean {
+function inPeriod(ts: number | null | undefined, period: Period, ref?: { year: number; month: number }): boolean {
   if (period === "all") return true; // "Tudo" inclui também os jogos sem data
   if (!ts) return false;
   const d = new Date(ts * 1000);
   const n = new Date();
-  return d.getFullYear() === n.getFullYear() && (period === "year" || d.getMonth() === n.getMonth());
+  const y = ref?.year ?? n.getFullYear();
+  const m = (ref?.month ?? n.getMonth() + 1) - 1;
+  return d.getFullYear() === y && (period === "year" || d.getMonth() === m);
 }
 
 function Thumb({ g }: { g: Game }) {
@@ -35,7 +39,7 @@ function Thumb({ g }: { g: Game }) {
 }
 
 /** Jogos zerados, platinados ou desistidos do período escolhido, em capas que abrem a página do jogo. */
-export default function GamesStrip({ games, period, onOpen }: Props) {
+export default function GamesStrip({ games, period, refDate, onOpen }: Props) {
   useLang();
   const [tab, setTab] = useState<Tab>("finished");
   const lists = useMemo(() => {
@@ -44,12 +48,12 @@ export default function GamesStrip({ games, period, onOpen }: Props) {
     const pick = (tb: Tab): Game[] => {
       const base =
         tb === "finished" ? done : tb === "platinum" ? done.filter((g) => g.status === "platinum") : games.filter((g) => g.status === "dropped");
-      return base.filter((g) => inPeriod(tb === "dropped" ? g.dropped_at : g.finished_at, period));
+      return base.filter((g) => inPeriod(tb === "dropped" ? g.dropped_at : g.finished_at, period, refDate));
     };
     const out: Record<Tab, Game[]> = { finished: pick("finished"), platinum: pick("platinum"), dropped: pick("dropped") };
     out[tab] = [...out[tab]].sort((a, b) => by(b) - by(a));
     return out;
-  }, [games, period, tab]);
+  }, [games, period, refDate?.year, refDate?.month, tab]);
   const shown = lists[tab].slice(0, MAX_SHOWN);
   const dateOf = (g: Game): string => {
     const ts = tab === "dropped" ? g.dropped_at : g.finished_at;

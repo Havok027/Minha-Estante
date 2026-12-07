@@ -61,7 +61,7 @@ export const syncAchievements = callable<
   [items: AchItem[]],
   { saved: number; promoted: number[] }
 >("sync_achievements");
-export const getDashboard = callable<[period: Period], Dashboard>("get_dashboard");
+export const getDashboard = callable<[period: Period, offset: number], Dashboard>("get_dashboard");
 
 const NOT_GAMES = ["proton", "steam linux runtime", "steamworks", "redistributable", "directx", "vcredist"];
 

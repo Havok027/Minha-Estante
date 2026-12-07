@@ -10,6 +10,7 @@ import { useCandidates, useDashboard } from "./insights";
 import { formatHours } from "./logic";
 import NextGame from "./NextGame";
 import RatioChart from "./RatioChart";
+import VideosWidget from "./VideosWidget";
 import Ring from "./Ring";
 import { saveSetting, useGames, useSettings } from "./store";
 import { ACCENT, BTN, BTN_ON, LIVE_COLOR, LIVE_ICON, STATUS_COLORS, STATUS_ICONS } from "./theme";
@@ -17,7 +18,7 @@ import type { Dashboard, Game, Period } from "./types";
 import type { PickKey } from "./Dashboard";
 import { GButton, Skin } from "./ui";
 
-type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip";
+type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip" | "videos";
 interface Item {
   id: WId;
   size: string; // "colunas x linhas"
@@ -35,8 +36,10 @@ const SIZES: Record<WId, string[]> = {
   top: ["2x3", "2x2", "4x2"],
   status: ["4x1", "2x2", "4x2"],
   strip: ["4x3", "4x2"],
+  videos: ["4x2", "2x2", "2x3"],
 };
 
+/** Ordem pensada para leitura: metas e relação no topo, depois horas, números rápidos, listas e vídeos. */
 const DEFAULT_LAYOUT: Item[] = [
   { id: "goal", size: "2x2" },
   { id: "ratio", size: "2x2" },
@@ -44,10 +47,11 @@ const DEFAULT_LAYOUT: Item[] = [
   { id: "hours", size: "1x1" },
   { id: "streak", size: "1x1" },
   { id: "current", size: "2x1" },
-  { id: "next", size: "2x3" },
-  { id: "top", size: "2x3" },
   { id: "status", size: "4x1" },
+  { id: "top", size: "2x3" },
+  { id: "next", size: "2x3" },
   { id: "strip", size: "4x3" },
+  { id: "videos", size: "4x2" },
 ];
 
 const ALL_IDS = Object.keys(SIZES) as WId[];
@@ -64,13 +68,17 @@ const wName = (id: WId): string =>
     top: t("top_games"),
     status: t("w_status"),
     strip: t("strip_title"),
+    videos: t("videos_widget"),
   })[id];
 
-/** Lê o layout salvo; sem nada salvo usa o padrão. Ignora widgets e tamanhos desconhecidos. */
+/** Lê o layout salvo; sem nada salvo usa o padrão. Ignora widgets e tamanhos desconhecidos.
+ * Layout salvo em versões antigas (lista simples) ganha uma vez os widgets novos no fim. */
 function loadLayout(raw: string | undefined): Item[] {
   if (!raw) return DEFAULT_LAYOUT;
   try {
-    const arr = JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    const legacy = Array.isArray(parsed);
+    const arr = legacy ? parsed : parsed?.items;
     if (!Array.isArray(arr)) return DEFAULT_LAYOUT;
     const seen = new Set<string>();
     const out: Item[] = [];
@@ -79,6 +87,9 @@ function loadLayout(raw: string | undefined): Item[] {
       if (!SIZES[id] || seen.has(id)) continue;
       seen.add(id);
       out.push({ id, size: SIZES[id].includes(x.size) ? x.size : SIZES[id][0] });
+    }
+    if (legacy) {
+      for (const id of ["ratio", "videos"] as WId[]) if (!seen.has(id)) out.push({ id, size: SIZES[id][0] });
     }
     return out;
   } catch {
@@ -120,14 +131,15 @@ interface Ctx {
   games: Game[];
   period: Period;
   size: string;
+  refDate: { year: number; month: number };
   decideCount: number;
   onPick: (k: PickKey) => void;
 }
 
 function renderWidget(id: WId, c: Ctx): ReactNode {
-  const { d, games, period, size } = c;
+  const { d, games, period, size, refDate } = c;
   if (id === "goal") {
-    const now = new Date();
+    const now = new Date(refDate.year, refDate.month - 1, 1);
     const title =
       period === "month"
         ? t("goal_month_title", { month: now.toLocaleDateString(localeTag(), { month: "long" }) })
@@ -262,20 +274,29 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
       </div>
     );
   }
-  return <GamesStrip games={games} period={period} onOpen={(g) => openGameMenu(g)} />;
+  if (id === "videos") return <VideosWidget size={size} />;
+  return <GamesStrip games={games} period={period} refDate={refDate} onOpen={(g) => openGameMenu(g)} />;
 }
 
 /** Visão geral em tela cheia: widgets que podem ser reordenados, redimensionados, removidos e adicionados. */
-export default function DashPanel({ period, onPeriod, onPick }: { period: Period; onPeriod: (p: Period) => void; onPick: (k: PickKey) => void }) {
+interface PanelProps {
+  period: Period;
+  onPeriod: (p: Period) => void;
+  offset: number;
+  onOffset: (n: number) => void;
+  onPick: (k: PickKey) => void;
+}
+
+export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }: PanelProps) {
   useLang();
   const settings = useSettings();
   const games = useGames();
   const candidates = useCandidates();
   const [edit, setEdit] = useState(false);
-  const d = useDashboard(period);
+  const d = useDashboard(period, offset);
   const layout = useMemo(() => loadLayout(settings.dash_layout), [settings.dash_layout]);
 
-  const save = (next: Item[]) => void saveSetting("dash_layout", JSON.stringify(next));
+  const save = (next: Item[]) => void saveSetting("dash_layout", JSON.stringify({ v: 2, items: next }));
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= layout.length) return;
@@ -293,6 +314,15 @@ export default function DashPanel({ period, onPeriod, onPick }: { period: Period
   const missing = ALL_IDS.filter((id) => !layout.some((x) => x.id === id));
   const addWidget = (id: WId) => save([...layout, { id, size: SIZES[id][0] }]);
 
+  const nowD = new Date();
+  const ref = d?.ref ?? { year: nowD.getFullYear(), month: nowD.getMonth() + 1 };
+  const refLabel =
+    period === "year"
+      ? String(ref.year)
+      : new Date(ref.year, ref.month - 1, 1)
+          .toLocaleDateString(localeTag(), { month: "long", year: "numeric" })
+          .replace(/^./, (ch) => ch.toUpperCase());
+
   return (
     <div className="ms-dpage">
       <div className="ms-dp-head">
@@ -300,7 +330,7 @@ export default function DashPanel({ period, onPeriod, onPick }: { period: Period
           {PERIODS.map((p) => (
             <DialogButton
               key={p}
-              className="ms-own ms-glow"
+              className={p === period ? "ms-own ms-glow ms-on" : "ms-own ms-glow"}
               style={{ ...(p === period ? BTN_ON : BTN), padding: "4px 18px" }}
               onClick={() => onPeriod(p)}
             >
@@ -308,6 +338,17 @@ export default function DashPanel({ period, onPeriod, onPick }: { period: Period
             </DialogButton>
           ))}
         </Focusable>
+        {period !== "all" ? (
+          <Focusable className="ms-periods ms-refnav" {...({ "flow-children": "horizontal" } as any)}>
+            <DialogButton className="ms-own ms-glow" aria-label={t("prev_period")} style={BTN} onClick={() => onOffset(offset - 1)}>
+              ‹
+            </DialogButton>
+            <span className="ms-reflabel">{refLabel}</span>
+            <DialogButton className="ms-own ms-glow" aria-label={t("next_period")} disabled={offset >= 0} style={BTN} onClick={() => onOffset(Math.min(0, offset + 1))}>
+              ›
+            </DialogButton>
+          </Focusable>
+        ) : null}
         <div className="ms-dp-spacer" />
         <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>
           {edit ? (
@@ -320,7 +361,7 @@ export default function DashPanel({ period, onPeriod, onPick }: { period: Period
               </DialogButton>
             </>
           ) : null}
-          <DialogButton className="ms-own ms-glow" style={edit ? BTN_ON : BTN} onClick={() => setEdit(!edit)}>
+          <DialogButton className={edit ? "ms-own ms-glow ms-on" : "ms-own ms-glow"} style={edit ? BTN_ON : BTN} onClick={() => setEdit(!edit)}>
             {edit ? t("panel_done") : t("panel_edit")}
           </DialogButton>
         </Focusable>
@@ -332,7 +373,7 @@ export default function DashPanel({ period, onPeriod, onPick }: { period: Period
               const [c, r] = it.size.split("x").map(Number);
               return (
                 <div key={it.id} className={edit ? "ms-w editing" : "ms-w"} style={{ gridColumn: `span ${c}`, gridRow: `span ${r}` }}>
-                  {renderWidget(it.id, { d, games, period, size: it.size, decideCount: candidates.length, onPick })}
+                  {renderWidget(it.id, { d, games, period, size: it.size, refDate: ref, decideCount: candidates.length, onPick })}
                   {edit ? (
                     <div className="ms-w-edit">
                       <span className="ms-w-name">

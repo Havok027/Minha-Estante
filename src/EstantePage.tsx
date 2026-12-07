@@ -27,6 +27,7 @@ export default function EstantePage() {
   const candidates = useCandidates();
   const [tab, setTab] = useState(memo.tab);
   const [period, setPeriod] = useState<Period>(memo.period);
+  const [offset, setOffset] = useState(0); // 0 = mês/ano atual; -1 = anterior...
   const [sort, setSort] = useState<SortMode>(memo.sort);
   const [filter, setFilter] = useState<StatusFilter>(memo.filter);
   const [query, setQuery] = useState(memo.query);
@@ -35,7 +36,10 @@ export default function EstantePage() {
     // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
     const id = takeTabRequest();
     const p = takePanelPeriod();
-    if (p) setPeriod(p);
+    if (p) {
+      setPeriod(p);
+      setOffset(0);
+    }
     if (id) openTarget(id);
   }, [request]);
 
@@ -114,7 +118,7 @@ export default function EstantePage() {
     if (id === "overview") {
       return (
         <div className="ms-dpage-wrap">
-          <DashPanel period={period} onPeriod={setPeriod} onPick={pick} />
+          <DashPanel period={period} onPeriod={(p) => { setPeriod(p); setOffset(0); }} offset={offset} onOffset={setOffset} onPick={pick} />
         </div>
       );
     }

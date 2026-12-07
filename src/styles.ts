@@ -463,6 +463,14 @@ export const CSS_GAMER = `
 .ms-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .ms-chartp-title { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .8; margin-bottom: 6px; }
 .ms-chart-stats { display: flex; gap: 18px; margin-bottom: 4px; }
+.ms-chart:not(.compact) { display: flex; flex-direction: row; align-items: stretch; gap: 18px; }
+.ms-chart:not(.compact) .ms-chart-stats { flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 12px; margin: 0; min-width: 150px; }
+.ms-chart-plot { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ms-chart-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; font-size: 11px; opacity: .8; }
+.ms-chart-legend span { display: flex; align-items: center; gap: 8px; }
+.ms-chart-legend i { display: inline-block; flex: 0 0 auto; }
+.ms-chart-legend i.bar { width: 10px; height: 12px; border-radius: 3px; background: linear-gradient(#b45cff, #4b6bff); }
+.ms-chart-legend i.line { width: 16px; height: 3px; border-radius: 2px; }
 .ms-chart-stats small { display: block; font-size: 11px; opacity: .6; text-transform: uppercase; letter-spacing: .8px; }
 .ms-chart-stats b { font-size: 20px; white-space: nowrap; }
 .ms-chart-stats b i { font-style: normal; font-size: 12px; font-weight: 600; opacity: .6; margin-left: 3px; }
@@ -501,6 +509,17 @@ export const CSS_GAMER = `
 .ms-dp-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 8px; }
 .ms-dp-head h2 { margin: 0; font-size: 20px; letter-spacing: .4px; }
 .ms-dp-spacer { flex: 1; }
+.ms-dp-head .ms-glow.ms-on { box-shadow: 0 0 16px rgba(150,130,255,.75) !important; font-weight: 800 !important; }
+.ms-refnav { align-items: center; gap: 8px; }
+.ms-reflabel { min-width: 120px; text-align: center; font-size: 14px; font-weight: 800; letter-spacing: .3px; }
+.ms-w .ms-vw { display: flex; flex-direction: column; }
+.ms-vw-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.ms-vw-head .ms-chartp-title { margin: 0; }
+.ms-vw-head > span { font-size: 12px; opacity: .65; }
+.ms-vw-list { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+.ms-vw-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 13px; }
+.ms-vw-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-vw-meta { font-size: 12px; opacity: .65; white-space: nowrap; }
 .ms-dp-head .ms-own { height: 34px !important; min-height: 34px !important; margin: 0 !important; width: auto !important; display: flex !important; align-items: center !important; white-space: nowrap; font-size: 13px !important; }
 .ms-dp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 2px 40px; height: 100%; }
 .ms-dgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 116px; grid-auto-flow: row dense; gap: 10px; }
@@ -512,6 +531,8 @@ export const CSS_GAMER = `
 .ms-w .ms-now { height: 100%; }
 .ms-w .ms-chartp { display: flex; flex-direction: column; }
 .ms-w .ms-chart { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ms-w .ms-chart:not(.compact) { flex-direction: row; }
+.ms-w .ms-chart-plot svg { flex: 1 1 0; min-height: 0; width: 100%; height: 0; }
 .ms-w .ms-chart svg { flex: 1 1 0; min-height: 0; width: 100%; height: 0; }
 .ms-w .ms-gs { display: flex; flex-direction: column; }
 .ms-w .ms-gs-row { flex: 1; min-height: 0; overflow-y: hidden; }

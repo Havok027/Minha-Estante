@@ -33,10 +33,10 @@ class DbTest(unittest.TestCase):
         db.sync_steam(self.conn, self.items())
         gid = db.list_games(self.conn)[0]["id"]
         db.set_status(self.conn, gid, "queue")
-        r = db.sync_steam(self.conn, self.items(minutes=250) + [{"appid": "x"}, {"name": "?"}])
+        r = db.sync_steam(self.conn, self.items(minutes=190) + [{"appid": "x"}, {"name": "?"}])
         self.assertEqual((r["added"], r["updated"]), (0, 1))
         g = db.get_game(self.conn, gid)
-        self.assertEqual((g["status"], g["playtime_min"]), ("queue", 250))
+        self.assertEqual((g["status"], g["playtime_min"]), ("queue", 190))
 
     def test_finished_uses_last_played_and_clears(self):
         db.sync_steam(self.conn, self.items())

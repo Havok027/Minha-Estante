@@ -4,19 +4,19 @@ import { useGames, useSettings } from "./store";
 import type { Candidate, Dashboard, Period, RankEntry } from "./types";
 
 /** Números do painel; recalcula no backend quando a biblioteca ou as metas mudam. */
-export function useDashboard(period: Period): Dashboard | null {
+export function useDashboard(period: Period, offset = 0): Dashboard | null {
   const games = useGames();
   const settings = useSettings();
   const [data, setData] = useState<Dashboard | null>(null);
   useEffect(() => {
     let alive = true;
-    getDashboard(period)
+    getDashboard(period, offset)
       .then((d) => alive && setData(d))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [games, settings, period]);
+  }, [games, settings, period, offset]);
   return data;
 }
 

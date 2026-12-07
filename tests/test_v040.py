@@ -29,26 +29,16 @@ class V040Test(unittest.TestCase):
             {"appid": 3, "name": "Fila", "playtime_min": 60, "last_played": self.now - 2 * 86400},
         ]
 
-    def test_recent_goes_to_playing_once(self):
-        gid3 = None
-        db.sync_steam(self.conn, self.items()[:2])
+    def test_recent_open_alone_does_not_change_state(self):
+        # abrir o jogo sem jogar 2 h não muda mais o estado (regra nova, ver test_v0100)
         r = db.sync_steam(self.conn, self.items())
-        self.assertEqual(r["playing"], 1)  # só o "Fila" é novo e recente
-        by = {g["appid"]: g for g in db.list_games(self.conn)}
-        self.assertEqual(by[1]["status"], "playing")
-        self.assertIsNone(by[2]["status"])
-        self.assertEqual(by[3]["status"], "playing")
-        db.set_status(self.conn, by[1]["id"], None)  # escolha do usuário vale
-        self.assertEqual(db.sync_steam(self.conn, self.items())["playing"], 0)
-        self.assertIsNone(db.get_game(self.conn, by[1]["id"])["status"])
-        self.assertIsNone(gid3)
+        self.assertEqual(r["playing"], 0)
+        self.assertTrue(all(g["status"] is None for g in db.list_games(self.conn)))
 
-    def test_recent_does_not_touch_dropped(self):
+    def test_recent_does_not_touch_dropped_without_play(self):
         db.sync_steam(self.conn, [self.items()[2]])
         gid = db.list_games(self.conn)[0]["id"]
         db.set_status(self.conn, gid, "dropped")
-        self.conn.execute("UPDATE games SET auto_playing=0 WHERE id=?", (gid,))
-        self.conn.commit()
         self.assertEqual(db.apply_recent_playing(self.conn, self.now), [])
 
     def test_set_platform(self):

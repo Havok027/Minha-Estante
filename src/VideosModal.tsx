@@ -12,6 +12,8 @@ interface Props {
   /** Se vier, mostra só os vídeos desse jogo. */
   game?: Game;
   closeModal?: () => void;
+  /** Chamado ao fechar (o widget da Visão geral recarrega a lista). */
+  onClose?: () => void;
 }
 
 /** Mesmo nome-base que o backend usa ao salvar (media.safe_name). */
@@ -21,7 +23,7 @@ const stemOf = (name: string): string =>
 const mb = (n: number): string => (n / 1048576).toFixed(1);
 
 /** Gerenciador dos vídeos de créditos (Vídeos/Minha Estante): miniatura, tamanho e apagar. */
-export default function VideosModal({ game, closeModal }: Props) {
+export default function VideosModal({ game, closeModal, onClose }: Props) {
   useLang();
   const [list, setList] = useState<VideoFile[] | null>(null);
   const [error, setError] = useState("");
@@ -33,6 +35,7 @@ export default function VideosModal({ game, closeModal }: Props) {
 
   useEffect(() => {
     void load();
+    return () => onClose?.();
   }, []);
 
   const shown = (list ?? []).filter((v) => !game || v.file.slice(0, v.file.lastIndexOf(".")) === stemOf(game.name));

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
+import { STATUS_COLORS } from "./theme";
 import type { HoursSeries } from "./types";
 
 interface Props {
@@ -26,7 +27,13 @@ export default function HoursChart({ series, compact }: Props) {
   const pts = series.points;
   const n = pts.length;
   const max = Math.max(1, ...pts.map((p) => p.min));
-  const curIdx = Math.max(0, pts.findIndex((p) => p.cur));
+  const curAt = pts.findIndex((p) => p.cur);
+  const curIdx = curAt >= 0 ? curAt : n - 1; // período passado: tudo já decorreu
+  // média móvel de 7 períodos (dias no mês, meses no ano); no início usa os pontos disponíveis
+  const ma = pts.map((_, i) => {
+    const w = pts.slice(Math.max(0, i - 6), i + 1);
+    return w.reduce((a, p) => a + p.min, 0) / w.length;
+  });
   const stats = useMemo(() => {
     const elapsed = pts.slice(0, curIdx + 1);
     const total = pts.reduce((a, p) => a + p.min, 0);
@@ -51,6 +58,14 @@ export default function HoursChart({ series, compact }: Props) {
   const peakLabel =
     series.unit === "day" ? `${Number(stats.peak.k.slice(8, 10))}` : monthShort(stats.peak.k);
 
+  const maPath = ma
+    .slice(0, curIdx + 1)
+    .map((v, i) => `${i === 0 ? "M" : "L"}${(padL + i * bw + bw / 2).toFixed(1)} ${(padT + chartH - (v / max) * chartH).toFixed(1)}`)
+    .join(" ");
+  const maX = padL + curIdx * bw + bw / 2;
+  const maY = padT + chartH - ((ma[curIdx] ?? 0) / max) * chartH;
+  const MA_COLOR = STATUS_COLORS.platinum;
+
   return (
     <div className={compact ? "ms-chart compact" : "ms-chart"}>
       {!compact ? (
@@ -73,8 +88,19 @@ export default function HoursChart({ series, compact }: Props) {
               {stats.peak.min > 0 ? <i>{peakLabel}</i> : null}
             </b>
           </div>
+          <div className="ms-chart-legend">
+            <span>
+              <i className="bar" />
+              {t("chart_bars")}
+            </span>
+            <span>
+              <i className="line" style={{ background: MA_COLOR }} />
+              {series.unit === "day" ? t("chart_ma_day") : t("chart_ma_month")}
+            </span>
+          </div>
         </div>
       ) : null}
+      <div className="ms-chart-plot">
       {stats.total === 0 ? <div className="ms-chart-empty">{t("chart_empty")}</div> : null}
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label={t("chart_title")}>
         <defs>
@@ -138,7 +164,14 @@ export default function HoursChart({ series, compact }: Props) {
             </g>
           );
         })}
+        {stats.total > 0 && maPath ? (
+          <g>
+            <path d={maPath} fill="none" stroke={MA_COLOR} strokeWidth={compact ? 1.5 : 2.2} strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={maX} cy={maY} r={compact ? 2.5 : 3.5} fill={MA_COLOR} />
+          </g>
+        ) : null}
       </svg>
+      </div>
     </div>
   );
 }
