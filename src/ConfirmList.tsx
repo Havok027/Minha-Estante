@@ -139,20 +139,29 @@ export default function CandidateList() {
   const byId = new Map(games.map((g) => [g.id, g]));
   const [selecting, setSelecting] = useState(false);
   const [sel, setSel] = useState<number[]>([]);
-  const items = list.flatMap((c) => {
+  // resultado do filtro: a lista mostra só esses jogos (limpar/cancelar volta a mostrar todos)
+  const [shown, setShown] = useState<number[] | null>(null);
+  const all = list.flatMap((c) => {
     const g = byId.get(c.id);
     return g ? [{ g, c }] : [];
   });
+  const items = shown ? all.filter((x) => shown.includes(x.g.id)) : all;
   const visible = sel.filter((id) => list.some((c) => c.id === id));
 
   const cancel = () => {
     setSelecting(false);
     setSel([]);
+    setShown(null);
   };
   const toggle = (id: number) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const startWith = (ids: number[]) => {
     setSelecting(true);
     setSel(ids);
+  };
+  const applyFilter = (ids: number[]) => {
+    setSelecting(true);
+    setSel(ids);
+    setShown(ids);
   };
   const apply = async (action: Status | "ignore" | "live") => {
     const ids = visible;
@@ -209,7 +218,7 @@ export default function CandidateList() {
               <DialogButton
                 className="ms-own"
                 style={BTN_ON}
-                onClick={() => showModal(<SelectModal items={items} onApply={startWith} />)}
+                onClick={() => showModal(<SelectModal items={all} onApply={applyFilter} />)}
               >
                 {t("select_filter")}
               </DialogButton>
@@ -226,14 +235,14 @@ export default function CandidateList() {
             <DialogButton
               className="ms-own"
               style={BTN}
-              onClick={() => showModal(<SelectModal items={items} onApply={startWith} />)}
+              onClick={() => showModal(<SelectModal items={all} onApply={applyFilter} />)}
             >
               {t("select_many")}
             </DialogButton>
           </Focusable>
         )}
       </div>
-      <div className="ms-hint">{t("decide_title")}</div>
+      <div className="ms-hint">{shown ? t("games_count", { n: items.length }) : t("decide_title")}</div>
       {items.length === 0 ? <div className="ms-empty">{t("decide_empty")}</div> : null}
       {items.map(({ g, c }) => (
         <Card

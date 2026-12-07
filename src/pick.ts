@@ -65,6 +65,8 @@ export function buildGroups(items: Item[]): Group[] {
   const hours = (it: Item) => it.g.playtime_min / 60;
   const idle = (it: Item) => it.c.idle_days;
   const ratio = (it: Item) => it.c.ratio;
+  // percentual exato (o do backend é arredondado: 99,6% virava 100%)
+  const achPct = (it: Item) => (100 * (it.g.ach_unlocked ?? 0)) / (it.g.ach_total || 1);
   const groups: Group[] = [
     {
       id: "hours", title: L.hours,
@@ -88,9 +90,9 @@ export function buildGroups(items: Item[]): Group[] {
       id: "ach", title: L.ach,
       chips: [
         { id: "a_none", label: L.a_none, test: (it) => !it.g.ach_total },
-        { id: "a_part", label: L.a_part, test: (it) => !!it.g.ach_total && (it.c.ach_pct ?? 0) < 100 },
-        { id: "a_most", label: L.a_most, test: (it) => (it.c.ach_pct ?? 0) >= 85 },
-        { id: "a_full", label: L.a_full, test: (it) => it.c.ach_pct === 100 },
+        { id: "a_part", label: L.a_part, test: (it) => !!it.g.ach_total && achPct(it) < 100 },
+        { id: "a_most", label: L.a_most, test: (it) => !!it.g.ach_total && achPct(it) >= 85 },
+        { id: "a_full", label: L.a_full, test: (it) => !!it.g.ach_total && achPct(it) >= 100 },
       ],
     },
     {
