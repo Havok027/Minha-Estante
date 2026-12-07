@@ -447,6 +447,53 @@ export const CSS_GAMER = `
 .ms-win .ms-idd-label { padding-top: 0; }
 .ms-win .ms-idd-head { min-height: 38px; padding: 0 14px; }
 .ms-win .ms-win-hint { font-size: 11px; line-height: 1.2; }
+
+/* v0.9.7: botões e menus do menu rápido com a mesma altura, largura e espaçamento */
+.ms-qam .ms-own.ms-glow, .ms-qam .ms-idd-head { height: var(--ms-h) !important; min-height: var(--ms-h) !important; box-sizing: border-box !important;
+  border-radius: 14px !important; font-size: 14px !important; }
+.ms-qam .ms-idd-head { margin: 6px 0 !important; width: 100% !important; }
+.ms-qam .ms-idd { gap: 0; margin: 0; }
+.ms-qam .ms-idd-labelrow { margin-top: 2px; }
+.ms-qam .ms-idd-list { margin-top: 6px; }
+.ms-qam .ms-idd-item { min-height: 32px; }
+
+/* Visão geral nova (dashboard) */
+.ms-dash.wide { max-width: 1180px; }
+.ms-toprow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ms-grid2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 10px; align-items: start; }
+.ms-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ms-chartp-title { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .8; margin-bottom: 6px; }
+.ms-chart-stats { display: flex; gap: 18px; margin-bottom: 4px; }
+.ms-chart-stats small { display: block; font-size: 11px; opacity: .6; text-transform: uppercase; letter-spacing: .8px; }
+.ms-chart-stats b { font-size: 20px; white-space: nowrap; }
+.ms-chart-stats b i { font-style: normal; font-size: 12px; font-weight: 600; opacity: .6; margin-left: 3px; }
+.ms-chart svg { display: block; width: 100%; height: auto; }
+.ms-chart-empty { font-size: 12px; opacity: .6; margin: 2px 0 4px; }
+.ms-chart.compact .ms-chart-empty { font-size: 11px; }
+.ms-dash.compact .ms-chartp { padding: 10px; }
+.ms-top-list { display: flex; flex-direction: column; gap: 4px; }
+.ms-top-row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px;
+  border: 1px solid transparent; font-size: 13px; }
+.ms-top-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.ms-top-bar { height: 8px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; display: block; }
+.ms-top-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #4b6bff, #b45cff); box-shadow: 0 0 8px rgba(120,110,255,.5); }
+.ms-top-h { font-weight: 700; font-size: 12px; opacity: .85; white-space: nowrap; }
+.ms-top-row.gpfocus, .ms-top-row:focus-visible, .ms-gs-item.gpfocus, .ms-gs-item:focus-visible {
+  border-color: #4b6bff !important; box-shadow: 0 0 0 2px #4b6bff, 0 0 10px 1px rgba(75,107,255,.35) !important; background: #22252d; outline: none !important; }
+
+.ms-gs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.ms-gs-head b { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .8; }
+.ms-gs-tabs { display: flex; gap: 8px; }
+.ms-gs-tabs .ms-own { height: 32px !important; min-height: 32px !important; padding: 0 12px !important; margin: 0 !important; width: auto !important; font-size: 13px !important;
+  display: flex !important; align-items: center !important; white-space: nowrap; }
+.ms-gs-row { display: flex; gap: 10px; overflow-x: auto; padding: 6px 4px 8px; }
+.ms-gs-item { flex: none; width: 92px; display: flex; flex-direction: column; gap: 3px; padding: 5px; border-radius: 10px; border: 1px solid transparent; }
+.ms-gs-cover { width: 82px; height: 122px; border-radius: 8px; overflow: hidden; background: #22252d; display: flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 10px; font-weight: 700; padding: 3px; box-sizing: border-box; }
+.ms-gs-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-gs-name { font-size: 11px; font-weight: 700; line-height: 1.15; max-height: 2.3em; overflow: hidden; }
+.ms-gs-item small { font-size: 10px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-gs-empty { padding: 14px 4px; opacity: .6; font-size: 13px; }
 `;
 
 /** Tudo junto, para modais e telas. */

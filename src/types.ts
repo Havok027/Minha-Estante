@@ -29,6 +29,7 @@ export interface Game {
   is_live?: number;
   purchased_at?: number;
   cover_url?: string | null;
+  dropped_at?: number | null;
 }
 
 export type Period = "month" | "year" | "all";
@@ -63,8 +64,24 @@ export interface AchItem {
   unlocked: number;
 }
 
+export interface HoursPoint {
+  /** "AAAA-MM-DD" (dia) ou "AAAA-MM" (mês) */
+  k: string;
+  min: number;
+  cur: boolean;
+}
+
+export interface HoursSeries {
+  unit: "day" | "month";
+  points: HoursPoint[];
+  top: { id: number; min: number }[];
+  total: number;
+}
+
 export interface Dashboard {
   period: Period;
+  series: HoursSeries;
+  played_min: number;
   finished: number;
   platinum: number;
   goal: number;
