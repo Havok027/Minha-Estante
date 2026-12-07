@@ -216,7 +216,9 @@ class Plugin:
 
     async def get_dashboard(self, period="month"):
         def work(conn):
-            return stats.dashboard(db.list_games(conn), period, db.get_settings(conn))
+            return stats.dashboard(
+                db.list_games(conn), period, db.get_settings(conn), hours_log=db.hours_rows(conn)
+            )
 
         return await self._run(work)
 

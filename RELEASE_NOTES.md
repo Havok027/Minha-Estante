@@ -1,6 +1,7 @@
-## v0.9.6
+## v0.9.7
 
-- Platinados: o card da Visão geral volta a seguir o período (Mês, Ano, Tudo). Em "Tudo" contam todos os platinados e zerados, mesmo sem data de conclusão.
-- Postar: voltou a abrir a página do jogo na Steam (a janela do jogo não volta mais sozinha depois de copiar o texto).
-- Avaliação: tudo o que você marca é salvo ao sair da janela, inclusive a última marcação e a nota pessoal.
-- Avaliação: novo botão "Salvar", que salva e fecha sem postar (para preencher só para liberar o vídeo).
+- Visão geral repaginada (estilo gamer): meta, horas, sequência, jogo atual e "Meu próximo jogo" à esquerda; gráfico de horas jogadas e "Mais jogados" à direita.
+- Gráfico de horas por dia (Mês) ou por mês (Ano e Tudo), com total, média e pico. O histórico começa a ser registrado a partir desta versão, a cada sincronização depois de uma sessão de jogo.
+- Nova lista "Jogos do período" com Zerados, Platinados e Desistidos, seguindo o filtro Mês / Ano / Tudo; tocar numa capa abre a página do jogo. Desistidos passam a guardar a data em que foram marcados.
+- Card "Horas jogadas" mostra as horas do período (em Tudo, o total da biblioteca).
+- Menu rápido: botões e menus suspensos com a mesma altura e espaçamento; gráfico compacto das horas.

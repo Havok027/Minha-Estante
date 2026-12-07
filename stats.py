@@ -1,4 +1,5 @@
 """Números do painel (visão geral): meta, horas, sequência e contadores."""
+import calendar
 import time
 from typing import Any, Dict, List, Optional
 
@@ -41,11 +42,47 @@ def _int(value: Any) -> int:
         return 0
 
 
+def hours_series(rows: List[Dict[str, Any]], period: str, now: float) -> Dict[str, Any]:
+    """Horas jogadas por dia (mês atual) ou por mês (ano atual / últimos 12 meses) e os jogos mais jogados."""
+    lt = time.localtime(now)
+    if period == "month":
+        n = calendar.monthrange(lt.tm_year, lt.tm_mon)[1]
+        keys = [f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{d:02d}" for d in range(1, n + 1)]
+        cur, cut, unit = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}", 10, "day"
+    elif period == "year":
+        keys = [f"{lt.tm_year:04d}-{m:02d}" for m in range(1, 13)]
+        cur, cut, unit = f"{lt.tm_year:04d}-{lt.tm_mon:02d}", 7, "month"
+    else:
+        idx = lt.tm_year * 12 + (lt.tm_mon - 1)
+        keys = [f"{(i // 12):04d}-{(i % 12) + 1:02d}" for i in range(idx - 11, idx + 1)]
+        cur, cut, unit = keys[-1], 7, "month"
+    per: Dict[str, int] = {k: 0 for k in keys}
+    per_game: Dict[int, int] = {}
+    for r in rows:
+        day = str(r.get("day") or "")
+        key = day[:cut]
+        mins = int(r.get("minutes") or 0)
+        if key in per:
+            per[key] += mins
+        if key in per or period == "all":  # "Tudo": o ranking considera todo o histórico registrado
+            gid = int(r["game_id"])
+            per_game[gid] = per_game.get(gid, 0) + mins
+    points = [{"k": k, "min": per[k], "cur": k == cur} for k in keys]
+    top = sorted(per_game.items(), key=lambda kv: kv[1], reverse=True)[:5]
+    return {
+        "unit": unit,
+        "points": points,
+        "top": [{"id": gid, "min": m} for gid, m in top if m > 0],
+        "total": sum(per.values()),
+    }
+
+
 def dashboard(
     games: List[Dict[str, Any]],
     period: str,
     settings: Dict[str, str],
     now: Optional[float] = None,
+    hours_log: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     if period not in ("month", "year", "all"):
         raise ValueError(f"período inválido: {period}")
@@ -58,8 +95,12 @@ def dashboard(
     goal = _int(settings.get("goal_month")) if period == "month" else (
         _int(settings.get("goal_year")) if period == "year" else 0
     )
+    series = hours_series(hours_log or [], period, now)
+    played = sum(int(g.get("playtime_min") or 0) for g in games) if period == "all" else series["total"]
     return {
         "period": period,
+        "series": series,
+        "played_min": played,
         "finished": len(in_period),
         "platinum": sum(1 for g in in_period if g.get("status") == "platinum"),
         "goal": goal,

@@ -31,6 +31,12 @@ CREATE TABLE IF NOT EXISTS games (
     sort_order INTEGER NOT NULL DEFAULT 0,
     added_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS hours_log (
+    day TEXT NOT NULL,
+    game_id INTEGER NOT NULL,
+    minutes INTEGER NOT NULL,
+    PRIMARY KEY (day, game_id)
+);
 CREATE INDEX IF NOT EXISTS idx_games_status ON games(status);
 CREATE INDEX IF NOT EXISTS idx_games_platform ON games(platform);
 CREATE INDEX IF NOT EXISTS idx_games_last_played ON games(last_played);
@@ -125,6 +131,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games ADD COLUMN live_flag INTEGER")
     if "cover_url" not in cols:  # capa escolhida no SteamGridDB (NULL = capa da Steam)
         conn.execute("ALTER TABLE games ADD COLUMN cover_url TEXT")
+    if "dropped_at" not in cols:  # quando o jogo foi para "Desisti" (NULL = sem data)
+        conn.execute("ALTER TABLE games ADD COLUMN dropped_at INTEGER")
     # "Live service" virou etiqueta (um jogo zerado também pode ser live service)
     conn.execute("UPDATE games SET live_flag = 1, status = 'playing' WHERE status = 'live'")
 
@@ -162,6 +170,28 @@ def list_games(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
     return [dict(r) for r in conn.execute(GAME_SELECT + " ORDER BY g.sort_order, g.id")]
 
 
+def _log_hours(conn: sqlite3.Connection, game_id: int, delta: int, last: int, now: int) -> bool:
+    """Soma o tempo jogado desde a última sincronização no dia de hoje (gráfico de horas).
+    Se passou muito tempo sem sincronizar (mais de 12 h de uma vez), usa o dia do último jogo.
+    Sempre devolve False para a condição de atualização do jogo continuar sendo avaliada."""
+    stamp = last if (delta > 720 and last > 0) else now
+    day = time.strftime("%Y-%m-%d", time.localtime(stamp))
+    conn.execute(
+        "INSERT INTO hours_log(day, game_id, minutes) VALUES(?, ?, ?)"
+        " ON CONFLICT(day, game_id) DO UPDATE SET minutes = minutes + excluded.minutes",
+        (day, game_id, int(delta)),
+    )
+    return False
+
+
+def hours_rows(conn: sqlite3.Connection, days: int = 400) -> List[Dict[str, Any]]:
+    since = time.strftime("%Y-%m-%d", time.localtime(time.time() - days * 86400))
+    return [
+        dict(r)
+        for r in conn.execute("SELECT day, game_id, minutes FROM hours_log WHERE day >= ?", (since,))
+    ]
+
+
 def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[str, int]:
     """Sincronização incremental: só grava o que mudou e nunca mexe no estado."""
     now = int(time.time())
@@ -194,6 +224,8 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             order += 1
             added += 1
         elif (
+            minutes > row["playtime_min"] > 0 and _log_hours(conn, row["id"], minutes - row["playtime_min"], last, now)
+        ) or (
             row["playtime_min"] != minutes
             or row["last_played"] != last
             or (bought and row["purchased_at"] != bought)
@@ -266,8 +298,10 @@ def set_status(
             finished_at = game["last_played"] or int(time.time())
     else:
         finished_at = None
+    dropped_at = (game.get("dropped_at") or int(time.time())) if status == "dropped" else None
     conn.execute(
-        "UPDATE games SET status=?, finished_at=? WHERE id=?", (status, finished_at, game_id)
+        "UPDATE games SET status=?, finished_at=?, dropped_at=? WHERE id=?",
+        (status, finished_at, dropped_at, game_id),
     )
     conn.commit()
     return get_game(conn, game_id)
