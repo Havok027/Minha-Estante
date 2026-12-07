@@ -100,3 +100,15 @@ def delete_video(folder: str, file: str) -> bool:
     if os.path.isfile(tp):
         os.remove(tp)
     return True
+
+
+def read_chunk(folder: str, file: str, offset: int, size: int = 1024 * 1024) -> dict:
+    """Pedaço (base64) de um vídeo da pasta, para o preview na interface."""
+    if not file or os.path.basename(file) != file or os.path.splitext(file)[1].lower() not in VIDEO_EXTS:
+        raise ValueError("nome inválido")
+    path = os.path.join(folder, file)
+    total = os.path.getsize(path)
+    with open(path, "rb") as f:
+        f.seek(max(0, int(offset)))
+        data = f.read(max(1, min(int(size), 2 * 1024 * 1024)))
+    return {"data": base64.b64encode(data).decode(), "size": total}

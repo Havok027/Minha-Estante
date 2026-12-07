@@ -1,8 +1,6 @@
-## v0.8.1
+## v0.8.2
 
-- Botões do menu rápido com a mesma largura e alinhamento.
-- Visual mais discreto: menos brilho, sem a borda roxa lateral e sem tons roxos próprios (o roxo vem do seu tema do Steam). O foco continua azul, mais suave.
-- Vídeos voltam a ser salvos como antes, em Vídeos/Minha Estante.
-- Novo "Gerenciar vídeos" no menu rápido: lista os vídeos com miniatura, tamanho e data, e permite apagar.
-- Protagonista dos créditos usa o nome do perfil Steam; o nome pode ser ajustado na janela do vídeo e fica salvo.
-- Botão Live service da janela do jogo não corta mais o texto.
+- Estante e Biblioteca: barra superior com medidor circular em arco (zerados da estante / total da estante, fixo, não muda com filtros) e contagem "N jogos" no lugar do número solto.
+- Botões da barra com ícones discretos e textos curtos, na mesma ordem de antes.
+- "Lombadas" virou um seletor com ícones: Capas | Lado.
+- Gerenciar vídeos com preview: botão Ver abre o vídeo dentro do plugin; também acessível pela janela de vídeo do jogo, mostrando só os vídeos daquele jogo.

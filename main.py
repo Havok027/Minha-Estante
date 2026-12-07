@@ -168,6 +168,10 @@ class Plugin:
         folder, _ = self._video_folder()
         return await asyncio.to_thread(media.list_videos, folder)
 
+    async def read_video_chunk(self, file, offset):
+        folder, _ = self._video_folder()
+        return await asyncio.to_thread(media.read_chunk, folder, str(file), int(offset))
+
     async def delete_video(self, file):
         folder, _ = self._video_folder()
         return await asyncio.to_thread(media.delete_video, folder, str(file))
