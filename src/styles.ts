@@ -433,6 +433,20 @@ export const CSS_GAMER = `
 .ms-stepper .ms-own { height: 52px !important; min-height: 52px !important; font-size: 26px !important; padding: 0 !important; width: auto !important; }
 .ms-stepper-val { text-align: center; font-size: 40px; font-weight: 800; line-height: 1; }
 .ms-stepper-val small { display: block; font-size: 12px; font-weight: 600; opacity: .65; margin-top: 4px; }
+
+/* v0.9.4: página do jogo compacta, para caber inteira na tela do portátil (sem rolar) */
+.ms-win.ms-glass-scope { --ms-h: 38px; padding: 12px 22px 12px !important; }
+.ms-win .ms-win-cover { width: 96px; height: 148px; }
+.ms-win .ms-win-head { gap: 14px; }
+.ms-win .ms-win-info { gap: 2px; }
+.ms-win .ms-win-name { font-size: 20px; }
+.ms-win .ms-win-sub { font-size: 13px; }
+.ms-win .ms-win-line { font-size: 12px; }
+.ms-win .ms-win-panel { gap: 6px; margin-top: 8px; padding: 8px; }
+.ms-win .ms-btnrow .ms-own, .ms-win .ms-win-row .ms-own { font-size: 13px !important; }
+.ms-win .ms-idd-label { padding-top: 0; }
+.ms-win .ms-idd-head { min-height: 38px; padding: 0 14px; }
+.ms-win .ms-win-hint { font-size: 11px; line-height: 1.2; }
 `;
 
 /** Tudo junto, para modais e telas. */
