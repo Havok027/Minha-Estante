@@ -1,4 +1,6 @@
-## v0.9.5
+## v0.9.6
 
-- Platinados: novo filtro "Platinado" na Estante (antes só existia na Biblioteca; tocar no card da Visão geral caía em "Todos").
-- Card Platinados da Visão geral agora mostra o total de jogos platinados, igual à lista que abre ao tocar (antes contava só os do mês/ano e aparecia 0).
+- Platinados: o card da Visão geral volta a seguir o período (Mês, Ano, Tudo). Em "Tudo" contam todos os platinados e zerados, mesmo sem data de conclusão.
+- Postar: voltou a abrir a página do jogo na Steam (a janela do jogo não volta mais sozinha depois de copiar o texto).
+- Avaliação: tudo o que você marca é salvo ao sair da janela, inclusive a última marcação e a nota pessoal.
+- Avaliação: novo botão "Salvar", que salva e fecha sem postar (para preencher só para liberar o vídeo).

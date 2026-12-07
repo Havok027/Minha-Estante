@@ -11,10 +11,10 @@ def _month_index(ts: float) -> int:
 
 
 def _in_period(ts: Optional[int], period: str, now: float) -> bool:
+    if period == "all":
+        return True  # "Tudo": todo jogo concluído conta, mesmo sem data de conclusão
     if ts is None:
         return False
-    if period == "all":
-        return True
     t, n = time.localtime(ts), time.localtime(now)
     if period == "year":
         return t.tm_year == n.tm_year
