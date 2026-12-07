@@ -1,3 +1,3 @@
-## v0.8.8
+## v0.8.9
 
-- Janela do jogo: agora abre em tela cheia (do topo ao rodapé), com rolagem quando o conteúdo é maior que a tela.
+- Meu próximo jogo: "Sortear de novo" agora repete a animação a cada sorteio (antes só mostrava o resultado a partir do segundo).
