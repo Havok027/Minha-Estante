@@ -495,13 +495,14 @@ export const CSS_GAMER = `
 .ms-gs-empty { padding: 14px 4px; opacity: .6; font-size: 13px; }
 
 /* Painel em tela cheia (widgets) */
-.ms-dpage { box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; min-height: 0; }
+.ms-dpage-wrap { height: calc(100vh - 190px); box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; min-height: 0; }
+.ms-dpage { box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .ms-dpage * { box-sizing: border-box; min-width: 0; }
 .ms-dp-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 8px; }
 .ms-dp-head h2 { margin: 0; font-size: 20px; letter-spacing: .4px; }
 .ms-dp-spacer { flex: 1; }
 .ms-dp-head .ms-own { height: 34px !important; min-height: 34px !important; margin: 0 !important; width: auto !important; display: flex !important; align-items: center !important; white-space: nowrap; font-size: 13px !important; }
-.ms-dp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 2px 40px; height: calc(100vh - 150px); }
+.ms-dp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 2px 40px; height: 100%; }
 .ms-dgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 116px; grid-auto-flow: row dense; gap: 10px; }
 .ms-w { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 16px; display: flex; flex-direction: column; }
 .ms-w > .ms-panel, .ms-w > .ms-tiles { flex: 1; min-height: 0; overflow: hidden; margin: 0; }
@@ -516,6 +517,15 @@ export const CSS_GAMER = `
 .ms-w .ms-gs-row { flex: 1; min-height: 0; overflow-y: hidden; }
 .ms-w .ms-next { overflow-y: auto; }
 .ms-w .ms-top-list { overflow-y: auto; }
+.ms-w .ms-ratio { flex: 1; min-height: 0; display: flex; align-items: center; gap: 18px; }
+.ms-ratio svg { flex: 0 0 auto; height: 100%; max-height: 190px; aspect-ratio: 1; }
+.ms-ratio-list { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ms-ratio-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.ms-ratio-row i { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+.ms-ratio-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ms-ratio-name small { font-size: 11px; font-weight: 600; opacity: .6; }
+.ms-ratio-row b { font-size: 20px; }
+.ms-ratio-pct { min-width: 40px; text-align: right; font-size: 12px; opacity: .65; }
 .ms-w .ms-wstatus { display: flex; align-items: stretch; }
 .ms-w .ms-wstatus .ms-tiles { flex: 1; align-content: stretch; }
 .ms-w .ms-tile { padding: 8px 10px; }

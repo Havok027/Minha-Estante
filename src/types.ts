@@ -88,6 +88,7 @@ export interface Dashboard {
   hours_min: number;
   streak: number;
   counts: { playing: number; queue: number; dropped: number };
+  ratio: { finished: number; platinum: number; playing: number; dropped: number };
   live: number;
   current_id: number | null;
   mapped: number;

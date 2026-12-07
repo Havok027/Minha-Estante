@@ -1,4 +1,4 @@
-import { DialogButton, Focusable, ModalRoot, Navigation, showModal } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import GamesStrip from "./GamesStrip";
@@ -9,16 +9,15 @@ import { localeTag, t, useLang } from "./i18n";
 import { useCandidates, useDashboard } from "./insights";
 import { formatHours } from "./logic";
 import NextGame from "./NextGame";
-import { getPanelPeriod } from "./panelNav";
+import RatioChart from "./RatioChart";
 import Ring from "./Ring";
-import { requestTab, saveSetting, useGames, useSettings } from "./store";
-import { CSS_ALL } from "./styles";
+import { saveSetting, useGames, useSettings } from "./store";
 import { ACCENT, BTN, BTN_ON, LIVE_COLOR, LIVE_ICON, STATUS_COLORS, STATUS_ICONS } from "./theme";
-import { ROUTE } from "./types";
 import type { Dashboard, Game, Period } from "./types";
+import type { PickKey } from "./Dashboard";
 import { GButton, Skin } from "./ui";
 
-type WId = "goal" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip";
+type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip";
 interface Item {
   id: WId;
   size: string; // "colunas x linhas"
@@ -27,6 +26,7 @@ interface Item {
 /** Tamanhos permitidos de cada widget (colunas x linhas); o primeiro é o padrão ao adicionar. */
 const SIZES: Record<WId, string[]> = {
   goal: ["2x2", "2x1"],
+  ratio: ["2x2", "4x2"],
   chart: ["2x2", "4x2", "2x3"],
   hours: ["1x1", "2x1"],
   streak: ["1x1", "2x1"],
@@ -39,7 +39,8 @@ const SIZES: Record<WId, string[]> = {
 
 const DEFAULT_LAYOUT: Item[] = [
   { id: "goal", size: "2x2" },
-  { id: "chart", size: "2x2" },
+  { id: "ratio", size: "2x2" },
+  { id: "chart", size: "4x2" },
   { id: "hours", size: "1x1" },
   { id: "streak", size: "1x1" },
   { id: "current", size: "2x1" },
@@ -54,6 +55,7 @@ const ALL_IDS = Object.keys(SIZES) as WId[];
 const wName = (id: WId): string =>
   ({
     goal: t("w_goal"),
+    ratio: t("ratio_title"),
     chart: t("chart_title"),
     hours: t("hours_played"),
     streak: t("streak"),
@@ -119,6 +121,7 @@ interface Ctx {
   period: Period;
   size: string;
   decideCount: number;
+  onPick: (k: PickKey) => void;
 }
 
 function renderWidget(id: WId, c: Ctx): ReactNode {
@@ -148,6 +151,14 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
             </DialogButton>
           ) : null}
         </div>
+      </div>
+    );
+  }
+  if (id === "ratio") {
+    return (
+      <div className="ms-panel ms-chartp">
+        <div className="ms-chartp-title">{t("ratio_title")} · {t(`period_${period}`)}</div>
+        <RatioChart ratio={d.ratio} />
       </div>
     );
   }
@@ -230,10 +241,7 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
       { key: "live", label: t("ct_live"), value: d.live ?? 0, color: LIVE_COLOR, icon: LIVE_ICON },
       ...(c.decideCount > 0 ? [{ key: "decide", label: t("ct_decide"), value: c.decideCount, color: ACCENT, icon: "🔎" }] : []),
     ];
-    const pick = (k: string) => {
-      requestTab(k === "decide" ? "decide" : k === "dropped" ? "library:dropped" : `all:${k}`);
-      Navigation.Navigate(ROUTE);
-    };
+    const pick = (k: string) => c.onPick(k as PickKey);
     const cols = size === "4x1" ? tiles.length : size === "2x2" ? 2 : 4;
     return (
       <div className="ms-panel ms-wstatus">
@@ -257,13 +265,12 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
   return <GamesStrip games={games} period={period} onOpen={(g) => openGameMenu(g)} />;
 }
 
-/** Painel em tela cheia: widgets que podem ser reordenados, redimensionados, removidos e adicionados. */
-export default function DashPanel() {
+/** Visão geral em tela cheia: widgets que podem ser reordenados, redimensionados, removidos e adicionados. */
+export default function DashPanel({ period, onPeriod, onPick }: { period: Period; onPeriod: (p: Period) => void; onPick: (k: PickKey) => void }) {
   useLang();
   const settings = useSettings();
   const games = useGames();
   const candidates = useCandidates();
-  const [period, setPeriod] = useState<Period>(getPanelPeriod());
   const [edit, setEdit] = useState(false);
   const d = useDashboard(period);
   const layout = useMemo(() => loadLayout(settings.dash_layout), [settings.dash_layout]);
@@ -287,17 +294,15 @@ export default function DashPanel() {
   const addWidget = (id: WId) => save([...layout, { id, size: SIZES[id][0] }]);
 
   return (
-    <div className="ms-dpage ms-glass-scope" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
-      <style>{CSS_ALL}</style>
+    <div className="ms-dpage">
       <div className="ms-dp-head">
-        <h2>{t("panel_title")}</h2>
         <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>
           {PERIODS.map((p) => (
             <DialogButton
               key={p}
               className="ms-own ms-glow"
               style={{ ...(p === period ? BTN_ON : BTN), padding: "4px 18px" }}
-              onClick={() => setPeriod(p)}
+              onClick={() => onPeriod(p)}
             >
               {t(`period_${p}`)}
             </DialogButton>
@@ -327,7 +332,7 @@ export default function DashPanel() {
               const [c, r] = it.size.split("x").map(Number);
               return (
                 <div key={it.id} className={edit ? "ms-w editing" : "ms-w"} style={{ gridColumn: `span ${c}`, gridRow: `span ${r}` }}>
-                  {renderWidget(it.id, { d, games, period, size: it.size, decideCount: candidates.length })}
+                  {renderWidget(it.id, { d, games, period, size: it.size, decideCount: candidates.length, onPick })}
                   {edit ? (
                     <div className="ms-w-edit">
                       <span className="ms-w-name">

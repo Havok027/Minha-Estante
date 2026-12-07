@@ -1,17 +1,21 @@
 import { Navigation } from "@decky/ui";
-import { PANEL_ROUTE } from "./types";
+import { requestTab } from "./store";
+import { ROUTE } from "./types";
 import type { Period } from "./types";
 
-let period: Period = "month";
+let pending: Period | null = null;
 
-/** Período com que o Painel abre (o mesmo que estava na Visão geral). */
-export function getPanelPeriod(): Period {
-  return period;
+/** Período pedido por quem abriu a Visão geral (consumido uma vez pela página). */
+export function takePanelPeriod(): Period | null {
+  const p = pending;
+  pending = null;
+  return p;
 }
 
-/** Abre o Painel em tela cheia; no menu rápido fecha o painel lateral antes. */
+/** Abre a Visão geral (versão completa) em tela cheia no período dado; no menu rápido fecha o painel lateral antes. */
 export function openPanel(p: Period, fromQam?: boolean) {
-  period = p;
+  pending = p;
+  requestTab("overview");
   if (fromQam) Navigation.CloseSideMenus();
-  Navigation.Navigate(PANEL_ROUTE);
+  Navigation.Navigate(ROUTE);
 }

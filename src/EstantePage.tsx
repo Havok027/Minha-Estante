@@ -1,12 +1,13 @@
 import { Tabs } from "@decky/ui";
 import { useEffect, useMemo, useState } from "react";
 import CandidateList from "./ConfirmList";
-import Dashboard from "./Dashboard";
+import DashPanel from "./DashPanel";
 import type { PickKey } from "./Dashboard";
 import { openGameMenu } from "./GameMenu";
 import { useT } from "./i18n";
 import { useCandidates } from "./insights";
 import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, nextOf } from "./logic";
+import { takePanelPeriod } from "./panelNav";
 import Shelf from "./Shelf";
 import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
 import { CSS_ALL } from "./styles";
@@ -33,6 +34,8 @@ export default function EstantePage() {
   useEffect(() => {
     // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
     const id = takeTabRequest();
+    const p = takePanelPeriod();
+    if (p) setPeriod(p);
     if (id) openTarget(id);
   }, [request]);
 
@@ -110,8 +113,8 @@ export default function EstantePage() {
     if (id !== active) return <div />;
     if (id === "overview") {
       return (
-        <div className="ms-scroll">
-          <Dashboard period={period} onPeriod={setPeriod} decideCount={candidates.length} onPick={pick} />
+        <div className="ms-dpage-wrap">
+          <DashPanel period={period} onPeriod={setPeriod} onPick={pick} />
         </div>
       );
     }
