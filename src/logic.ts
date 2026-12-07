@@ -7,7 +7,7 @@ export const FILTERS: StatusFilter[] = [
 
 /** Estados que ficam na estante (Desisti e "sem estado" só aparecem na Biblioteca). */
 export const SHELF_STATUSES: Status[] = ["playing", "finished", "platinum", "queue"];
-export const SHELF_FILTERS: StatusFilter[] = ["all", "playing", "finished", "queue", "live"];
+export const SHELF_FILTERS: StatusFilter[] = ["all", "playing", "finished", "platinum", "queue", "live"];
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
