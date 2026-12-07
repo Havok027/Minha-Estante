@@ -1,0 +1,249 @@
+import { scheduleMusic } from "./music";
+import type { MusicId } from "./music";
+
+export interface CreditBlock {
+  label: string;
+  value: string;
+}
+
+export interface CreditsData {
+  title: string;
+  subtitle: string; // ex.: ZERADO EM 06 · DEZ · 2026
+  coverUrl: string | null;
+  blocks: CreditBlock[];
+}
+
+const W = 720;
+const H = 1280;
+const FPS = 30;
+const SPEED = 95; // px por segundo
+const GOLD = "#e8a33d";
+
+function loadImage(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    setTimeout(() => resolve(null), 6000);
+    img.src = url;
+  });
+}
+
+interface Item {
+  kind: "cover" | "title" | "sub" | "block" | "end";
+  y: number;
+  block?: CreditBlock;
+  lines?: string[];
+}
+
+/** Quebra o texto em linhas que cabem na largura (palavras longas são cortadas). */
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split(/\n/)) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width <= maxW) {
+        line = test;
+        continue;
+      }
+      if (line) out.push(line);
+      line = fitText(ctx, word, maxW);
+    }
+    out.push(line);
+  }
+  return out.length ? out.slice(0, 14) : [""];
+}
+
+function layout(
+  d: CreditsData, hasCover: boolean, ctx: CanvasRenderingContext2D
+): { items: Item[]; endY: number } {
+  const items: Item[] = [];
+  let y = H + 60;
+  if (hasCover) {
+    items.push({ kind: "cover", y });
+    y += 420;
+  }
+  items.push({ kind: "title", y });
+  y += 70;
+  items.push({ kind: "sub", y });
+  y += 150;
+  ctx.font = "500 38px sans-serif";
+  for (const b of d.blocks) {
+    const lines = wrapLines(ctx, b.value, W - 90);
+    items.push({ kind: "block", y, block: b, lines });
+    y += 100 + lines.length * 48;
+  }
+  items.push({ kind: "end", y: y + 20 });
+  return { items, endY: y + 20 };
+}
+
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number): string {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let s = text;
+  while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
+  return s + "…";
+}
+
+function draw(
+  ctx: CanvasRenderingContext2D, d: CreditsData, cover: HTMLImageElement | null,
+  items: Item[], scroll: number, t: number
+): void {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const cx = W / 2;
+  for (const it of items) {
+    const y = it.y - scroll;
+    if (y < -300 || y > H + 300) continue;
+    if (it.kind === "cover" && cover) {
+      const w = 260;
+      const h = 390;
+      ctx.shadowColor = "rgba(255,255,255,.18)";
+      ctx.shadowBlur = 30;
+      ctx.drawImage(cover, cx - w / 2, y, w, h);
+      ctx.shadowBlur = 0;
+    } else if (it.kind === "title") {
+      ctx.fillStyle = "#fff";
+      ctx.font = "700 60px sans-serif";
+      ctx.fillText(fitText(ctx, d.title, W - 80), cx, y);
+    } else if (it.kind === "sub") {
+      ctx.fillStyle = GOLD;
+      ctx.font = "600 24px sans-serif";
+      ctx.fillText(fitText(ctx, d.subtitle, W - 80), cx, y);
+    } else if (it.kind === "block" && it.block) {
+      ctx.fillStyle = "#8a8a8a";
+      ctx.font = "600 20px sans-serif";
+      ctx.fillText(it.block.label.toUpperCase().split("").join("\u200A"), cx, y);
+      ctx.fillStyle = "#fff";
+      ctx.font = "500 38px sans-serif";
+      (it.lines ?? [it.block.value]).forEach((ln, i) => ctx.fillText(ln, cx, y + 52 + i * 48));
+    } else if (it.kind === "end") {
+      ctx.fillStyle = "#fff";
+      ctx.font = "700 54px sans-serif";
+      ctx.fillText("Fim.", cx, y);
+    }
+  }
+  // desbotado no topo e na base
+  for (const [y0, y1, a, b] of [[0, 190, 1, 0], [H - 190, H, 0, 1]] as const) {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, `rgba(0,0,0,${a})`);
+    g.addColorStop(1, `rgba(0,0,0,${b})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y0, W, y1 - y0);
+  }
+  ctx.fillStyle = "#777";
+  ctx.font = "600 17px sans-serif";
+  ctx.fillText("C R É D I T O S   F I N A I S", cx, 48);
+  // fio dourado lateral, como no app
+  ctx.fillStyle = GOLD;
+  ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 2);
+  ctx.fillRect(W - 22, H * 0.2, 3, H * 0.22);
+  ctx.globalAlpha = 1;
+}
+
+function pickMime(): string {
+  const list = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4",
+    "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm",
+  ];
+  const R: any = (window as any).MediaRecorder;
+  return list.find((m) => R?.isTypeSupported?.(m)) ?? "video/webm";
+}
+
+/** Desenha os créditos subindo (como o "Rolar os créditos" do app), grava com a música escolhida e devolve o vídeo. */
+export async function renderCredits(
+  d: CreditsData, music: MusicId, onProgress: (p: number) => void, onPoster?: (b64: string) => void
+): Promise<Blob> {
+  const cover = d.coverUrl ? await loadImage(d.coverUrl) : null;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas indisponível");
+  const { items, endY } = layout(d, !!cover, ctx);
+  const endScroll = endY - H / 2;
+  const seconds = endScroll / SPEED + 3.5;
+
+  const stream: MediaStream = (canvas as any).captureStream(FPS);
+
+  let ac: AudioContext | null = null;
+  if (music !== "mudo") {
+    try {
+      const Ctor = (window as any).AudioContext ?? (window as any).webkitAudioContext;
+      ac = new Ctor() as AudioContext;
+      const dest = ac.createMediaStreamDestination();
+      scheduleMusic(ac, dest, music, seconds);
+      dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+    } catch (e) {
+      console.warn("[Minha Estante] sem áudio no vídeo", e);
+      ac = null;
+    }
+  }
+
+  const rec = new MediaRecorder(stream, { mimeType: pickMime(), videoBitsPerSecond: 2_500_000 });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise<Blob>((resolve, reject) => {
+    rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType || "video/webm" }));
+    rec.onerror = () => reject(new Error("falha ao gravar"));
+  });
+
+  let posterDone = false;
+  const snapshot = () => {
+    // miniatura (JPEG pequeno) do quadro de abertura, para o gerenciador de vídeos
+    try {
+      const small = document.createElement("canvas");
+      small.width = 135;
+      small.height = Math.round((135 * H) / W);
+      small.getContext("2d")?.drawImage(canvas, 0, 0, small.width, small.height);
+      onPoster?.(small.toDataURL("image/jpeg", 0.7).split(",")[1]);
+    } catch {
+      /* sem miniatura */
+    }
+  };
+
+  const start = performance.now();
+  rec.start(500);
+  await new Promise<void>((resolve) => {
+    const tick = () => {
+      const t = (performance.now() - start) / 1000;
+      draw(ctx, d, cover, items, Math.min(endScroll, t * SPEED), t);
+      if (!posterDone && t >= 1.2) {
+        posterDone = true;
+        snapshot();
+      }
+      onProgress(Math.min(1, t / seconds));
+      if (t >= seconds) {
+        clearInterval(timer);
+        resolve();
+      }
+    };
+    const timer = setInterval(tick, 1000 / FPS);
+    tick();
+  });
+  rec.stop();
+  const blob = await done;
+  stream.getTracks().forEach((tr) => tr.stop());
+  void ac?.close();
+  return blob;
+}
+
+/** Envia o vídeo ao backend em pedaços (base64) e devolve o caminho do arquivo salvo. */
+export async function uploadVideo(
+  blob: Blob, name: string, send: (name: string, index: number, b64: string, ext: string) => Promise<string>
+): Promise<string> {
+  const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  const STEP = 3 * 65536; // múltiplo de 3: cada pedaço vira base64 sem sobras
+  let path = "";
+  for (let i = 0, n = 0; i < buf.length; i += STEP, n++) {
+    const slice = buf.subarray(i, i + STEP);
+    let bin = "";
+    for (let k = 0; k < slice.length; k += 8192) bin += String.fromCharCode(...slice.subarray(k, k + 8192));
+    path = await send(name, n, btoa(bin), ext);
+  }
+  return path;
+}

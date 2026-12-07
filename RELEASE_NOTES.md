@@ -1,6 +1,5 @@
-## v0.8.2
+## v0.8.3
 
-- Estante e Biblioteca: barra superior com medidor circular em arco (zerados da estante / total da estante, fixo, não muda com filtros) e contagem "N jogos" no lugar do número solto.
-- Botões da barra com ícones discretos e textos curtos, na mesma ordem de antes.
-- "Lombadas" virou um seletor com ícones: Capas | Lado.
-- Gerenciar vídeos com preview: botão Ver abre o vídeo dentro do plugin; também acessível pela janela de vídeo do jogo, mostrando só os vídeos daquele jogo.
+- Estante e Biblioteca com painel lateral: medidor circular (zerados / total da estante), modo de visualização com ícones e os botões de ação (Sincronizar, Adicionar jogo, Gerenciar vídeos, Reiniciar progresso e Idioma) no novo estilo.
+- Menu rápido com os mesmos botões, ícones e tópicos "Ações" e "Ajustes" organizando tudo.
+- Ordenar e filtrar em listas suspensas com lupa; a lupa abre o campo "Buscar jogo...".
