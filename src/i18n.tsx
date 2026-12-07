@@ -79,6 +79,7 @@ const pt: Dict = {
   videos_delete: "Apagar", videos_delete_title: "Apagar vídeo?", videos_delete_desc: "\"{name}\" será apagado do aparelho.",
   video_name_label: "Nome nos créditos",
   done_label: "Zerados", games_count: "{n} jogos", view_side: "Lado", video_play: "Ver", video_pause: "Pausar", video_loading: "Carregando vídeo… {p}%", video_too_big: "Vídeo grande demais para o preview.",
+  view_mode: "Modo de Visualização", view_now: "Visualização: {v}", actions_title: "Ações", settings_title: "Ajustes", search_game: "Buscar jogo...", games_word: "Jogos",
   not_on_shelf: "Fora da estante", hltb_wait: "Buscando tempos…", sign: "by Havok027",
 
 };
@@ -158,6 +159,7 @@ const en: Dict = {
   videos_delete: "Delete", videos_delete_title: "Delete video?", videos_delete_desc: "\"{name}\" will be deleted from the device.",
   video_name_label: "Name in the credits",
   done_label: "Finished", games_count: "{n} games", view_side: "Side", video_play: "View", video_pause: "Pause", video_loading: "Loading video… {p}%", video_too_big: "Video too large to preview.",
+  view_mode: "View mode", view_now: "View: {v}", actions_title: "Actions", settings_title: "Settings", search_game: "Search game...", games_word: "Games",
   not_on_shelf: "Not on shelf", hltb_wait: "Looking up times…", sign: "by Havok027",
 
 };
@@ -237,6 +239,7 @@ const es: Dict = {
   videos_delete: "Borrar", videos_delete_title: "¿Borrar vídeo?", videos_delete_desc: "\"{name}\" se borrará del dispositivo.",
   video_name_label: "Nombre en los créditos",
   done_label: "Terminados", games_count: "{n} juegos", view_side: "Lado", video_play: "Ver", video_pause: "Pausa", video_loading: "Cargando vídeo… {p}%", video_too_big: "Vídeo demasiado grande para la vista previa.",
+  view_mode: "Modo de vista", view_now: "Vista: {v}", actions_title: "Acciones", settings_title: "Ajustes", search_game: "Buscar juego...", games_word: "Juegos",
   not_on_shelf: "Fuera de la estantería", hltb_wait: "Buscando tiempos…", sign: "by Havok027",
 
 };

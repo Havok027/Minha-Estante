@@ -1,18 +1,14 @@
-import { ConfirmModal, Navigation, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
+import { Navigation, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
-import AddGameModal from "./AddGameModal";
+import { FaBookOpen } from "react-icons/fa";
+import { LanguagePicker, useActions } from "./Actions";
 import Dashboard from "./Dashboard";
 import GameDetail from "./GameDetail";
 import HelpModal from "./HelpModal";
-import VideosModal from "./VideosModal";
-import { getLanguagePref, t, useT } from "./i18n";
-import type { LangPref } from "./i18n";
+import { t, useT } from "./i18n";
 import { useCandidates } from "./insights";
 import { useRunningAppId } from "./running";
-import {
-  requestTab, resetAll, saveLanguage, saveSetting, scheduleSync, syncNow, useGames,
-  useHltbProgress, useSettings,
-} from "./store";
+import { requestTab, saveSetting, scheduleSync, useGames, useSettings } from "./store";
 import InlineDropdown from "./dropdown";
 import { CSS_ALL } from "./styles";
 import { GButton } from "./ui";
@@ -33,7 +29,7 @@ export default function QamPanel() {
   useT();
   const games = useGames();
   const settings = useSettings();
-  const progress = useHltbProgress();
+  const actions = useActions();
   const candidates = useCandidates();
   const runningId = useRunningAppId();
   const [period, setPeriod] = useState<Period>("month");
@@ -45,12 +41,6 @@ export default function QamPanel() {
     if (runningId !== null && !running) scheduleSync(800);
   }, [runningId, running]);
 
-  const langs = [
-    { data: "auto", label: t("lang_auto") },
-    { data: "pt", label: "Português" },
-    { data: "en", label: "English" },
-    { data: "es", label: "Español" },
-  ];
   const thresholds = THRESHOLDS.map((n) => ({ data: n, label: `${n}%` }));
 
   return (
@@ -79,9 +69,11 @@ export default function QamPanel() {
         </PanelSectionRow>
       </PanelSection>
       <PanelSection>
+        <div className="ms-topic">{t("actions_title")}</div>
         <PanelSectionRow>
           <GButton
             on
+            icon={<FaBookOpen />}
             onClick={() => {
               Navigation.CloseSideMenus();
               Navigation.Navigate(ROUTE);
@@ -90,34 +82,14 @@ export default function QamPanel() {
             {t("open_shelf")}
           </GButton>
         </PanelSectionRow>
-        <PanelSectionRow>
-          <GButton onClick={() => void syncNow()}>
-            {progress ? `${t("sync")} · ${t("hltb_progress", { done: progress.done, total: progress.total })}` : t("sync")}
-          </GButton>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <GButton onClick={() => showModal(<AddGameModal />)}>{t("add_game")}</GButton>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <GButton onClick={() => showModal(<VideosModal />)}>{t("videos_manage")}</GButton>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <GButton
-            onClick={() =>
-              showModal(
-                <ConfirmModal
-                  strTitle={t("reset_title")}
-                  strDescription={t("reset_desc")}
-                  strOKButtonText={t("reset_ok")}
-                  bDestructiveWarning
-                  onOK={() => void resetAll()}
-                />
-              )
-            }
-          >
-            {t("reset")}
-          </GButton>
-        </PanelSectionRow>
+        {actions.map((a) => (
+          <PanelSectionRow key={a.id}>
+            <GButton icon={a.icon} onClick={a.run}>
+              {a.label}
+            </GButton>
+          </PanelSectionRow>
+        ))}
+        <div className="ms-topic">{t("settings_title")}</div>
         <PanelSectionRow>
           <InlineDropdown
             label={t("confirm_threshold")}
@@ -128,12 +100,7 @@ export default function QamPanel() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <InlineDropdown
-            label={t("language")}
-            options={langs}
-            selected={getLanguagePref()}
-            onChange={(l) => void saveLanguage(l as LangPref)}
-          />
+          <LanguagePicker />
         </PanelSectionRow>
       </PanelSection>
       <div className="ms-sign">{t("sign")}</div>

@@ -25,6 +25,7 @@ export default function EstantePage() {
   const [period, setPeriod] = useState<Period>("month");
   const [sort, setSort] = useState<SortMode>("manual");
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
@@ -62,15 +63,16 @@ export default function EstantePage() {
   const effFilter = filters.includes(filter) ? filter : "all";
   const shelfView: ShelfView = settings.shelf_view === "spines" ? "spines" : "covers";
 
-  const view = useMemo(
-    () =>
+  const view = useMemo(() => {
+    const base =
       active === "library"
         ? applyView(games, "all", effFilter, sort)
         : active === "all"
         ? applyView(shelf, "all", effFilter, sort)
-        : [],
-    [games, shelf, active, effFilter, sort]
-  );
+        : [];
+    const q = query.trim().toLowerCase();
+    return q ? base.filter((g) => g.name.toLowerCase().includes(q)) : base;
+  }, [games, shelf, active, effFilter, sort, query]);
 
   const pick = (k: PickKey) => {
     if (k === "decide") setTab("decide");
@@ -114,9 +116,14 @@ export default function EstantePage() {
         view={shelfView}
         onView={(v) => void saveSetting("shelf_view", v)}
         onReorder={sort === "manual" && id === "all" ? (ids) => void moveGames(ids) : undefined}
-        filterText={t(effFilter === "all" || effFilter === "none" ? `filter_${effFilter}` : `st_${effFilter}`)}
-        onFilter={nextFilter}
-        sortText={t(`sort_${sort}`)}
+        sort={sort}
+        sortOptions={SORTS.map((s) => ({ data: s, label: t(`sort_${s}`) }))}
+        onSortChange={setSort}
+        filter={effFilter}
+        filterOptions={filters.map((f) => ({ data: f, label: t(f === "all" || f === "none" ? `filter_${f}` : `st_${f}`) }))}
+        onFilterChange={setFilter}
+        query={query}
+        onQuery={setQuery}
         gauge={gauge}
         onSort={nextSort}
       />

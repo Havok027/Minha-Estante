@@ -1,14 +1,15 @@
-import { DialogButton, Focusable, showModal } from "@decky/ui";
+import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { memo, useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent, RefObject } from "react";
-import { FaFilter, FaGripLinesVertical, FaPlus, FaSortAmountDown, FaSyncAlt, FaThLarge } from "react-icons/fa";
-import AddGameModal from "./AddGameModal";
+import { FaFilter, FaGripLinesVertical, FaSearch, FaSortAmountDown, FaThLarge } from "react-icons/fa";
+import { LanguagePicker, useActions } from "./Actions";
+import InlineDropdown from "./dropdown";
 import GameCard from "./GameCard";
 import type { OpenFn } from "./GameCard";
 import { t, useLang, useT } from "./i18n";
-import { syncNow } from "./store";
 import { BTN, BTN_ON } from "./theme";
-import type { Game, ShelfView } from "./types";
+import { GButton } from "./ui";
+import type { Game, ShelfView, SortMode, StatusFilter } from "./types";
 
 interface Props {
   games: Game[];
@@ -17,44 +18,49 @@ interface Props {
   onView: (v: ShelfView) => void;
   /** Só na ordem manual: segurar e arrastar muda a posição. */
   onReorder?: (ids: number[]) => void;
-  filterText?: string;
-  onFilter?: () => void;
-  sortText?: string;
-  onSort?: () => void;
+  sort: SortMode;
+  sortOptions: { data: SortMode; label: string }[];
+  onSortChange: (s: SortMode) => void;
+  filter: StatusFilter;
+  filterOptions: { data: StatusFilter; label: string }[];
+  onFilterChange: (f: StatusFilter) => void;
+  query: string;
+  onQuery: (q: string) => void;
   /** Zerados da estante / total da estante (fixo, não muda com filtro nem aba). */
   gauge?: { done: number; total: number };
 }
 
-/** Medidor em arco (270°), no estilo de potência: preenche com a proporção de zerados da estante. */
-function Gauge({ done, total, shown }: { done: number; total: number; shown: number }) {
+/** Medidor em arco (270°), estilo potência: zerados da estante / total da estante. */
+function Gauge({ done, total }: { done: number; total: number }) {
   const t = useT();
   const p = total > 0 ? Math.min(1, done / total) : 0;
-  const R = 24;
+  const R = 80;
   const C = 2 * Math.PI * R;
   const arc = 0.75 * C;
   return (
-    <div className="ms-gauge">
-      <svg viewBox="0 0 60 60" aria-hidden="true">
+    <div className="ms-gauge-big">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
         <defs>
           <linearGradient id="msgrad" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#4b6bff" />
-            <stop offset="100%" stopColor="#9b7bff" />
+            <stop offset="0%" stopColor="#3b6cff" />
+            <stop offset="100%" stopColor="#7fd0ff" />
           </linearGradient>
         </defs>
-        <g transform="rotate(135 30 30)" fill="none" strokeWidth="6" strokeLinecap="round">
-          <circle cx="30" cy="30" r={R} stroke="rgba(255,255,255,.14)" strokeDasharray={`${arc} ${C}`} />
-          {p > 0 ? <circle cx="30" cy="30" r={R} stroke="url(#msgrad)" strokeDasharray={`${arc * p} ${C}`} /> : null}
+        <g transform="rotate(135 100 100)" fill="none" strokeWidth="18" strokeLinecap="round">
+          <circle cx="100" cy="100" r={R} stroke="rgba(80,90,200,.28)" strokeDasharray={`${arc} ${C}`} />
+          {p > 0 ? <circle cx="100" cy="100" r={R} stroke="url(#msgrad)" strokeDasharray={`${arc * p} ${C}`} /> : null}
         </g>
-        <text x="30" y="34" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff">
-          {Math.round(p * 100)}%
+        <text x="100" y="108" textAnchor="middle" fill="#fff">
+          <tspan fontSize="48" fontWeight="800">{done}</tspan>
+          <tspan fontSize="24" dx="6" opacity=".8">/ {total}</tspan>
+        </text>
+        <text x="100" y="148" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" opacity=".85" letterSpacing="1">
+          {t("games_word").toUpperCase()}
+        </text>
+        <text x="100" y="166" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" opacity=".85" letterSpacing="1">
+          {t("done_label").toUpperCase()}
         </text>
       </svg>
-      <div className="ms-gauge-txt">
-        <b>
-          {done}/{total} {t("done_label")}
-        </b>
-        <span>{t("games_count", { n: shown })}</span>
-      </div>
     </div>
   );
 }
@@ -78,7 +84,12 @@ function cellAt(x: number, y: number, skip: HTMLElement): HTMLElement | null {
   return hit;
 }
 
-function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilter, sortText, onSort, gauge }: Props) {
+function ShelfBase({
+  games, onOpen, view, onView, onReorder, sort, sortOptions, onSortChange, filter, filterOptions, onFilterChange,
+  query, onQuery, gauge,
+}: Props) {
+  const actions = useActions();
+  const [searching, setSearching] = useState(query !== "");
   const lang = useLang();
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -160,40 +171,25 @@ function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilte
   };
 
   return (
-    <div className="ms-scroll">
-      <Focusable className="ms-toolbar" {...({ "flow-children": "horizontal" } as any)}>
-        {gauge ? <Gauge done={gauge.done} total={gauge.total} shown={games.length} /> : <span className="ms-count">{t("games_count", { n: games.length })}</span>}
-        {onFilter ? (
-          <DialogButton className="ms-own" style={BTN} onClick={onFilter} aria-label={t("filter")}>
-            <FaFilter />
-            <span>{filterText}</span>
-          </DialogButton>
-        ) : null}
-        {onSort ? (
-          <DialogButton className="ms-own" style={BTN} onClick={onSort} aria-label={t("sort")}>
-            <FaSortAmountDown />
-            <span>{sortText}</span>
-          </DialogButton>
-        ) : null}
-        <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)}>
-          <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")}>
-            <FaThLarge />
-            <span>{t("view_covers")}</span>
-          </DialogButton>
-          <DialogButton className="ms-own" style={view === "spines" ? BTN_ON : BTN} aria-label={t("view_spines")} onClick={() => onView("spines")}>
-            <FaGripLinesVertical />
-            <span>{t("view_side")}</span>
-          </DialogButton>
-        </Focusable>
-        <DialogButton className="ms-own" style={BTN} onClick={() => void syncNow()}>
-          <FaSyncAlt />
-          <span>{t("sync")}</span>
+    <div className="ms-split">
+      <div className="ms-main">
+      <div className="ms-filterbar">
+        <InlineDropdown options={sortOptions} selected={sort} onChange={onSortChange} icon={<FaSortAmountDown />} />
+        <InlineDropdown options={filterOptions} selected={filter} onChange={onFilterChange} icon={<FaFilter />} />
+        <DialogButton
+          className="ms-own ms-glow"
+          style={searching || query ? BTN_ON : BTN}
+          aria-label={t("search")}
+          onClick={() => setSearching((v) => !v)}
+        >
+          <FaSearch />
         </DialogButton>
-        <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<AddGameModal />)}>
-          <FaPlus />
-          <span>{t("add_game")}</span>
-        </DialogButton>
-      </Focusable>
+      </div>
+      {searching || query ? (
+        <div className="ms-searchrow">
+          <TextField value={query} placeholder={t("search_game")} onChange={(e) => onQuery(e.target.value)} />
+        </div>
+      ) : null}
       {onReorder ? <div className="ms-drag-hint">{t("drag_hint")}</div> : null}
       {games.length === 0 ? (
         <div className="ms-empty">{t("no_games")}</div>
@@ -221,6 +217,29 @@ function ShelfBase({ games, onOpen, view, onView, onReorder, filterText, onFilte
         </Focusable>
       )}
       <DropMarker id={dropId} root={grid} />
+      </div>
+      <aside className="ms-side">
+        {gauge ? <Gauge done={gauge.done} total={gauge.total} /> : null}
+        <div className="ms-side-row">
+          <b>{t("view_mode")}</b>
+          <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)}>
+            <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")}>
+              <FaThLarge />
+            </DialogButton>
+            <DialogButton className="ms-own" style={view === "spines" ? BTN_ON : BTN} aria-label={t("view_spines")} onClick={() => onView("spines")}>
+              <FaGripLinesVertical />
+            </DialogButton>
+          </Focusable>
+        </div>
+        <div className="ms-side-cap">{t("view_now", { v: view === "covers" ? t("view_covers") : t("view_spines") })}</div>
+        <div className="ms-topic">{t("actions_title")}</div>
+        {actions.map((a) => (
+          <GButton key={a.id} icon={a.icon} onClick={a.run}>
+            {a.label}
+          </GButton>
+        ))}
+        <LanguagePicker />
+      </aside>
     </div>
   );
 }
