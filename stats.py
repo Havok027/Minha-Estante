@@ -77,6 +77,24 @@ def hours_series(rows: List[Dict[str, Any]], period: str, now: float) -> Dict[st
     }
 
 
+def ratio(games: List[Dict[str, Any]], period: str, now: float) -> Dict[str, int]:
+    """Relação Zerados / Jogando / Desisti no período.
+    Zerados (inclui platinados) usa a data de conclusão; Desisti, a data em que foi para Desisti;
+    Jogando, o último dia jogado. Em "Tudo" entram todos, mesmo sem data."""
+    def pick(status, field):
+        return [g for g in games if g.get("status") in status and _in_period(g.get(field) or None, period, now)]
+
+    done = pick(DONE, "finished_at")
+    playing = pick(("playing",), "last_played")
+    dropped = pick(("dropped",), "dropped_at")
+    return {
+        "finished": len(done),
+        "platinum": sum(1 for g in done if g.get("status") == "platinum"),
+        "playing": len(playing),
+        "dropped": len(dropped),
+    }
+
+
 def dashboard(
     games: List[Dict[str, Any]],
     period: str,
@@ -111,6 +129,7 @@ def dashboard(
             "queue": sum(1 for g in games if g.get("status") == "queue"),
             "dropped": sum(1 for g in games if g.get("status") == "dropped"),
         },
+        "ratio": ratio(games, period, now),
         "live": sum(1 for g in games if g.get("status") and g.get("is_live")),
         "current_id": current["id"] if current else None,
         "mapped": len(games),

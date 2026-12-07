@@ -1,5 +1,6 @@
-## v0.9.8
+## v0.9.9
 
-- Menu rápido e Visão geral voltam ao layout anterior (sem gráfico). Tocar em "Horas jogadas" ou "Sequência" abre o novo Painel em tela cheia.
-- Painel: dashboard de widgets sem espaços vagos, que se encaixam sozinhos. Widgets: Meta, Gráfico de horas, Horas jogadas, Sequência, Jogando agora, Meu próximo jogo, Mais jogados, Status dos jogos (Jogando, Zerados, Platinados etc. num widget só) e Jogos do período (Zerados, Platinados e Desistidos por Mês, Ano ou Tudo).
-- Modo Editar: mover (◀ ▶), mudar o tamanho (⤢), remover (✕) e adicionar widgets; "Restaurar padrão" volta ao layout inicial. O layout fica salvo.
+- A aba Visão geral (tela cheia) agora é o Painel completo, com widgets, modo Editar e filtro Mês/Ano/Tudo. A rota separada do Painel foi removida.
+- O menu rápido continua como resumo direto. Tocar em "Horas jogadas" ou "Sequência" abre a Visão geral no mesmo período.
+- Novo widget "Relação dos jogos": rosca com a proporção de Zerados, Jogando e Desisti, com quantidade e porcentagem de cada um (e platinados dentro de Zerados), seguindo o filtro Mês/Ano/Tudo.
+- Os cards de status do painel levam direto para a lista correspondente.
