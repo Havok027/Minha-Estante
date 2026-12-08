@@ -1,3 +1,3 @@
-## v0.14.0
+## v0.14.1
 
-- Há uma pequena surpresa escondida no plugin.
+- A surpresa escondida agora também funciona no menu rápido.
