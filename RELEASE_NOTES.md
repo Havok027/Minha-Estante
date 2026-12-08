@@ -1,5 +1,3 @@
-## v0.13.1
+## v0.14.0
 
-- Filtro: "Quero zerar" entrou no grupo Sugestão, que agora abre primeiro; a lista duplicada de sugeridos saiu.
-- Mais espaço entre as opções do filtro.
-- Botões Filtro e Selecionar vários com o mesmo tamanho.
+- Há uma pequena surpresa escondida no plugin.

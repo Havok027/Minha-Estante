@@ -1,0 +1,161 @@
+import { Tabs } from "@decky/ui";
+import { useEffect, useMemo, useState } from "react";
+import CandidateList from "./ConfirmList";
+import DashPanel from "./DashPanel";
+import Signature from "./EasterEgg";
+import type { PickKey } from "./Dashboard";
+import { openGameMenu } from "./GameMenu";
+import { useT } from "./i18n";
+import { useCandidates } from "./insights";
+import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, nextOf } from "./logic";
+import { takePanelPeriod } from "./panelNav";
+import Shelf from "./Shelf";
+import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
+import { CSS_ALL } from "./styles";
+import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
+
+/** Abas: Visão geral, Para decidir, Estante (jogando, zerados, platinados, quero zerar) e Biblioteca. */
+const BASE_TABS = ["overview", "decide", "all", "library"];
+
+/** Guarda a aba e os filtros: a página do jogo é outra rota e, ao voltar, a estante reabre onde estava. */
+let memo = { tab: "overview", period: "month" as Period, sort: "manual" as SortMode, filter: "all" as StatusFilter, query: "" };
+
+export default function EstantePage() {
+  const t = useT();
+  const games = useGames();
+  const settings = useSettings();
+  const request = useTabRequest();
+  const candidates = useCandidates();
+  const [tab, setTab] = useState(memo.tab);
+  const [period, setPeriod] = useState<Period>(memo.period);
+  const [offset, setOffset] = useState(0); // 0 = mês/ano atual; -1 = anterior...
+  const [sort, setSort] = useState<SortMode>(memo.sort);
+  const [filter, setFilter] = useState<StatusFilter>(memo.filter);
+  const [query, setQuery] = useState(memo.query);
+
+  useEffect(() => {
+    // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
+    const id = takeTabRequest();
+    const p = takePanelPeriod();
+    if (p) {
+      setPeriod(p);
+      setOffset(0);
+    }
+    if (id) openTarget(id);
+  }, [request]);
+
+  useEffect(() => {
+    memo = { tab, period, sort, filter, query };
+  }, [tab, period, sort, filter, query]);
+
+  useEffect(() => {
+    scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)
+  }, []);
+
+  // "Para decidir" some quando não há nada a decidir
+  const TAB_IDS = candidates.length ? BASE_TABS : BASE_TABS.filter((x) => x !== "decide");
+
+  const openTarget = (id: string) => {
+    const [target, f] = id.split(":");
+    if (!BASE_TABS.includes(target)) return;
+    setFilter((f as StatusFilter) || "all");
+    setTab(target);
+  };
+
+  const shelf = useMemo(
+    () => games.filter((g) => g.status !== null && SHELF_STATUSES.includes(g.status)),
+    [games]
+  );
+
+  // medidor fixo: só a estante (zerados + platinados / total), sem depender de filtro ou aba
+  const gauge = useMemo(
+    () => ({ done: shelf.filter((g) => g.status === "finished" || g.status === "platinum").length, total: shelf.length }),
+    [shelf]
+  );
+
+  const active = TAB_IDS.includes(tab) ? tab : "overview";
+  const filters = active === "all" ? SHELF_FILTERS : FILTERS;
+  const effFilter = filters.includes(filter) ? filter : "all";
+  const shelfView: ShelfView = settings.shelf_view === "spines" ? "spines" : "covers";
+
+  const view = useMemo(() => {
+    const base =
+      active === "library"
+        ? applyView(games, "all", effFilter, sort)
+        : active === "all"
+        ? applyView(shelf, "all", effFilter, sort)
+        : [];
+    const q = query.trim().toLowerCase();
+    return q ? base.filter((g) => g.name.toLowerCase().includes(q)) : base;
+  }, [games, shelf, active, effFilter, sort, query]);
+
+  const pick = (k: PickKey) => {
+    if (k === "decide") setTab("decide");
+    else if (k === "dropped") openTarget("library:dropped");
+    else openTarget(`all:${k}`);
+  };
+
+  const filterLabel = t("filter") + ": " + t(effFilter === "all" || effFilter === "none" ? `filter_${effFilter}` : `st_${effFilter}`);
+  const sortLabel = `${t("sort")}: ${t(`sort_${sort}`)}`;
+  const nextSort = () => setSort((s) => nextOf(SORTS, s));
+  const nextFilter = () => setFilter(nextOf(filters, effFilter));
+
+  const footer = {
+    onSecondaryButton: nextSort,
+    onSecondaryActionDescription: sortLabel,
+    onOptionsButton: nextFilter,
+    onOptionsActionDescription: filterLabel,
+  };
+
+  const titleOf = (id: string): string => {
+    if (id === "overview") return t("overview");
+    if (id === "decide") return `${t("to_decide")} (${candidates.filter((c) => !c.auto).length})`;
+    if (id === "all") return `${t("tab_shelf")} (${shelf.length})`;
+    return `${t("tab_library")} (${games.length})`;
+  };
+
+  const contentOf = (id: string) => {
+    if (id !== active) return <div />;
+    if (id === "overview") {
+      return (
+        <div className="ms-dpage-wrap">
+          <DashPanel period={period} onPeriod={(p) => { setPeriod(p); setOffset(0); }} offset={offset} onOffset={setOffset} onPick={pick} />
+        </div>
+      );
+    }
+    if (id === "decide") return <CandidateList />;
+    return (
+      <Shelf
+        games={view}
+        onOpen={openGameMenu}
+        view={shelfView}
+        onView={(v) => void saveSetting("shelf_view", v)}
+        onReorder={sort === "manual" && id === "all" ? (ids) => void moveGames(ids) : undefined}
+        sort={sort}
+        sortOptions={SORTS.map((s) => ({ data: s, label: t(`sort_${s}`) }))}
+        onSortChange={setSort}
+        filter={effFilter}
+        filterOptions={filters.map((f) => ({ data: f, label: t(f === "all" || f === "none" ? `filter_${f}` : `st_${f}`) }))}
+        onFilterChange={setFilter}
+        query={query}
+        onQuery={setQuery}
+        gauge={gauge}
+      />
+    );
+  };
+
+  const tabs = TAB_IDS.map((id) => ({
+    id,
+    title: titleOf(id),
+    content: contentOf(id),
+    footer: id === "overview" || id === "decide" ? undefined : footer,
+  }));
+
+  return (
+    <div className="ms-page ms-glass-scope" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
+      <style>{CSS_ALL}</style>
+      <Tabs activeTab={active} onShowTab={(id: string) => setTab(id)} tabs={tabs} autoFocusContents />
+      <Signature />
+    </div>
+  );
+}
