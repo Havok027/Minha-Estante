@@ -42,8 +42,11 @@ class AutoRulesTest(unittest.TestCase):
             item(6),                          # primeira importação sem datas: não é novo
         ])
         got = {a: g["status"] for a, g in self.by().items()}
-        self.assertEqual(got, {1: "playing", 2: "queue", 3: "dropped", 4: "dropped", 5: None, 6: None})
-        self.assertIsNone(self.by()[3]["dropped_at"])
+        self.assertEqual(got, {1: "playing", 2: "queue", 3: None, 4: None, 5: None, 6: None})
+        cards = {c["id"]: c for c in estimate.candidates(db.list_games(self.conn))}
+        for appid, hidden in ((3, False), (4, True)):
+            c = cards[self.by()[appid]["id"]]
+            self.assertEqual((c["suggestion"], c["rule"], c["auto"]), ("dropped", "dropped", hidden))
 
     def test_manual_choice_and_done_are_kept(self):
         old = self.now - 400 * DAY
@@ -55,15 +58,17 @@ class AutoRulesTest(unittest.TestCase):
             self.assertEqual(self.by()[1]["status"], status)
 
     def test_rule_can_be_disabled(self):
-        db.set_setting(self.conn, "auto_off", "dropped")
-        db.sync_steam(self.conn, [item(1, 90, self.now - 400 * DAY)])
+        db.set_setting(self.conn, "auto_off", "queue")
+        db.sync_steam(self.conn, [item(1, 0, 0, self.now - DAY)])
         self.assertIsNone(self.by()[1]["status"])
 
-    def test_auto_dropped_can_still_be_platinum(self):
-        db.sync_steam(self.conn, [item(1, 90, self.now - 400 * DAY)])
-        db.save_ach(self.conn, [{"appid": 1, "total": 5, "unlocked": 5}])
-        db.apply_auto_platinum(self.conn)
-        self.assertEqual(self.by()[1]["status"], "platinum")
+    def test_old_auto_dropped_is_restored_but_manual_is_kept(self):
+        db.sync_steam(self.conn, [item(1, 90, self.now - 400 * DAY), item(2, 90, self.now - 400 * DAY)])
+        db.set_status(self.conn, self.by()[2]["id"], "dropped")
+        self.conn.execute("UPDATE games SET status='dropped', auto_status=1 WHERE appid=1")
+        self.conn.commit()
+        db.init_db(self.path)
+        self.assertEqual((self.by()[1]["status"], self.by()[2]["status"]), (None, "dropped"))
 
     def test_first_session_counts_for_queue(self):
         db.sync_steam(self.conn, [item(1, 0, 0, self.now - DAY)])

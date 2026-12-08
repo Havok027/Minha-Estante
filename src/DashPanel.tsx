@@ -1,3 +1,4 @@
+import RulesModal from "./RulesModal";
 import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -361,6 +362,9 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
               </DialogButton>
             </>
           ) : null}
+          <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal />)}>
+            ⚙ {t("rules")}
+          </DialogButton>
           <DialogButton className={edit ? "ms-own ms-glow ms-on" : "ms-own ms-glow"} style={edit ? BTN_ON : BTN} onClick={() => setEdit(!edit)}>
             {edit ? t("panel_done") : t("panel_edit")}
           </DialogButton>

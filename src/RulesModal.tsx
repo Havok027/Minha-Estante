@@ -3,7 +3,7 @@ import { t, useLang } from "./i18n";
 import { saveSetting, useSettings } from "./store";
 import { GButton, Skin } from "./ui";
 
-const RULES = ["playing", "queue", "dropped"];
+const RULES = ["playing", "queue", "finished", "ach", "dropped", "quick"];
 
 /** Liga/desliga cada regra do filtro automático (guardado em "auto_off"). */
 export default function RulesModal({ closeModal }: { closeModal?: () => void }) {

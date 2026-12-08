@@ -33,7 +33,7 @@ function details(g: Game, c: Candidate): string {
   const out = [g.hltb_main_min ? t("hltb_of", { h, m: hoursNum(g.hltb_main_min) }) : t("reason_played", { h })];
   out.push(g.ach_total ? t("reason_ach", { u: g.ach_unlocked ?? 0, t: g.ach_total }) : t("no_ach"));
   out.push(
-    c.bought_days != null ? t("bought_ago", { n: c.bought_days }) : t("last_time", { when: idleText(c.idle_days) })
+    c.bought_days != null ? t("bought_ago", { n: c.bought_days }) : idleText(c.idle_days)
   );
   return out.join(" · ");
 }
@@ -41,7 +41,6 @@ function details(g: Game, c: Candidate): string {
 function badge(c: Candidate): string | null {
   if (c.bought_days != null) return `⏱ ${t("badge_new")}`;
   if (c.rule === "playing") return `🔥 ${t("q_playing")}`;
-  if (c.rule === "dropped") return `💤 ${t("q_dropped")}`;
   return c.suggestion ? `⭐ ${t("decide_suggested")}: ${t(LABEL[c.suggestion])}` : null;
 }
 
@@ -99,15 +98,19 @@ function Card({ g, c, selecting, selected, target, onTarget, onToggle, onHold }:
   );
 }
 
-const SHORTCUTS: { rule: Status; key: string; icon: string }[] = [
-  { rule: "playing", key: "sf_playing", icon: "⚡" },
-  { rule: "queue", key: "sf_queue", icon: "⏱" },
-  { rule: "dropped", key: "sf_dropped", icon: "💤" },
+type Entry = { g: Game; c: Candidate };
+
+/** Filtros "Sugeridos" (dentro do botão Filtro). */
+const SUGGESTED: { id: Status; key: string; test: (x: Entry) => boolean }[] = [
+  { id: "playing", key: "sf_playing", test: (x) => x.c.rule === "playing" },
+  { id: "queue", key: "sf_queue", test: (x) => x.c.rule === "queue" },
+  { id: "finished", key: "sf_finished", test: (x) => !x.c.auto && x.c.suggestion === "finished" },
+  { id: "dropped", key: "sf_dropped", test: (x) => x.c.suggestion === "dropped" },
 ];
 
 /**
  * "Para decidir": lista à esquerda e ações à direita. Os botões de estado valem para o jogo em destaque ou,
- * no modo de seleção, para todos os marcados. Os atalhos mostram também o que o filtro automático já moveu.
+ * no modo de seleção, para todos os marcados. Em Filtro > Sugeridos aparece também o que o filtro automático já moveu.
  */
 export default function CandidateList() {
   useLang();
@@ -124,7 +127,8 @@ export default function CandidateList() {
     return g ? [{ g, c }] : [];
   });
   const pending = all.filter((x) => !x.c.auto);
-  const base = rule ? all.filter((x) => x.c.rule === rule) : pending;
+  const active = SUGGESTED.find((s) => s.id === rule);
+  const base = active ? all.filter(active.test) : pending;
   const items = shown ? base.filter((x) => shown.includes(x.g.id)) : base;
   const target = items.find((x) => x.g.id === focused) ?? items[0];
   const ids = selecting ? sel.filter((id) => items.some((x) => x.g.id === id)) : target ? [target.g.id] : [];
@@ -143,6 +147,12 @@ export default function CandidateList() {
     showModal(
       <SelectModal
         items={base}
+        suggested={SUGGESTED.map((s) => ({ id: s.id, label: t(s.key), count: all.filter(s.test).length }))}
+        activeSuggested={rule}
+        onSuggested={(id) => {
+          cancel();
+          setRule(id as Status | null);
+        }}
         onApply={(next) => {
           startWith(next);
           setShown(next);
@@ -155,7 +165,7 @@ export default function CandidateList() {
     if (many) cancel();
     for (const { g, c } of chosen) {
       if (action === "ignore") {
-        if (c.auto) await changeStatus(g.id, null); // desfaz o que o filtro automático definiu
+        if (c.auto && g.status) await changeStatus(g.id, null); // desfaz o que o filtro automático definiu
         await ignoreCandidate(g.id);
       } else if (action === "live") await changeLive(g.id, many ? true : !g.is_live);
       else await changeStatus(g.id, action);
@@ -196,26 +206,9 @@ export default function CandidateList() {
         ))}
       </Focusable>
       <Focusable className="ms-side" {...({ "flow-children": "vertical" } as any)}>
-        <span className="ms-side-t">{t("sf_title")}</span>
-        {SHORTCUTS.map((s) => (
-          <DialogButton
-            key={s.rule}
-            className="ms-own"
-            style={rule === s.rule ? BTN_ON : BTN}
-            onClick={() => {
-              cancel();
-              setRule(rule === s.rule ? null : s.rule);
-            }}
-          >
-            {s.icon} {t(s.key)} ({all.filter((x) => x.c.rule === s.rule).length})
-          </DialogButton>
-        ))}
-        <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<RulesModal />)}>
-          ⚙ {t("rules")}
-        </DialogButton>
         <Focusable className="ms-grid2" {...({ "flow-children": "horizontal" } as any)}>
-          <DialogButton className="ms-own" style={shown ? BTN_ON : BTN} onClick={openFilter}>
-            {t("filter")} ▾
+          <DialogButton className="ms-own" style={shown || active ? BTN_ON : BTN} onClick={openFilter}>
+            {active ? t(active.key) : t("filter")} ▾
           </DialogButton>
           <DialogButton
             className="ms-own"
@@ -225,6 +218,9 @@ export default function CandidateList() {
             {selecting ? `${t("select_cancel")} (${ids.length})` : `${t("select_many")} (${items.length})`}
           </DialogButton>
         </Focusable>
+        <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<RulesModal />)}>
+          ⚙ {t("rules")}
+        </DialogButton>
         <span className="ms-side-t">{t("actions")}</span>
         <Focusable className="ms-grid2" {...({ "flow-children": "grid" } as any)}>
           {CHOICES.map((s) => (

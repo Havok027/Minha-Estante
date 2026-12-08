@@ -33,7 +33,7 @@ export function useCandidates(): Candidate[] {
     return () => {
       alive = false;
     };
-  }, [games, settings.confirm_threshold]);
+  }, [games, settings.confirm_threshold, settings.auto_off]);
   return list;
 }
 

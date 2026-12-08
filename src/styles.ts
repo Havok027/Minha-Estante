@@ -606,4 +606,16 @@ export const CSS_COVER = `
 .ms-cp-big { display: block; margin: 0 auto 8px; max-height: calc(100vh - 220px); max-width: 100%; border-radius: 10px; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER;
+export const CSS_VIDEO = `
+.ms-vp { display: grid; grid-template-columns: minmax(0, 1fr) 162px; gap: 12px; align-items: center; }
+.ms-vp .ms-btnrow { align-content: center; }
+.ms-vp canvas { width: 162px; height: 288px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
+`;
+
+export const CSS_TABS = `
+.ms-page [class*="gamepadtabbedpage_Tab_"] { border: 1px solid rgba(255,255,255,.3) !important; text-transform: none !important; }
+.ms-page [class*="gamepadtabbedpage_Tab_"][class*="Active"] { border-color: rgba(255,255,255,.65) !important; }
+.ms-page [class*="gamepadtabbedpage_Tab_"].gpfocus { border-color: #7c9cff !important; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS;

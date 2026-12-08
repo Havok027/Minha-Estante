@@ -1,7 +1,6 @@
 import { toaster } from "@decky/api";
 import { DialogButton, Focusable, ModalRoot, Navigation, TextField, showModal } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
-import { LanguagePicker } from "./Actions";
 import { getCover, sgdbFind } from "./api";
 import type { CoverResult } from "./api";
 import { STATUS_TEXT, buildTiles, selectedTile } from "./coverLogic";
@@ -214,7 +213,6 @@ export default function CoverPage({ gameId }: { gameId: number }) {
           <DialogButton className="ms-own" style={BTN} onClick={() => void offline()}>
             {t("cover_offline")}
           </DialogButton>
-          <LanguagePicker />
         </Focusable>
       </Focusable>
     </Focusable>

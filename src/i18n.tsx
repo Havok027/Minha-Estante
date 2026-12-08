@@ -357,6 +357,44 @@ Object.assign(es, {
   cover_zoom: "Ampliar",
 });
 
+Object.assign(pt, { th_neve: "Neve", th_vagalumes: "Vagalumes", th_hiper: "Hiperespaço", th_confete: "Confete" });
+Object.assign(en, { th_neve: "Snow", th_vagalumes: "Fireflies", th_hiper: "Hyperspace", th_confete: "Confetti" });
+Object.assign(es, { th_neve: "Nieve", th_vagalumes: "Luciérnagas", th_hiper: "Hiperespacio", th_confete: "Confeti" });
+
+Object.assign(pt, {
+  suggested: "Sugeridos",
+  sf_finished: "Zerei",
+  rules_hint: "Zerado e Platinado nunca mudam. Sugestões não movem jogos.",
+  rule_playing: "Automático · Jogando: 2 h em 7 dias, ou novo já aberto",
+  rule_queue: "Automático · Quero zerar: novo sem abrir",
+  rule_finished: "Sugerir Zerei: horas perto da história (HLTB)",
+  rule_ach: "Sugerir Zerei: 85% ou mais das conquistas",
+  rule_dropped: "Sugerir Desisti: menos de 7 h e 1 ano sem abrir",
+  rule_quick: "Sugerir Desisti: menos de 2 h e 6 meses sem abrir",
+});
+Object.assign(en, {
+  suggested: "Suggested",
+  sf_finished: "Beaten",
+  rules_hint: "Beaten and Platinum never change. Suggestions never move games.",
+  rule_playing: "Automatic · Playing: 2 h in 7 days, or new and opened",
+  rule_queue: "Automatic · Want to beat: new, unopened",
+  rule_finished: "Suggest Beaten: hours near story length (HLTB)",
+  rule_ach: "Suggest Beaten: 85% or more achievements",
+  rule_dropped: "Suggest Dropped: under 7 h and 1 year unopened",
+  rule_quick: "Suggest Dropped: under 2 h and 6 months unopened",
+});
+Object.assign(es, {
+  suggested: "Sugeridos",
+  sf_finished: "Terminado",
+  rules_hint: "Terminado y Platino nunca cambian. Las sugerencias no mueven juegos.",
+  rule_playing: "Automático · Jugando: 2 h en 7 días, o nuevo ya abierto",
+  rule_queue: "Automático · Quiero terminar: nuevo sin abrir",
+  rule_finished: "Sugerir Terminado: horas cerca de la historia (HLTB)",
+  rule_ach: "Sugerir Terminado: 85% o más de logros",
+  rule_dropped: "Sugerir Abandoné: menos de 7 h y 1 año sin abrir",
+  rule_quick: "Sugerir Abandoné: menos de 2 h y 6 meses sin abrir",
+});
+
 const DICTS: Record<Lang, Dict> = { pt, en, es };
 
 let pref: LangPref = "auto";

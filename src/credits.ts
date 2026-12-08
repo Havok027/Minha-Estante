@@ -6,8 +6,8 @@ export interface CreditBlock {
   value: string;
 }
 
-export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas";
-export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas"];
+export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas" | "neve" | "vagalumes" | "hiper" | "confete";
+export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete"];
 
 export interface CreditsData {
   theme?: ThemeId;
@@ -108,6 +108,10 @@ const LOOKS: Record<ThemeId, Look> = {
   pixels: { title: "#fff", body: "#f4f6ff", label: "#9db4ff", accent: "#ffd23f", shadow: true, crawl: false },
   brasas: { title: "#fff", body: "#fff4e6", label: "#e0a070", accent: "#ff9340", shadow: true, crawl: false },
   ondas: { title: "#fff", body: "#eaf6ff", label: "#8cc4f0", accent: "#5cc8ff", shadow: true, crawl: false },
+  neve: { title: "#fff", body: "#f3f8ff", label: "#a9c1de", accent: "#bfe3ff", shadow: true, crawl: false },
+  vagalumes: { title: "#fff", body: "#f6ffe8", label: "#a8c77a", accent: "#d9ff6b", shadow: true, crawl: false },
+  hiper: { title: "#fff", body: "#eef1ff", label: "#93a4e8", accent: "#7fd4ff", shadow: true, crawl: false },
+  confete: { title: "#fff", body: "#fff", label: "#d3b3ee", accent: "#ffd23f", shadow: true, crawl: false },
 };
 
 /** Número pseudo-aleatório fixo (0..1), para o fundo ser o mesmo a cada quadro. */
@@ -203,6 +207,46 @@ function drawBackgroundNew(ctx: CanvasRenderingContext2D, theme: ThemeId, t: num
       ctx.stroke();
     }
     scrim(ctx, 0.25);
+    return true;
+  }
+  if (theme === "neve" || theme === "vagalumes" || theme === "hiper" || theme === "confete") {
+    ctx.fillStyle = { neve: "#07111f", vagalumes: "#04100a", hiper: "#02020c", confete: "#12081f" }[theme];
+    ctx.fillRect(0, 0, W, H);
+    const pal = ["#ff4d6d", "#ffd23f", "#4dd2ff", "#7cff6b", "#b46bff"];
+    for (let i = 0; i < 110; i++) {
+      const sp = 25 + rnd(i + 5) * 60;
+      const fall = (rnd(i + 1) * H + t * sp) % H;
+      const x = rnd(i + 70) * W + Math.sin(t * (0.5 + rnd(i + 2)) + i) * 22;
+      if (theme === "hiper") {
+        const ang = rnd(i + 8) * Math.PI * 2;
+        const f = (rnd(i + 1) + t * (0.12 + rnd(i + 5) * 0.2)) % 1;
+        const d = f * f * 760;
+        ctx.strokeStyle = `rgba(150,200,255,${0.6 * f})`;
+        ctx.lineWidth = 1 + f * 2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 + Math.cos(ang) * d, H / 2 + Math.sin(ang) * d);
+        ctx.lineTo(W / 2 + Math.cos(ang) * d * 1.18, H / 2 + Math.sin(ang) * d * 1.18);
+        ctx.stroke();
+      } else if (theme === "confete") {
+        ctx.save();
+        ctx.translate(x, fall);
+        ctx.rotate(t * (1 + rnd(i + 3) * 2) + i);
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = pal[i % pal.length];
+        ctx.fillRect(-6, -3, 12, 6);
+        ctx.restore();
+      } else {
+        const fly = theme === "vagalumes";
+        const y = fly ? rnd(i + 1) * H + Math.cos(t * (0.4 + rnd(i + 4)) + i) * 40 : fall;
+        ctx.globalAlpha = fly ? 0.1 + 0.5 * Math.max(0, Math.sin(t * (1 + rnd(i + 3) * 2) + i)) : 0.5;
+        ctx.fillStyle = fly ? "#d9ff6b" : "#fff";
+        ctx.beginPath();
+        ctx.arc(x, y, 1.5 + rnd(i + 8) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    scrim(ctx, 0.2);
     return true;
   }
   return false;
@@ -341,6 +385,24 @@ function draw(
   ctx.fillStyle = "#777";
   ctx.font = "600 17px sans-serif";
   ctx.fillText("C R É D I T O S   F I N A I S", cx, 48);
+}
+
+/** Prévia animada do tema na janela de vídeo, com o mesmo desenho do vídeo final. Devolve a função que para. */
+export function previewTheme(canvas: HTMLCanvasElement, d: CreditsData): () => void {
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return () => undefined;
+  const { items, endY } = layout(d, false, ctx);
+  const first = H * 0.65; // o texto já começa visível
+  const start = performance.now();
+  const tick = () => {
+    const t = (performance.now() - start) / 1000;
+    draw(ctx, d, null, items, first + ((t * SPEED) % (endY - first)), t);
+  };
+  tick();
+  const timer = setInterval(tick, 1000 / 20);
+  return () => clearInterval(timer);
 }
 
 function pickMime(): string {

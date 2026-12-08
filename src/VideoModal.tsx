@@ -1,5 +1,5 @@
 import { DialogButton, Focusable, ModalRoot, TextField, showModal } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t, useLang } from "./i18n";
 import { MUSICS, previewMusic, stopPreview } from "./music";
 import type { MusicId } from "./music";
@@ -8,7 +8,7 @@ import { saveSetting, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON } from "./theme";
 import type { Game } from "./types";
-import { THEMES } from "./credits";
+import { THEMES, previewTheme } from "./credits";
 import type { ThemeId } from "./credits";
 import VideosModal from "./VideosModal";
 import { startVideoJob, steamName } from "./videoJob";
@@ -28,6 +28,17 @@ export default function VideoModal({ game, review, closeModal }: Props) {
   const [theme, setTheme] = useState<ThemeId>(THEMES.includes(settings.video_theme as ThemeId) ? (settings.video_theme as ThemeId) : "classico");
   const [player, setPlayer] = useState(settings.video_name ?? "");
   useEffect(() => stopPreview, []);
+  const screen = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!screen.current) return;
+    return previewTheme(screen.current, {
+      theme,
+      title: game.name,
+      subtitle: t(`th_${theme}`).toUpperCase(),
+      coverUrl: null,
+      blocks: [{ label: t("video_name_label"), value: player.trim() || "Você" }],
+    });
+  }, [theme, player, game.name]);
   useEffect(() => {
     // sem nome salvo: usa o nome do perfil Steam
     if (!settings.video_name) void steamName().then((n) => setPlayer((p) => p || n));
@@ -59,13 +70,16 @@ export default function VideoModal({ game, review, closeModal }: Props) {
         <div className="ms-rv-sh">{t("video_name_label")}</div>
         <TextField value={player} onChange={(e: { target: { value: string } }) => setPlayer(e.target.value)} />
         <div className="ms-rv-sh">{t("video_theme")}</div>
-        <Focusable className="ms-btnrow g2" {...({ "flow-children": "horizontal" } as any)}>
+        <div className="ms-vp">
+        <Focusable className="ms-btnrow g2" {...({ "flow-children": "grid" } as any)}>
           {THEMES.map((id) => (
             <DialogButton key={id} className="ms-own" style={theme === id ? BTN_ON : BTN} onClick={() => setTheme(id)}>
               {t(`th_${id}`)}
             </DialogButton>
           ))}
         </Focusable>
+        <canvas ref={screen} aria-label={t("video_preview")} />
+        </div>
         <div className="ms-rv-sh">{t("video_music")}</div>
         <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
           {MUSICS.map((m) => (

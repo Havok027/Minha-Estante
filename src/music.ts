@@ -1,5 +1,5 @@
 /** Músicas dos créditos, sintetizadas na hora (sem arquivos de áudio, sem direitos autorais). */
-export type MusicId = "padrao" | "vitoria" | "calmaria" | "epico" | "synthwave" | "aventura" | "lofi" | "misterio" | "mudo";
+export type MusicId = "padrao" | "vitoria" | "calmaria" | "epico" | "synthwave" | "aventura" | "lofi" | "misterio" | "chefao" | "nostalgia" | "festa" | "zen" | "mudo";
 
 export const MUSICS: { id: MusicId; label: string }[] = [
   { id: "padrao", label: "Padrão" },
@@ -10,6 +10,10 @@ export const MUSICS: { id: MusicId; label: string }[] = [
   { id: "aventura", label: "🗺️ Aventura 8-bit" },
   { id: "lofi", label: "☕ Lo-fi" },
   { id: "misterio", label: "🕯️ Mistério" },
+  { id: "chefao", label: "👾 Chefão final" },
+  { id: "nostalgia", label: "🎹 Nostalgia" },
+  { id: "festa", label: "🎉 Festa" },
+  { id: "zen", label: "🎋 Zen" },
   { id: "mudo", label: "🔇 Sem música" },
 ];
 
@@ -154,6 +158,47 @@ export function scheduleMusic(ac: AudioContext, dest: AudioNode, id: MusicId, se
         tone(ac, master, m, at + beat * (1 + k * 1.9), beat * 2.4, "sine", 0.07, 0.005, 2.1);
         tone(ac, master, m + 12, at + beat * (1 + k * 1.9), beat * 1.6, "sine", 0.025, 0.005, 1.4);
       }
+    }
+  } else if (id === "chefao") {
+    const beat = 60 / 160;
+    const riff = [40, 40, 52, 40, 43, 40, 46, 45];
+    for (let b = 0, n = Math.floor(seconds / (beat / 2)); b < n; b++) {
+      const at = t0 + b * (beat / 2);
+      tone(ac, master, riff[b % 8] + (Math.floor(b / 32) % 2), at, beat * 0.4, "sawtooth", 0.09, 0.005, 0.04);
+      if (b % 2 === 0) kick(ac, master, at, 0.35);
+      else hat(ac, master, at, 0.05);
+      if (b % 16 === 0) for (const m of [64, 67, 70]) tone(ac, master, m, at, beat * 3, "square", 0.03, 0.01, 0.4);
+    }
+  } else if (id === "nostalgia") {
+    const beat = 60 / 72;
+    const prog = [[48, 52, 55], [47, 50, 55], [45, 48, 52], [41, 45, 48]]; // C, G/B, Am, F
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const ch = prog[c % 4];
+      tone(ac, master, ch[0] - 12, at, beat * 4, "sine", 0.18, 0.02, 1);
+      [0, 1, 2, 1, 2, 1, 0, 1].forEach((k, i) => tone(ac, master, ch[k] + 12, at + i * beat * 0.5, beat * 1.2, "triangle", 0.09, 0.005, 0.9));
+      tone(ac, master, ch[2] + 24, at, beat * 3, "sine", 0.06, 0.01, 1.5);
+    }
+  } else if (id === "festa") {
+    const beat = 60 / 124;
+    const prog = [[57, 60, 64], [60, 64, 67], [55, 59, 62], [53, 57, 60]];
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const ch = prog[c % 4];
+      for (let k = 0; k < 4; k++) {
+        kick(ac, master, at + k * beat, 0.42);
+        hat(ac, master, at + (k + 0.5) * beat, 0.08);
+        tone(ac, master, ch[0] - 24 + (k % 2) * 12, at + (k + 0.5) * beat, beat * 0.4, "square", 0.08);
+        for (const m of ch) tone(ac, master, m + 12, at + (k + 0.5) * beat, beat * 0.25, "sawtooth", 0.025);
+      }
+    }
+  } else if (id === "zen") {
+    const notes = [62, 64, 69, 71, 74, 69, 66, 64];
+    for (let c = 0, n = Math.ceil(seconds / 2.2); c < n; c++) {
+      const at = t0 + c * 2.2;
+      tone(ac, master, notes[c % 8], at, 3, "sine", 0.12, 0.02, 2.6);
+      if (c % 4 === 0) tone(ac, master, 38, at, 9, "sine", 0.16, 2, 3);
+      hat(ac, master, at + 1.1, 0.012, 0.8);
     }
   } else {
     const beat = 60 / 84;
