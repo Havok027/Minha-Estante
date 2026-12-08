@@ -98,19 +98,9 @@ function Card({ g, c, selecting, selected, target, onTarget, onToggle, onHold }:
   );
 }
 
-type Entry = { g: Game; c: Candidate };
-
-/** Filtros "Sugeridos" (dentro do botão Filtro). */
-const SUGGESTED: { id: Status; key: string; test: (x: Entry) => boolean }[] = [
-  { id: "playing", key: "sf_playing", test: (x) => x.c.rule === "playing" },
-  { id: "queue", key: "sf_queue", test: (x) => x.c.rule === "queue" },
-  { id: "finished", key: "sf_finished", test: (x) => !x.c.auto && x.c.suggestion === "finished" },
-  { id: "dropped", key: "sf_dropped", test: (x) => x.c.suggestion === "dropped" },
-];
-
 /**
  * "Para decidir": lista à esquerda e ações à direita. Os botões de estado valem para o jogo em destaque ou,
- * no modo de seleção, para todos os marcados. Em Filtro > Sugeridos aparece também o que o filtro automático já moveu.
+ * no modo de seleção, para todos os marcados.
  */
 export default function CandidateList() {
   useLang();
@@ -120,16 +110,14 @@ export default function CandidateList() {
   const [selecting, setSelecting] = useState(false);
   const [sel, setSel] = useState<number[]>([]);
   const [shown, setShown] = useState<number[] | null>(null);
-  const [rule, setRule] = useState<Status | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
   const all = list.flatMap((c) => {
     const g = byId.get(c.id);
     return g ? [{ g, c }] : [];
   });
   const pending = all.filter((x) => !x.c.auto);
-  const active = SUGGESTED.find((s) => s.id === rule);
-  const base = active ? all.filter(active.test) : pending;
-  const items = shown ? base.filter((x) => shown.includes(x.g.id)) : base;
+  // o filtro também alcança o que fica fora da lista principal (novos já movidos e nunca abertos)
+  const items = shown ? all.filter((x) => shown.includes(x.g.id)) : pending;
   const target = items.find((x) => x.g.id === focused) ?? items[0];
   const ids = selecting ? sel.filter((id) => items.some((x) => x.g.id === id)) : target ? [target.g.id] : [];
 
@@ -146,13 +134,7 @@ export default function CandidateList() {
   const openFilter = () =>
     showModal(
       <SelectModal
-        items={base}
-        suggested={SUGGESTED.map((s) => ({ id: s.id, label: t(s.key), count: all.filter(s.test).length }))}
-        activeSuggested={rule}
-        onSuggested={(id) => {
-          cancel();
-          setRule(id as Status | null);
-        }}
+        items={all}
         onApply={(next) => {
           startWith(next);
           setShown(next);
@@ -189,7 +171,7 @@ export default function CandidateList() {
     >
       <style>{CSS_SEL}</style>
       <Focusable {...({ "flow-children": "vertical" } as any)}>
-        <div className="ms-hint">{shown || rule ? t("games_count", { n: items.length }) : t("decide_title")}</div>
+        <div className="ms-hint">{shown ? t("games_count", { n: items.length }) : t("decide_title")}</div>
         {items.length === 0 ? <div className="ms-empty">{t("decide_empty")}</div> : null}
         {items.map(({ g, c }) => (
           <Card
@@ -206,9 +188,9 @@ export default function CandidateList() {
         ))}
       </Focusable>
       <Focusable className="ms-side" {...({ "flow-children": "vertical" } as any)}>
-        <Focusable className="ms-grid2" {...({ "flow-children": "horizontal" } as any)}>
-          <DialogButton className="ms-own" style={shown || active ? BTN_ON : BTN} onClick={openFilter}>
-            {active ? t(active.key) : t("filter")} ▾
+        <Focusable className="ms-grid2 ms-top" {...({ "flow-children": "horizontal" } as any)}>
+          <DialogButton className="ms-own" style={shown ? BTN_ON : BTN} onClick={openFilter}>
+            {t("filter")} ▾
           </DialogButton>
           <DialogButton
             className="ms-own"

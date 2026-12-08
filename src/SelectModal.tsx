@@ -9,14 +9,11 @@ import { BTN, BTN_ON } from "./theme";
 interface Props {
   items: Item[];
   onApply: (ids: number[]) => void;
-  suggested: { id: string; label: string; count: number }[];
-  activeSuggested: string | null;
-  onSuggested: (id: string | null) => void;
   closeModal?: () => void;
 }
 
 /** Filtro no estilo de sites: grupos recolhíveis, opções em lista com caixa de marcação e contagem. */
-export default function SelectModal({ items, onApply, suggested, activeSuggested, onSuggested, closeModal }: Props) {
+export default function SelectModal({ items, onApply, closeModal }: Props) {
   useLang();
   const groups = useMemo(() => buildGroups(items), [items]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -67,24 +64,6 @@ export default function SelectModal({ items, onApply, suggested, activeSuggested
           </Focusable>
         </div>
         <Focusable className="ms-rv-list" {...({ "flow-children": "vertical" } as any)}>
-          <div className="ms-rv-sh">{t("suggested")}</div>
-          {suggested.map((s) => (
-            <DialogButton
-              key={s.id}
-              className="ms-own ms-frow"
-              style={{ ...(activeSuggested === s.id ? BTN_ON : BTN), width: "100%", display: "flex", justifyContent: "space-between" }}
-              onClick={() => {
-                onSuggested(activeSuggested === s.id ? null : s.id); // tocar de novo desmarca
-                closeModal?.();
-              }}
-            >
-              <span>
-                {activeSuggested === s.id ? "■ " : "□ "}
-                {s.label}
-              </span>
-              <span style={{ opacity: 0.7 }}>{s.count}</span>
-            </DialogButton>
-          ))}
           {groups.map((grp) => {
             const n = grp.chips.filter((c) => picked.has(c.id)).length;
             const isOpen = open === grp.id;

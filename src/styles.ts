@@ -618,4 +618,10 @@ export const CSS_TABS = `
 .ms-page [class*="gamepadtabbedpage_Tab_"].gpfocus { border-color: #7c9cff !important; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS;
+export const CSS_FIX = `
+.ms-dc .ms-top .ms-own { height: 46px !important; min-height: 46px !important; }
+.ms-rv-list .ms-opts { gap: 8px; }
+.ms-rv-list .ms-opts .ms-own, .ms-rv-list .ms-fhead { margin: 0 !important; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX;
