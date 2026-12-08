@@ -183,36 +183,44 @@ class Plugin:
         return await asyncio.to_thread(media.delete_video, folder, str(file))
 
     # ---- capas (SteamGridDB)
-    async def sgdb_find(self, game_id, query=None):
+    def _cover_folder(self):
+        base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or decky.DECKY_PLUGIN_SETTINGS_DIR
+        return os.path.join(base, "covers")
+
+    async def _game_and_key(self, game_id):
         def read(conn):
             return db.get_game(conn, int(game_id)), db.get_settings(conn).get("sgdb_key", "")
 
         game, key = await self._run(read)
+        return game, key.strip()
+
+    async def sgdb_find(self, game_id, query=None):
+        game, key = await self._game_and_key(game_id)
         if game is None:
             raise ValueError("jogo não encontrado")
-        try:
-            return await asyncio.to_thread(sgdb.find, key.strip(), game.get("appid"), game["name"], query)
-        except sgdb.SgdbError as e:
-            raise ValueError(str(e))
+        return await asyncio.to_thread(covers.options, key, game, query)
 
     async def set_cover(self, game_id, url=None):
+        """Aplica a capa só depois de salvar a cópia local (url None = capa da Steam)."""
         clean = sgdb.safe_cover_url(url) if url else None
         if url and not clean:
             raise ValueError("endereço de capa inválido")
+        game, key = await self._game_and_key(game_id)
+        if game is None:
+            return None
+        cached = await asyncio.to_thread(covers.get, self._cover_folder(), {**game, "cover_url": clean}, key)
+        if clean and cached is None:
+            raise ValueError("network")
         return await self._run(db.set_cover, int(game_id), clean)
 
     async def get_cover(self, game_id):
-        def read(conn):
-            return db.get_game(conn, int(game_id)), db.get_settings(conn).get("sgdb_key", "")
-
-        game, key = await self._run(read)
+        game, key = await self._game_and_key(game_id)
         if game is None:
             return None
         if self._cover_slots is None:
             self._cover_slots = asyncio.Semaphore(3)
-        base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or decky.DECKY_PLUGIN_SETTINGS_DIR
         async with self._cover_slots:
-            return await asyncio.to_thread(covers.get, os.path.join(base, "covers"), game, key.strip())
+            return await asyncio.to_thread(covers.get, self._cover_folder(), game, key)
 
     # ---- cards, ranking e painel
     async def get_candidates(self):

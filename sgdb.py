@@ -68,6 +68,7 @@ def _grids(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not url:
             continue
         out.append({
+            "id": int(r.get("id") or 0),
             "url": url,
             "thumb": safe_cover_url(r.get("thumb")) or url,
             "w": int(r.get("width") or 0),

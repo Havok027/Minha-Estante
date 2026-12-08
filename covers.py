@@ -79,3 +79,26 @@ def get(
         except OSError:
             pass
     return url
+
+
+def options(
+    key: str, game: Dict[str, Any], query: Optional[str] = None, fetch_json: sgdb.Fetch = sgdb.default_fetch
+) -> Dict[str, Any]:
+    """Opções da tela de busca; erros viram status, para a capa da Steam continuar disponível."""
+    appid = game.get("appid")
+    out: Dict[str, Any] = {"status": "ok", "game": None, "grids": [],
+                           "cdn": CDN.format(int(appid)) if appid is not None else None}
+    term = (query or "").strip() or game["name"]
+    try:
+        if not key:
+            raise sgdb.SgdbError("no_key")
+        if len(term) < sgdb.MIN_TERM:
+            raise sgdb.SgdbError("short")
+        found = sgdb.find(key, appid, game["name"], term, fetch_json)
+        out.update(found)
+        if not found["grids"]:
+            out["status"] = "not_found"
+    except sgdb.SgdbError as e:
+        code = str(e).split(":")[0]
+        out["status"] = code if code in ("no_key", "bad_key", "network", "short") else "error"
+    return out

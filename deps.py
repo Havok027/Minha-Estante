@@ -25,9 +25,11 @@ def _patch_ssl(log: Any) -> None:
     try:
         import ssl
 
-        import aiohttp.connector as connector  # type: ignore
         import certifi  # type: ignore
 
+        # urllib (SteamGridDB, capas e tags) usa este contexto
+        ssl._create_default_https_context = lambda *a, **k: ssl.create_default_context(cafile=certifi.where())
+        import aiohttp.connector as connector  # type: ignore
         connector._SSL_CONTEXT_VERIFIED = ssl.create_default_context(cafile=certifi.where())
     except Exception as e:  # noqa: BLE001
         if log:
