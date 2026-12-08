@@ -23,7 +23,7 @@ const FPS = 30;
 const SPEED = 95; // px por segundo
 const GOLD = "#e8a33d";
 
-function loadImage(url: string): Promise<HTMLImageElement | null> {
+export function loadImage(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -99,7 +99,7 @@ interface Look {
   crawl: boolean;
 }
 
-const LOOKS: Record<ThemeId, Look> = {
+export const LOOKS: Record<ThemeId, Look> = {
   classico: { title: "#fff", body: "#fff", label: "#8a8a8a", accent: GOLD, shadow: false, crawl: false },
   espaco: { title: "#ffe066", body: "#ffe066", label: "#c9a93a", accent: "#ffd23f", shadow: true, crawl: true },
   neon: { title: "#fff", body: "#fdf2ff", label: "#e08bff", accent: "#ff5ec4", shadow: true, crawl: false },
@@ -253,7 +253,7 @@ function drawBackgroundNew(ctx: CanvasRenderingContext2D, theme: ThemeId, t: num
 }
 
 /** Fundos animados e discretos (ficam bem atrás do texto para não atrapalhar a leitura). */
-function drawBackground(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): void {
+export function drawBackground(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): void {
   if (drawBackgroundNew(ctx, theme, t)) return;
   if (theme === "classico") {
     ctx.fillStyle = "#000";
@@ -419,15 +419,27 @@ export async function renderCredits(
   d: CreditsData, music: MusicId, onProgress: (p: number) => void, onPoster?: (b64: string) => void
 ): Promise<Blob> {
   const cover = d.coverUrl ? await loadImage(d.coverUrl) : null;
+  const { canvas, ctx } = videoCanvas();
+  const { items, endY } = layout(d, !!cover, ctx);
+  const endScroll = endY - H / 2;
+  const frame = (t: number) => draw(ctx, d, cover, items, Math.min(endScroll, t * SPEED), t);
+  return recordCanvas(canvas, endScroll / SPEED + 3.5, music, frame, onProgress, onPoster);
+}
+
+export function videoCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas indisponível");
-  const { items, endY } = layout(d, !!cover, ctx);
-  const endScroll = endY - H / 2;
-  const seconds = endScroll / SPEED + 3.5;
+  return { canvas, ctx };
+}
 
+/** Grava o canvas com a música; frame(t) desenha o instante t (segundos). */
+export async function recordCanvas(
+  canvas: HTMLCanvasElement, seconds: number, music: MusicId, frame: (t: number) => void,
+  onProgress: (p: number) => void, onPoster?: (b64: string) => void
+): Promise<Blob> {
   const stream: MediaStream = (canvas as any).captureStream(FPS);
 
   let ac: AudioContext | null = null;
@@ -471,7 +483,7 @@ export async function renderCredits(
   await new Promise<void>((resolve) => {
     const tick = () => {
       const t = (performance.now() - start) / 1000;
-      draw(ctx, d, cover, items, Math.min(endScroll, t * SPEED), t);
+      frame(t);
       if (!posterDone && t >= 1.2) {
         posterDone = true;
         snapshot();

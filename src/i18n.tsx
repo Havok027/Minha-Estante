@@ -399,6 +399,67 @@ Object.assign(pt, { egg_title: "Acordo fechado!", egg_text: "A ideia foi do pato
 Object.assign(en, { egg_title: "Deal!", egg_text: "The duck had the idea. The penguin builds the Legion Go S version.", egg_alt: "A duck and a penguin shaking hands" });
 Object.assign(es, { egg_title: "¡Trato hecho!", egg_text: "La idea fue del pato. El pingüino hace la versión para Legion Go S.", egg_alt: "Un pato y un pingüino dándose la mano" });
 
+Object.assign(pt, {
+  expand: "Expandir",
+  styles_title: "Estilos de jogo",
+  styles_empty: "Ainda sem dados de gênero neste período.",
+  styles_cover: "{n} de {total} jogos com gênero identificado",
+  styles_rate: "Conclusão: {n}% (zerados ÷ zerados + desisti)",
+  gs_finished: "Zerados",
+  gs_playing: "Jogando",
+  gs_dropped: "Desisti",
+  gs_played: "Outros",
+  by_hours: "Por horas",
+  by_games: "Por jogos",
+  hours_hint: "Toque numa barra para ver o dia ou mês, e num jogo para filtrar.",
+  recap_btn: "Recap anual",
+  recap_numbers: "{p} platinados · {f} zerados · {h} h",
+  recap_styles: "Seus estilos",
+  recap_end: "Que venha {year}!",
+  recap_create: "Criar vídeo",
+  recap_empty: "Sem jogos neste ano",
+});
+Object.assign(en, {
+  expand: "Expand",
+  styles_title: "Game styles",
+  styles_empty: "No genre data for this period yet.",
+  styles_cover: "{n} of {total} games with a genre",
+  styles_rate: "Completion: {n}% (beaten ÷ beaten + dropped)",
+  gs_finished: "Beaten",
+  gs_playing: "Playing",
+  gs_dropped: "Dropped",
+  gs_played: "Other",
+  by_hours: "By hours",
+  by_games: "By games",
+  hours_hint: "Tap a bar to see that day or month, and a game to filter.",
+  recap_btn: "Year recap",
+  recap_numbers: "{p} platinum · {f} beaten · {h} h",
+  recap_styles: "Your styles",
+  recap_end: "Bring on {year}!",
+  recap_create: "Create video",
+  recap_empty: "No games this year",
+});
+Object.assign(es, {
+  expand: "Ampliar",
+  styles_title: "Estilos de juego",
+  styles_empty: "Aún no hay datos de género en este período.",
+  styles_cover: "{n} de {total} juegos con género",
+  styles_rate: "Finalización: {n}% (terminados ÷ terminados + abandonados)",
+  gs_finished: "Terminados",
+  gs_playing: "Jugando",
+  gs_dropped: "Abandonados",
+  gs_played: "Otros",
+  by_hours: "Por horas",
+  by_games: "Por juegos",
+  hours_hint: "Toca una barra para ver el día o mes, y un juego para filtrar.",
+  recap_btn: "Resumen anual",
+  recap_numbers: "{p} platinos · {f} terminados · {h} h",
+  recap_styles: "Tus estilos",
+  recap_end: "¡A por {year}!",
+  recap_create: "Crear vídeo",
+  recap_empty: "Sin juegos este año",
+});
+
 const DICTS: Record<Lang, Dict> = { pt, en, es };
 
 let pref: LangPref = "auto";

@@ -1,6 +1,8 @@
 import { definePlugin, routerHook } from "@decky/api";
 import { staticClasses } from "@decky/ui";
 import { FaBookOpen } from "react-icons/fa";
+import HoursPage from "./HoursPage";
+import StylesPage from "./StylesPage";
 import CoverPage from "./CoverModal";
 import EstantePage from "./EstantePage";
 import GameWindow from "./GameWindow";
@@ -9,12 +11,14 @@ import QamPanel from "./QamPanel";
 import { t } from "./i18n";
 import { initRunning } from "./running";
 import { disposeStore, initStore, scheduleSync } from "./store";
-import { COVER_ROUTE, GAME_ROUTE, ROUTE } from "./types";
+import { COVER_ROUTE, GAME_ROUTE, HOURS_ROUTE, ROUTE, STYLES_ROUTE } from "./types";
 
 export default definePlugin(() => {
   routerHook.addRoute(ROUTE, () => <EstantePage />, { exact: true });
   routerHook.addRoute(GAME_ROUTE, () => <GameWindow id={getGameId() ?? -1} />, { exact: true });
   routerHook.addRoute(COVER_ROUTE, () => <CoverPage gameId={getGameId() ?? -1} />, { exact: true });
+  routerHook.addRoute(HOURS_ROUTE, () => <HoursPage />, { exact: true });
+  routerHook.addRoute(STYLES_ROUTE, () => <StylesPage />, { exact: true });
   void initStore();
   const stopRunning = initRunning();
 
@@ -38,6 +42,8 @@ export default definePlugin(() => {
       routerHook.removeRoute(ROUTE);
       routerHook.removeRoute(GAME_ROUTE);
       routerHook.removeRoute(COVER_ROUTE);
+      routerHook.removeRoute(HOURS_ROUTE);
+      routerHook.removeRoute(STYLES_ROUTE);
     },
   };
 });

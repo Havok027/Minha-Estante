@@ -119,6 +119,8 @@ export interface SyncResult {
 export const ROUTE = "/minha-estante";
 export const GAME_ROUTE = "/minha-estante/jogo";
 export const COVER_ROUTE = "/minha-estante/capa";
+export const HOURS_ROUTE = "/minha-estante/horas";
+export const STYLES_ROUTE = "/minha-estante/estilos";
 export const PANEL_ROUTE = "/minha-estante/painel";
 
 export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];

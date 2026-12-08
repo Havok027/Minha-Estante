@@ -633,4 +633,30 @@ export const CSS_EGG = `
 .ms-egg-art { width: 100%; height: auto; max-height: calc(100vh - 250px); }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG;
+export const CSS_INSIGHT = `
+.ms-w .ms-chartp { position: relative; }
+.ms-expand.ms-own { position: absolute; top: 4px; right: 4px; z-index: 2; width: 30px !important; min-width: 30px !important; height: 26px !important; min-height: 26px !important; padding: 0 !important; margin: 0 !important; opacity: .65; }
+.ms-expand.ms-own.gpfocus { opacity: 1; }
+.ms-full { margin-top: 40px; height: calc(100vh - 80px); box-sizing: border-box; padding: 4px 16px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; background: #12141f; }
+.ms-full .ms-own { width: auto !important; min-width: 0 !important; height: auto !important; min-height: 30px; margin: 0 !important; padding: 2px 12px !important; font-size: 12px !important; }
+.ms-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ms-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 12px; }
+.ms-split > div { min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 5px; padding: 3px; }
+.ms-split > div > * { flex: none; }
+.ms-bars { display: flex; align-items: stretch; gap: 2px; height: 210px; }
+.ms-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: 4px; background: rgba(255,255,255,.05); font-size: 9px; }
+.ms-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(0deg, #4b6bff, #b45cff); }
+.ms-bar.on, .ms-bar.gpfocus { outline: 2px solid #38bdf8; }
+.ms-line { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.07); font-size: 12px; }
+.ms-line.on { background: rgba(56,189,248,.22); }
+.ms-line.gpfocus { outline: 2px solid #38bdf8; }
+.ms-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-stack { flex: 1; display: flex; height: 8px; align-self: center; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.08); }
+.ms-genre { display: grid; grid-template-columns: 130px minmax(0, 1fr) 64px; }
+.ms-top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.ms-top3 div { padding: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); font-size: 11px; }
+.ms-top3 b { display: block; font-size: 14px; }
+.ms-mini-genres { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT;

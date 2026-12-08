@@ -1,4 +1,5 @@
 import type { ApiStatus, Grid } from "./coverLogic";
+import type { GenreStats, HoursDetail, Recap } from "./insightLogic";
 import { callable } from "@decky/api";
 import type {
   AchItem, Candidate, Dashboard, Game, HltbEntry, Period, Platform, RankEntry, Status, SteamItem,
@@ -34,6 +35,10 @@ export const listVideos = callable<[], VideoFile[]>("list_videos");
 export const readVideoChunk = callable<[file: string, offset: number], { data: string; size: number }>("read_video_chunk");
 export const deleteVideo = callable<[file: string], boolean>("delete_video");
 export const setLive = callable<[id: number, value: boolean | null], Game | null>("set_live");
+export const getHoursDetail = callable<[period: Period, offset: number], HoursDetail>("get_hours_detail");
+export const getGenres = callable<[period: Period, offset: number], GenreStats>("get_genres");
+export const getRecap = callable<[year: number], Recap>("get_recap");
+export const getAvatar = callable<[url: string], string | null>("get_avatar");
 export const getCover = callable<[id: number], string | null>("get_cover");
 export interface CoverResult {
   status: ApiStatus;

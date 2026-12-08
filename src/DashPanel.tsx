@@ -1,4 +1,7 @@
 import RulesModal from "./RulesModal";
+import RecapModal from "./RecapModal";
+import StylesWidget from "./StylesWidget";
+import { Expand, openDetail } from "./detailNav";
 import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -15,11 +18,12 @@ import VideosWidget from "./VideosWidget";
 import Ring from "./Ring";
 import { saveSetting, useGames, useSettings } from "./store";
 import { ACCENT, BTN, BTN_ON, LIVE_COLOR, LIVE_ICON, STATUS_COLORS, STATUS_ICONS } from "./theme";
+import { HOURS_ROUTE, STYLES_ROUTE } from "./types";
 import type { Dashboard, Game, Period } from "./types";
 import type { PickKey } from "./Dashboard";
 import { GButton, Skin } from "./ui";
 
-type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip" | "videos";
+type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip" | "videos" | "styles";
 interface Item {
   id: WId;
   size: string; // "colunas x linhas"
@@ -38,12 +42,14 @@ const SIZES: Record<WId, string[]> = {
   status: ["4x1", "2x2", "4x2"],
   strip: ["4x3", "4x2"],
   videos: ["4x2", "2x2", "2x3"],
+  styles: ["4x2", "2x2", "2x3"],
 };
 
 /** Ordem pensada para leitura: metas e relação no topo, depois horas, números rápidos, listas e vídeos. */
 const DEFAULT_LAYOUT: Item[] = [
   { id: "goal", size: "2x2" },
   { id: "ratio", size: "2x2" },
+  { id: "styles", size: "4x2" },
   { id: "chart", size: "4x2" },
   { id: "hours", size: "1x1" },
   { id: "streak", size: "1x1" },
@@ -70,6 +76,7 @@ const wName = (id: WId): string =>
     status: t("w_status"),
     strip: t("strip_title"),
     videos: t("videos_widget"),
+    styles: t("styles_title"),
   })[id];
 
 /** Lê o layout salvo; sem nada salvo usa o padrão. Ignora widgets e tamanhos desconhecidos.
@@ -88,6 +95,12 @@ function loadLayout(raw: string | undefined): Item[] {
       if (!SIZES[id] || seen.has(id)) continue;
       seen.add(id);
       out.push({ id, size: SIZES[id].includes(x.size) ? x.size : SIZES[id][0] });
+    }
+    if (!seen.has("styles") && !(parsed?.v >= 3)) {
+      // widget novo: entra uma vez, acima do gráfico de horas
+      const at = out.findIndex((x) => x.id === "chart");
+      out.splice(at < 0 ? out.length : at, 0, { id: "styles", size: "4x2" });
+      seen.add("styles");
     }
     if (legacy) {
       for (const id of ["ratio", "videos"] as WId[]) if (!seen.has(id)) out.push({ id, size: SIZES[id][0] });
@@ -134,6 +147,7 @@ interface Ctx {
   size: string;
   refDate: { year: number; month: number };
   decideCount: number;
+  offset: number;
   onPick: (k: PickKey) => void;
 }
 
@@ -179,7 +193,17 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
     return (
       <div className="ms-panel ms-chartp">
         <div className="ms-chartp-title">{t("chart_title")}</div>
+        <Expand onClick={() => openDetail(HOURS_ROUTE, period, c.offset)} />
         <HoursChart series={d.series} />
+      </div>
+    );
+  }
+  if (id === "styles") {
+    return (
+      <div className="ms-panel ms-chartp">
+        <div className="ms-chartp-title">{t("styles_title")} · {t(`period_${period}`)}</div>
+        <Expand onClick={() => openDetail(STYLES_ROUTE, period, c.offset)} />
+        <StylesWidget period={period} offset={c.offset} />
       </div>
     );
   }
@@ -297,7 +321,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
   const d = useDashboard(period, offset);
   const layout = useMemo(() => loadLayout(settings.dash_layout), [settings.dash_layout]);
 
-  const save = (next: Item[]) => void saveSetting("dash_layout", JSON.stringify({ v: 2, items: next }));
+  const save = (next: Item[]) => void saveSetting("dash_layout", JSON.stringify({ v: 3, items: next }));
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= layout.length) return;
@@ -362,6 +386,9 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
               </DialogButton>
             </>
           ) : null}
+          <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RecapModal />)}>
+            🎬 {t("recap_btn")}
+          </DialogButton>
           <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal />)}>
             ⚙ {t("rules")}
           </DialogButton>
@@ -377,7 +404,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
               const [c, r] = it.size.split("x").map(Number);
               return (
                 <div key={it.id} className={edit ? "ms-w editing" : "ms-w"} style={{ gridColumn: `span ${c}`, gridRow: `span ${r}` }}>
-                  {renderWidget(it.id, { d, games, period, size: it.size, refDate: ref, decideCount: candidates.length, onPick })}
+                  {renderWidget(it.id, { d, games, period, size: it.size, refDate: ref, decideCount: candidates.length, offset, onPick })}
                   {edit ? (
                     <div className="ms-w-edit">
                       <span className="ms-w-name">
