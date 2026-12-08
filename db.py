@@ -14,7 +14,6 @@ PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off")
 RECENT_DAYS = 7
-DROP_AFTER = 365 * 86400
 AUTO_PLAY_MIN = 120  # minutos jogados nos últimos 7 dias para ir sozinho a "Jogando"
 
 TTL_FOUND = 30 * 86400
@@ -147,6 +146,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games ADD COLUMN status_at INTEGER NOT NULL DEFAULT 0")
     if "auto_status" not in cols:  # 1 = estado definido pelo filtro automático
         conn.execute("ALTER TABLE games ADD COLUMN auto_status INTEGER NOT NULL DEFAULT 0")
+    # "Desisti" automático (v0.11/0.12) volta a ficar sem estado, para o usuário escolher
+    conn.execute(
+        "UPDATE games SET status = NULL, dropped_at = NULL, status_at = 0, auto_status = 0"
+        " WHERE auto_status = 1 AND status = 'dropped'"
+    )
     # "Live service" virou etiqueta (um jogo zerado também pode ser live service)
     conn.execute("UPDATE games SET live_flag = 1, status = 'playing' WHERE status = 'live'")
 
@@ -270,7 +274,7 @@ def apply_recent_playing(
     1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (contados após a última
        definição de estado); ou novo, nunca definido e já aberto.
     2) Quero zerar: novo, nunca definido e ainda não aberto.
-    3) Desisti: sem estado e sem abrir (nem mudança manual) há 365 dias."""
+    "Desisti" nunca é automático: só é sugerido em "Para decidir"."""
     now = int(now if now is not None else time.time())
     off = set(get_settings(conn).get("auto_off", "").split(","))
     conn.execute("DELETE FROM play_log WHERE ts < ?", (now - 30 * 86400,))
@@ -297,17 +301,10 @@ def apply_recent_playing(
             opened = g["playtime_min"] > 0 or g["last_played"] > 0
             if not g["status_at"] and estimate.new_days_ago(g, first, now) is not None:
                 target = "playing" if opened else "queue"
-            else:
-                ref = g["last_played"]
-                if not ref and not g["playtime_min"]:  # nunca aberto; sem data se já foi jogado
-                    ref = g["purchased_at"] or g["added_at"]
-                if ref and max(ref, g["status_at"]) <= now - DROP_AFTER:
-                    target = "dropped"
         if target is None or target in off:
             continue
         set_status(conn, g["id"], target)
-        # sem data de desistência: não infla os números do mês no painel
-        conn.execute("UPDATE games SET auto_status = 1, dropped_at = NULL WHERE id = ?", (g["id"],))
+        conn.execute("UPDATE games SET auto_status = 1 WHERE id = ?", (g["id"],))
         if target == "playing":
             playing.append(int(g["id"]))
     conn.commit()

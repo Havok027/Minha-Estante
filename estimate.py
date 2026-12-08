@@ -8,7 +8,10 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 MIN_PLAYTIME_MIN = 30  # abaixo disso o jogo só fica mapeado, sem card
 ACH_FINISHED_PCT = 85  # conquistas a partir daqui sugerem "zerei"
-DROPPED_DAYS = 365  # sem jogar há mais de 1 ano sugere "desisti"
+DROPPED_DAYS = 365  # sem jogar há mais de 1 ano sugere "desisti"...
+DROPPED_MAX_MIN = 7 * 60  # ...só com menos de 7 h jogadas
+QUICK_DAYS = 180  # testou (menos de 2 h) e parou há 6 meses
+QUICK_MAX_MIN = 120
 PLAYING_DAYS = 60  # jogado nos últimos 60 dias sugere "jogando"
 NEW_DAYS = 10  # "novo": comprado/adicionado há menos de 10 dias
 _ORDER = {"finished": 0, "playing": 1, "dropped": 2, None: 3}
@@ -95,11 +98,12 @@ def new_days_ago(g: Dict[str, Any], first: int, now: float) -> Optional[int]:
 
 
 def candidates(
-    games: List[Dict[str, Any]], threshold: int = 60, now: Optional[float] = None
+    games: List[Dict[str, Any]], threshold: int = 60, now: Optional[float] = None, off: Iterable[str] = ()
 ) -> List[Dict[str, Any]]:
     """Cards "Para decidir": jogos mapeados e já jogados que ainda não estão na estante.
     Cada card traz uma sugestão (zerei, jogando ou desisti), mas quem escolhe é o usuário."""
     now = time.time() if now is None else now
+    off = set(off)  # regras desligadas em "Configurar regras"
     out: List[Dict[str, Any]] = []
     first = first_import(games)
     for g in games:
@@ -109,7 +113,12 @@ def candidates(
             continue
         played = int(g.get("playtime_min") or 0)
         bought = new_days_ago(g, first, now)
-        if not auto and played < MIN_PLAYTIME_MIN and bought is None:
+        since = int(g.get("purchased_at") or g.get("added_at") or 0)
+        unopened = bool(
+            "dropped" not in off and g.get("appid") is not None and not played and not g.get("last_played")
+            and since and now - since > DROPPED_DAYS * 86400
+        )
+        if not auto and played < MIN_PLAYTIME_MIN and bought is None and not unopened:
             continue
         last = int(g.get("last_played") or 0)
         idle_days = int(max(0.0, now - last) / 86400) if last else None
@@ -120,11 +129,15 @@ def candidates(
 
         suggestion: Optional[str] = None
         strength = 0
-        if est and est["confidence"] >= threshold:
+        stale = idle_days is not None and (
+            ("dropped" not in off and idle_days > DROPPED_DAYS and played < DROPPED_MAX_MIN)
+            or ("quick" not in off and idle_days > QUICK_DAYS and played < QUICK_MAX_MIN)
+        )
+        if "finished" not in off and est and est["confidence"] >= threshold:
             suggestion, strength = "finished", est["confidence"]
-        elif ach_pct is not None and ach_pct >= ACH_FINISHED_PCT:
+        elif "ach" not in off and ach_pct is not None and ach_pct >= ACH_FINISHED_PCT:
             suggestion, strength = "finished", ach_pct
-        elif idle_days is not None and idle_days > DROPPED_DAYS:
+        elif stale:
             suggestion = "dropped"
         elif idle_days is not None and idle_days <= PLAYING_DAYS:
             suggestion = "playing"
@@ -134,11 +147,13 @@ def candidates(
                 rule = "playing"
             elif bought is not None:
                 rule = "queue"
-            elif idle_days is not None and idle_days > DROPPED_DAYS:
+            elif suggestion == "dropped":
                 rule = "dropped"
+        if unopened:
+            rule = suggestion = "dropped"
         out.append({
             "rule": rule,
-            "auto": auto,
+            "auto": auto or unopened,  # fora da lista principal, só nos atalhos
             "bought_days": bought,
             "id": g["id"],
             "suggestion": suggestion,

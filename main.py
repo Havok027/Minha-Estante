@@ -225,9 +225,11 @@ class Plugin:
     # ---- cards, ranking e painel
     async def get_candidates(self):
         def work(conn):
-            raw = db.get_settings(conn).get("confirm_threshold")
+            settings = db.get_settings(conn)
+            raw = settings.get("confirm_threshold")
             threshold = int(raw) if raw and raw.isdigit() else DEFAULT_THRESHOLD
-            return estimate.candidates(db.list_games(conn), threshold)
+            off = settings.get("auto_off", "").split(",")
+            return estimate.candidates(db.list_games(conn), threshold, off=off)
 
         return await self._run(work)
 
