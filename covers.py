@@ -32,7 +32,7 @@ def _mime(data: bytes) -> Optional[str]:
     return None
 
 
-def _data_url(data: Optional[bytes]) -> Optional[str]:
+def data_url(data: Optional[bytes]) -> Optional[str]:
     mime = _mime(data) if data else None
     return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}" if mime else None
 
@@ -50,7 +50,7 @@ def get(
     path = os.path.join(folder, f"{ident}_{tag}.img")
     try:
         with open(path, "rb") as f:
-            cached = _data_url(f.read())
+            cached = data_url(f.read())
         if cached:
             return cached
     except OSError:
@@ -62,14 +62,14 @@ def get(
     else:
         if appid is not None:
             data = fetch_bytes(CDN.format(int(appid)))
-        if _data_url(data) is None and key:
+        if data_url(data) is None and key:
             try:
                 grids = sgdb.find(key, appid, game["name"], None, fetch_json)["grids"]
             except sgdb.SgdbError:
                 grids = []
             if grids:
                 data = fetch_bytes(grids[0]["thumb"]) or fetch_bytes(grids[0]["url"])
-    url = _data_url(data)
+    url = data_url(data)
     if url and data:
         try:
             os.makedirs(folder, exist_ok=True)

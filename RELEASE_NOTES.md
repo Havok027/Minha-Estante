@@ -1,3 +1,5 @@
-## v0.14.2
+## v0.15.0
 
-- Novos guias em Português, English e Español: telas do plugin e filtros automáticos.
+- Gráfico de horas em tela cheia, com valor de cada dia ou mês e filtro por jogo.
+- Novo widget "Estilos de jogo", com os 3 destaques e visão em tela cheia.
+- Recap anual em vídeo, com escolha do ano.

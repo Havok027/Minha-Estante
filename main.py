@@ -1,5 +1,7 @@
 import asyncio
 import os
+import urllib.parse
+import time
 import sys
 from typing import Any, Dict, List, Optional
 
@@ -13,6 +15,7 @@ import deps  # noqa: E402
 
 deps.setup(_HERE, decky.logger)
 
+import analytics  # noqa: E402
 import covers  # noqa: E402
 import db  # noqa: E402
 import estimate  # noqa: E402
@@ -221,6 +224,28 @@ class Plugin:
             self._cover_slots = asyncio.Semaphore(3)
         async with self._cover_slots:
             return await asyncio.to_thread(covers.get, self._cover_folder(), game, key)
+
+    # ---- horas detalhadas, estilos e recap
+    async def _with_data(self, fn):
+        # o recap precisa de vários anos de histórico
+        return await self._run(lambda conn: fn(db.list_games(conn), db.hours_rows(conn, 3660)))
+
+    async def get_hours_detail(self, period="month", offset=0):
+        return await self._with_data(
+            lambda games, rows: analytics.hours_detail(rows, period, time.time(), int(offset or 0)))
+
+    async def get_genres(self, period="all", offset=0):
+        return await self._with_data(
+            lambda games, rows: analytics.genre_stats(games, rows, period, time.time(), int(offset or 0)))
+
+    async def get_recap(self, year=0):
+        return await self._with_data(lambda games, rows: analytics.recap(games, rows, int(year or 0), time.time()))
+
+    async def get_avatar(self, url):
+        host = urllib.parse.urlparse(str(url)).hostname or ""
+        if not str(url).startswith("https://") or not host.endswith((".steamstatic.com", ".akamaihd.net")):
+            return None
+        return await asyncio.to_thread(lambda: covers.data_url(covers.download(url)))
 
     # ---- cards, ranking e painel
     async def get_candidates(self):
