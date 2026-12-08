@@ -1,4 +1,4 @@
-## v0.11.0
+## v0.11.2
 
 - Para decidir: cards à esquerda e coluna com atalhos de filtro, regras, seleção múltipla e botões de estado.
 - Página do jogo em três colunas, com Gerenciar vídeos e chave Live service (liga/desliga) que tinge o fundo.
