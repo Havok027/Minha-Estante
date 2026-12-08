@@ -1,3 +1,4 @@
+import type { ApiStatus, Grid } from "./coverLogic";
 import { callable } from "@decky/api";
 import type {
   AchItem, Candidate, Dashboard, Game, HltbEntry, Period, Platform, RankEntry, Status, SteamItem,
@@ -33,16 +34,14 @@ export const listVideos = callable<[], VideoFile[]>("list_videos");
 export const readVideoChunk = callable<[file: string, offset: number], { data: string; size: number }>("read_video_chunk");
 export const deleteVideo = callable<[file: string], boolean>("delete_video");
 export const setLive = callable<[id: number, value: boolean | null], Game | null>("set_live");
-export interface CoverOption {
-  url: string;
-  thumb: string;
-  w: number;
-  h: number;
-}
 export const getCover = callable<[id: number], string | null>("get_cover");
-export const sgdbFind = callable<[id: number, query: string | null], { game: string | null; grids: CoverOption[] }>(
-  "sgdb_find"
-);
+export interface CoverResult {
+  status: ApiStatus;
+  game: string | null;
+  grids: Grid[];
+  cdn: string | null;
+}
+export const sgdbFind = callable<[id: number, query: string | null], CoverResult>("sgdb_find");
 export const setCover = callable<[id: number, url: string | null], Game | null>("set_cover");
 export const deleteGame = callable<[id: number], boolean>("delete_game");
 export const getSettings = callable<[], Record<string, string>>("get_settings");

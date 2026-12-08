@@ -14,7 +14,7 @@ import StatusButtons from "./StatusButtons";
 import { LIVE_COLOR } from "./theme";
 import { FaDownload, FaLock } from "react-icons/fa";
 import { toaster } from "@decky/api";
-import CoverModal from "./CoverModal";
+import { openCover } from "./GameMenu";
 import { useCover } from "./cover";
 import VideosModal from "./VideosModal";
 import { changeLive, changePlatform, removeGame, useGames } from "./store";
@@ -255,7 +255,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<HltbModal game={game} />)}>
               {t("hltb_fix")}
             </DialogButton>
-            <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<CoverModal gameId={game.id} />)}>
+            <DialogButton className="ms-own" style={BTN} onClick={() => openCover(game.id)}>
               {t("cover_btn")}
             </DialogButton>
             <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<VideosModal game={game} />)}>

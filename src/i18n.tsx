@@ -314,6 +314,49 @@ Object.assign(es, {
   off: "Desactivado",
 });
 
+Object.assign(pt, {
+  cover_sub: "Busca de capas · SteamGridDB / Steam CDN",
+  cover_tab: "Buscar capa",
+  api_ok: "API conectada (600x900)",
+  api_error: "Erro na API do SteamGridDB.",
+  cover_short: "Digite ao menos 3 letras.",
+  cover_steam: "Steam CDN (padrão)",
+  cover_count: "{game} · {n} capas",
+  cover_apply: "Aplicar capa selecionada",
+  cover_other: "Buscar outro jogo",
+  cover_offline: "Baixar para offline",
+  cover_cached: "Capa salva para uso offline.",
+  cover_zoom: "Ver ampliado",
+});
+Object.assign(en, {
+  cover_sub: "Cover search · SteamGridDB / Steam CDN",
+  cover_tab: "Find cover",
+  api_ok: "API connected (600x900)",
+  api_error: "SteamGridDB API error.",
+  cover_short: "Type at least 3 letters.",
+  cover_steam: "Steam CDN (default)",
+  cover_count: "{game} · {n} covers",
+  cover_apply: "Apply selected cover",
+  cover_other: "Search another game",
+  cover_offline: "Save for offline",
+  cover_cached: "Cover saved for offline use.",
+  cover_zoom: "Enlarge",
+});
+Object.assign(es, {
+  cover_sub: "Búsqueda de portadas · SteamGridDB / Steam CDN",
+  cover_tab: "Buscar portada",
+  api_ok: "API conectada (600x900)",
+  api_error: "Error en la API de SteamGridDB.",
+  cover_short: "Escribe al menos 3 letras.",
+  cover_steam: "Steam CDN (predeterminada)",
+  cover_count: "{game} · {n} portadas",
+  cover_apply: "Aplicar portada",
+  cover_other: "Buscar otro juego",
+  cover_offline: "Guardar sin conexión",
+  cover_cached: "Portada guardada sin conexión.",
+  cover_zoom: "Ampliar",
+});
+
 const DICTS: Record<Lang, Dict> = { pt, en, es };
 
 let pref: LangPref = "auto";
