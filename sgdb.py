@@ -3,16 +3,20 @@
 Precisa de uma chave de API gratuita (steamgriddb.com > Preferências > API). Só biblioteca padrão.
 """
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional
 
+from estimate import normalize_name
+
 API = "https://www.steamgriddb.com/api/v2"
 UA = "MinhaEstante/0.8 (Decky Loader)"
-DIMENSIONS = "600x900,342x482,660x930"
-MAX_GRIDS = 12
-MAX_GAMES = 3
+DIMENSIONS = "600x900"
+MAX_GRIDS = 10
+MAX_GAMES = 8
+MIN_TERM = 3
 
 Fetch = Callable[[str, str], Any]
 
@@ -76,30 +80,35 @@ def _grids(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def _qs() -> str:
     return urllib.parse.urlencode(
-        {"dimensions": DIMENSIONS, "types": "static", "nsfw": "false", "humor": "false"}
+        {"dimensions": DIMENSIONS, "nsfw": "false", "humor": "false"}
     )
 
 
 def search(query: str, key: str, fetch: Fetch = default_fetch) -> List[Dict[str, Any]]:
+    """Até 8 jogos; o de nome normalizado idêntico vem primeiro. Sem resultado, tenta sem o subtítulo."""
     q = (query or "").strip()
-    if not q:
-        return []
-    rows = _data(fetch(f"{API}/search/autocomplete/{urllib.parse.quote(q, safe='')}", key))
-    return [{"id": int(r["id"]), "name": str(r.get("name") or "")} for r in rows if "id" in r][:MAX_GAMES]
+    terms = [q, re.split(r":| - ", q)[0].strip()]
+    for term in dict.fromkeys(terms):
+        if len(term) < MIN_TERM:
+            continue
+        rows = _data(fetch(f"{API}/search/autocomplete/{urllib.parse.quote(term, safe='')}", key))
+        out = [{"id": int(r["id"]), "name": str(r.get("name") or "")} for r in rows if "id" in r][:MAX_GAMES]
+        if out:
+            want = normalize_name(term)
+            out.sort(key=lambda g: normalize_name(g["name"]) != want)
+            return out
+    return []
 
 
 def find(
     key: str, appid: Optional[int], name: str, query: Optional[str] = None, fetch: Fetch = default_fetch
 ) -> Dict[str, Any]:
-    """Capas candidatas: pelo appid da Steam (se houver e não houver busca manual) ou pelo nome."""
+    """Capas candidatas pela busca por nome (a capa oficial da Steam é tentada antes, em covers.py)."""
     if not key:
         raise SgdbError("no_key")
-    if appid and not (query or "").strip():
-        grids = _grids(_data(fetch(f"{API}/grids/steam/{int(appid)}?{_qs()}", key)))
+    games = search((query or "").strip() or name, key, fetch)
+    if games:
+        grids = _grids(_data(fetch(f"{API}/grids/game/{games[0]['id']}?{_qs()}", key)))
         if grids:
-            return {"game": None, "grids": grids}
-    for game in search((query or "").strip() or name, key, fetch):
-        grids = _grids(_data(fetch(f"{API}/grids/game/{game['id']}?{_qs()}", key)))
-        if grids:
-            return {"game": game["name"], "grids": grids}
+            return {"game": games[0]["name"], "grids": grids}
     return {"game": None, "grids": []}

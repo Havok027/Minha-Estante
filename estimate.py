@@ -10,6 +10,7 @@ MIN_PLAYTIME_MIN = 30  # abaixo disso o jogo só fica mapeado, sem card
 ACH_FINISHED_PCT = 85  # conquistas a partir daqui sugerem "zerei"
 DROPPED_DAYS = 365  # sem jogar há mais de 1 ano sugere "desisti"
 PLAYING_DAYS = 60  # jogado nos últimos 60 dias sugere "jogando"
+NEW_DAYS = 10  # "novo": comprado/adicionado há menos de 10 dias
 _ORDER = {"finished": 0, "playing": 1, "dropped": 2, None: 3}
 
 _NOISE = re.compile(
@@ -75,6 +76,24 @@ def estimate(
     }
 
 
+def first_import(games: Iterable[Dict[str, Any]]) -> int:
+    """Data da primeira sincronização (jogos importados nela não contam como novos)."""
+    return min((int(g.get("added_at") or 0) for g in games if g.get("appid") is not None), default=0)
+
+
+def new_days_ago(g: Dict[str, Any], first: int, now: float) -> Optional[int]:
+    """Dias desde a compra, se for novo. Sem data da Steam, usa a entrada no plugin
+    (só para o que apareceu depois da primeira sincronização)."""
+    if g.get("appid") is None:
+        return None
+    ts = int(g.get("purchased_at") or 0)
+    if not ts:
+        added = int(g.get("added_at") or 0)
+        ts = added if added > first + 86400 else 0
+    days = (now - ts) / 86400.0
+    return max(0, int(days)) if ts and days < NEW_DAYS else None
+
+
 def candidates(
     games: List[Dict[str, Any]], threshold: int = 60, now: Optional[float] = None
 ) -> List[Dict[str, Any]]:
@@ -82,11 +101,15 @@ def candidates(
     Cada card traz uma sugestão (zerei, jogando ou desisti), mas quem escolhe é o usuário."""
     now = time.time() if now is None else now
     out: List[Dict[str, Any]] = []
+    first = first_import(games)
     for g in games:
-        if g.get("status") is not None or g.get("hltb_dismissed"):
+        status = g.get("status")
+        auto = bool(g.get("auto_status")) and status in ("playing", "queue", "dropped")
+        if g.get("hltb_dismissed") or (status is not None and not auto):
             continue
         played = int(g.get("playtime_min") or 0)
-        if played < MIN_PLAYTIME_MIN:
+        bought = new_days_ago(g, first, now)
+        if not auto and played < MIN_PLAYTIME_MIN and bought is None:
             continue
         last = int(g.get("last_played") or 0)
         idle_days = int(max(0.0, now - last) / 86400) if last else None
@@ -105,7 +128,18 @@ def candidates(
             suggestion = "dropped"
         elif idle_days is not None and idle_days <= PLAYING_DAYS:
             suggestion = "playing"
+        rule: Optional[str] = status if auto else None
+        if not auto:
+            if idle_days is not None and idle_days < NEW_DAYS:
+                rule = "playing"
+            elif bought is not None:
+                rule = "queue"
+            elif idle_days is not None and idle_days > DROPPED_DAYS:
+                rule = "dropped"
         out.append({
+            "rule": rule,
+            "auto": auto,
+            "bought_days": bought,
             "id": g["id"],
             "suggestion": suggestion,
             "confidence": est["confidence"] if est else None,

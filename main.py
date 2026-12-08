@@ -13,6 +13,7 @@ import deps  # noqa: E402
 
 deps.setup(_HERE, decky.logger)
 
+import covers  # noqa: E402
 import db  # noqa: E402
 import estimate  # noqa: E402
 import jobs  # noqa: E402
@@ -31,6 +32,7 @@ class Plugin:
     _provider_obj: Optional[HltbProvider] = None
     _queued: Optional[set] = None
     _tags_job: Optional["asyncio.Task[Any]"] = None
+    _cover_slots: Optional["asyncio.Semaphore"] = None
 
     # ---- infraestrutura
     def _db_path(self) -> str:
@@ -198,6 +200,19 @@ class Plugin:
         if url and not clean:
             raise ValueError("endereço de capa inválido")
         return await self._run(db.set_cover, int(game_id), clean)
+
+    async def get_cover(self, game_id):
+        def read(conn):
+            return db.get_game(conn, int(game_id)), db.get_settings(conn).get("sgdb_key", "")
+
+        game, key = await self._run(read)
+        if game is None:
+            return None
+        if self._cover_slots is None:
+            self._cover_slots = asyncio.Semaphore(3)
+        base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or decky.DECKY_PLUGIN_SETTINGS_DIR
+        async with self._cover_slots:
+            return await asyncio.to_thread(covers.get, os.path.join(base, "covers"), game, key.strip())
 
     # ---- cards, ranking e painel
     async def get_candidates(self):

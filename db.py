@@ -5,13 +5,16 @@ import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-SCHEMA_VERSION = 8
+import estimate
+
+SCHEMA_VERSION = 9
 STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
-                    "sgdb_key", "video_name", "video_theme", "dash_layout")
+                    "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off")
 RECENT_DAYS = 7
+DROP_AFTER = 365 * 86400
 AUTO_PLAY_MIN = 120  # minutos jogados nos últimos 7 dias para ir sozinho a "Jogando"
 
 TTL_FOUND = 30 * 86400
@@ -142,6 +145,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games ADD COLUMN dropped_at INTEGER")
     if "status_at" not in cols:  # quando o estado foi definido pela última vez (0 = nunca)
         conn.execute("ALTER TABLE games ADD COLUMN status_at INTEGER NOT NULL DEFAULT 0")
+    if "auto_status" not in cols:  # 1 = estado definido pelo filtro automático
+        conn.execute("ALTER TABLE games ADD COLUMN auto_status INTEGER NOT NULL DEFAULT 0")
     # "Live service" virou etiqueta (um jogo zerado também pode ser live service)
     conn.execute("UPDATE games SET live_flag = 1, status = 'playing' WHERE status = 'live'")
 
@@ -211,7 +216,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
     existing = {
         r["appid"]: r
         for r in conn.execute(
-            "SELECT id, appid, playtime_min, last_played, purchased_at FROM games WHERE appid IS NOT NULL"
+            "SELECT id, appid, playtime_min, last_played, purchased_at, added_at FROM games WHERE appid IS NOT NULL"
         )
     }
     order = _next_order(conn)
@@ -237,7 +242,9 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             order += 1
             added += 1
         elif (
-            minutes > row["playtime_min"] > 0 and _log_hours(conn, row["id"], minutes - row["playtime_min"], last, now)
+            minutes > row["playtime_min"]
+            and (row["playtime_min"] > 0 or last >= row["added_at"] > 0)
+            and _log_hours(conn, row["id"], minutes - row["playtime_min"], last, now)
         ) or (
             row["playtime_min"] != minutes
             or row["last_played"] != last
@@ -249,44 +256,62 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             )
             updated += 1
     conn.commit()
+    before = conn.total_changes
     playing = apply_recent_playing(conn, now)
+    auto = conn.execute("SELECT COUNT(*) AS c FROM games WHERE auto_status = 1 AND status_at >= ?", (now,)).fetchone()["c"] if conn.total_changes != before else 0
     total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
-    return {"added": added, "updated": updated, "total": int(total), "playing": len(playing)}
+    return {"added": added, "updated": updated, "total": int(total), "playing": len(playing), "auto": int(auto)}
 
 
 def apply_recent_playing(
     conn: sqlite3.Connection, now: Optional[int] = None, days: int = RECENT_DAYS
 ) -> List[int]:
-    """Filtro automático para 'Jogando' (jogo da Steam; nunca mexe em Zerado, Platinado ou Jogando):
-    1) jogo sem estado, na fila ou desistido que somou AUTO_PLAY_MIN minutos ou mais jogados nos
-       últimos 7 dias, contando só o tempo jogado depois da última vez que o estado foi definido
-       (assim, o que o usuário escolher manualmente não é desfeito pela sincronização);
-    2) jogo sem estado ou na fila comprado neste mês (uma vez por jogo, via auto_playing)."""
+    """Filtro automático (só Steam; nunca mexe em Zerado ou Platinado). Devolve os que foram a Jogando.
+    1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (contados após a última
+       definição de estado); ou novo, nunca definido e já aberto.
+    2) Quero zerar: novo, nunca definido e ainda não aberto.
+    3) Desisti: sem estado e sem abrir (nem mudança manual) há 365 dias."""
     now = int(now if now is not None else time.time())
-    lt = time.localtime(now)
-    month_start = int(time.mktime((lt.tm_year, lt.tm_mon, 1, 0, 0, 0, 0, 0, -1)))
+    off = set(get_settings(conn).get("auto_off", "").split(","))
     conn.execute("DELETE FROM play_log WHERE ts < ?", (now - 30 * 86400,))
-    by_time = conn.execute(
-        "SELECT g.id FROM games g WHERE g.appid IS NOT NULL"
-        " AND (g.status IS NULL OR g.status NOT IN ('playing', 'finished', 'platinum'))"
-        " AND (SELECT COALESCE(SUM(p.minutes), 0) FROM play_log p"
-        "      WHERE p.game_id = g.id AND p.ts >= MAX(?, g.status_at)) >= ?",
-        (now - days * 86400, AUTO_PLAY_MIN),
-    ).fetchall()
-    by_buy = conn.execute(
-        "SELECT id FROM games WHERE appid IS NOT NULL AND auto_playing = 0"
-        " AND purchased_at > 0 AND purchased_at >= ? AND (status IS NULL OR status = 'queue')",
-        (month_start,),
-    ).fetchall()
-    ids: List[int] = []
-    for r in list(by_time) + list(by_buy):
-        if int(r["id"]) not in ids:
-            ids.append(int(r["id"]))
-    for game_id in ids:
-        set_status(conn, game_id, "playing")
-        conn.execute("UPDATE games SET auto_playing = 1 WHERE id = ?", (game_id,))
+    recent = {
+        int(r["id"])
+        for r in conn.execute(
+            "SELECT g.id FROM games g WHERE g.appid IS NOT NULL"
+            " AND (g.status IS NULL OR g.status NOT IN ('playing', 'finished', 'platinum'))"
+            " AND (SELECT COALESCE(SUM(p.minutes), 0) FROM play_log p"
+            "      WHERE p.game_id = g.id AND p.ts >= MAX(?, g.status_at)) >= ?",
+            (now - days * 86400, AUTO_PLAY_MIN),
+        )
+    }
+    games = list_games(conn)
+    first = estimate.first_import(games)
+    playing: List[int] = []
+    for g in games:
+        if g["appid"] is None or g["status"] in DONE_STATUSES:
+            continue
+        target = None
+        if g["id"] in recent:
+            target = "playing"
+        elif g["status"] is None and not g["hltb_dismissed"]:
+            opened = g["playtime_min"] > 0 or g["last_played"] > 0
+            if not g["status_at"] and estimate.new_days_ago(g, first, now) is not None:
+                target = "playing" if opened else "queue"
+            else:
+                ref = g["last_played"]
+                if not ref and not g["playtime_min"]:  # nunca aberto; sem data se já foi jogado
+                    ref = g["purchased_at"] or g["added_at"]
+                if ref and max(ref, g["status_at"]) <= now - DROP_AFTER:
+                    target = "dropped"
+        if target is None or target in off:
+            continue
+        set_status(conn, g["id"], target)
+        # sem data de desistência: não infla os números do mês no painel
+        conn.execute("UPDATE games SET auto_status = 1, dropped_at = NULL WHERE id = ?", (g["id"],))
+        if target == "playing":
+            playing.append(int(g["id"]))
     conn.commit()
-    return ids
+    return playing
 
 
 def add_manual(
@@ -326,7 +351,7 @@ def set_status(
         finished_at = None
     dropped_at = (game.get("dropped_at") or int(time.time())) if status == "dropped" else None
     conn.execute(
-        "UPDATE games SET status=?, finished_at=?, dropped_at=?, status_at=? WHERE id=?",
+        "UPDATE games SET status=?, finished_at=?, dropped_at=?, status_at=?, auto_status=0 WHERE id=?",
         (status, finished_at, dropped_at, int(time.time()), game_id),
     )
     conn.commit()
@@ -503,7 +528,7 @@ def hltb_targets(
         sql = (
             "SELECT g.id, g.name, g.playtime_min FROM games g LEFT JOIN hltb h ON h.game_id=g.id"
             f" WHERE g.appid IS NOT NULL AND g.playtime_min > 0 AND {need}"
-            " AND (g.status IS NULL OR g.status IN ('playing', 'queue'))"
+            " AND (g.status IS NULL OR g.status IN ('playing', 'queue') OR g.auto_status = 1)"
             " ORDER BY g.playtime_min DESC LIMIT ?"
         )
         params = [stale_found, stale_none, limit]
@@ -589,7 +614,8 @@ def apply_auto_platinum(conn: sqlite3.Connection) -> List[int]:
     rows = conn.execute(
         "SELECT g.id FROM games g JOIN ach a ON a.game_id = g.id"
         " WHERE a.total > 0 AND a.unlocked >= a.total AND a.auto_applied = 0"
-        " AND (g.status IS NULL OR g.status IN ('playing', 'queue', 'finished'))"
+        " AND (g.status IS NULL OR g.status IN ('playing', 'queue', 'finished')"
+        " OR (g.status = 'dropped' AND g.auto_status = 1))"
     ).fetchall()
     promoted = [int(r["id"]) for r in rows]
     for game_id in promoted:

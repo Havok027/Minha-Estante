@@ -1,8 +1,6 @@
-## v0.10.0
+## v0.11.0
 
-- Visão geral: o filtro selecionado (Mês, Ano, Tudo) agora fica destacado.
-- Mês e Ano: abre no período atual e as setas ‹ › navegam pelos períodos anteriores. Meta, relação, horas, gráfico e capas seguem o período escolhido.
-- Horas jogadas: legendas e números à esquerda, gráfico à direita, com média móvel de 7 períodos (7 dias no mês, 7 meses no ano).
-- Novo widget "Vídeos": quantidade, espaço usado, os vídeos mais recentes e botão para gerenciar.
-- Ordem padrão dos widgets reorganizada para leitura: meta e relação, horas, números rápidos, status, listas, capas e vídeos. Layouts salvos ganham os widgets novos no fim.
-- Filtro automático: jogo sem estado, na fila ou desistido que somar 2 h ou mais jogadas nos últimos 7 dias vai sozinho para Jogando. Zerado, Platinado e Jogando não mudam, e o estado escolhido manualmente não é desfeito pela sincronização.
+- Para decidir: cards à esquerda e coluna com atalhos de filtro, regras, seleção múltipla e botões de estado.
+- Página do jogo em três colunas, com Gerenciar vídeos e chave Live service (liga/desliga) que tinge o fundo.
+- Capas: Steam primeiro, SteamGridDB como reserva, com cópia local para uso offline. Janela de Capa ampliada.
+- Filtro automático: jogo novo (menos de 10 dias) vai para Jogando se já foi aberto, ou Quero zerar se não; sem estado e 1 ano sem abrir vai para Desisti. Cada regra pode ser desligada.
