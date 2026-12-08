@@ -48,7 +48,7 @@ def _minutes(rows: List[Dict[str, Any]], prefix: str) -> Dict[int, int]:
 def genre_stats(
     games: List[Dict[str, Any]], rows: List[Dict[str, Any]], period: str, now: float, offset: int = 0
 ) -> Dict[str, Any]:
-    """Por gênero: zerados, jogando, desisti, outros jogados e horas no período.
+    """Por gênero: zerados, quero zerar, jogando, desisti, outros jogados e horas no período.
     Destaque (score): metade horas e metade conclusão, só com zerados e jogando."""
     ref = stats.ref_time(period, now, offset)
     t = time.localtime(ref)
@@ -67,6 +67,8 @@ def genre_stats(
             state = "playing"
         elif status == "dropped" and stats._in_period(g.get("dropped_at"), period, ref):
             state = "dropped"
+        elif status == "queue":
+            state = "queue"  # "Quero zerar": interesse atual, vale em qualquer período
         elif m >= (PLAYED_MIN if period == "all" else 1):
             state = "played"
         if state is None:
@@ -76,14 +78,14 @@ def genre_stats(
         tagged += bool(names)
         for name in names:
             row = table.setdefault(name, {"name": name, "minutes": 0, "good_min": 0,
-                                          "ids": {"finished": [], "playing": [], "dropped": [], "played": []}})
+                                          "ids": {"finished": [], "playing": [], "dropped": [], "played": [], "queue": []}})
             row["ids"][state].append(g["id"])
             row["minutes"] += m
             if state in ("finished", "playing"):
                 row["good_min"] += m
     items = list(table.values())
     for r in items:
-        for k in ("finished", "playing", "dropped", "played"):
+        for k in ("finished", "playing", "dropped", "played", "queue"):
             r[k] = len(r["ids"][k])
         closed = r["finished"] + r["dropped"]
         r["rate"] = round(100 * r["finished"] / closed) if closed else None
