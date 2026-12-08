@@ -11,15 +11,17 @@ import VideoModal from "./VideoModal";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
 import StatusButtons from "./StatusButtons";
+import { LIVE_COLOR } from "./theme";
 import { FaDownload, FaLock } from "react-icons/fa";
 import { toaster } from "@decky/api";
 import CoverModal from "./CoverModal";
-import { coverUrls } from "./cover";
+import { useCover } from "./cover";
+import VideosModal from "./VideosModal";
 import { changeLive, changePlatform, removeGame, useGames } from "./store";
 import { CSS_ALL } from "./styles";
-import { BTN, BTN_ON, STATUS_COLORS, statusBtn } from "./theme";
+import { BTN, STATUS_COLORS, statusBtn } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
-import type { Platform, Status } from "./types";
+import type { Game, Platform, Status } from "./types";
 
 const ALL: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
 const DONE: Status[] = ["finished", "platinum"];
@@ -31,13 +33,34 @@ interface Props {
   closeModal?: () => void;
 }
 
+function Poster({ game }: { game: Game }) {
+  const { src, onError } = useCover(game);
+  return src ? <img src={src} alt="" decoding="async" onError={onError} /> : <span className="ms-ph">{game.name}</span>;
+}
+
+/** Chave liga/desliga de Live service. */
+function LiveSwitch({ game }: { game: Game }) {
+  const on = !!game.is_live;
+  return (
+    <DialogButton
+      className="ms-own"
+      role="switch"
+      aria-checked={on}
+      style={on ? statusBtn(LIVE_COLOR, true, "#04201c") : BTN}
+      onClick={() => void changeLive(game.id, !on)}
+    >
+      <span>♾️ {t("live_tag")}</span>
+      <b>{on ? `● ${t("on")}` : `○ ${t("off")}`}</b>
+    </DialogButton>
+  );
+}
+
 /** Janela do jogo. Abre com a animação: o card sai da prateleira, a capa abre e o disco gira antes da página. */
 export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
   const closeModal = closeProp ?? (() => Navigation.NavigateBack());
   useLang();
   const game = useGames().find((g) => g.id === id);
   const root = useRef<HTMLDivElement>(null);
-  const [imgStep, setImgStep] = useState(0);
   const [intro, setIntro] = useState(true);
   const [review, setReview] = useState<Review>(EMPTY_REVIEW);
 
@@ -50,8 +73,6 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
       alive = false;
     };
   }, [id]);
-
-  useEffect(() => setImgStep(0), [game?.cover_url]);
 
   useEffect(() => {
     if (!game) closeModal?.();
@@ -78,10 +99,9 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
   if (!game) return null;
 
   const color = platformColor(game.platform);
-  const tint = game.status ? STATUS_COLORS[game.status] : color;
+  const tint = game.is_live ? LIVE_COLOR : game.status ? STATUS_COLORS[game.status] : color;
   const dx = from ? from.x - window.innerWidth / 2 : 0;
   const dy = from ? from.y - window.innerHeight / 2 : 0;
-  const src = coverUrls(game)[imgStep] ?? null;
 
   const stamp = game.finished_at || game.last_played || game.added_at;
   const year = stamp ? new Date(stamp * 1000).getFullYear() : new Date().getFullYear();
@@ -105,8 +125,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
         {t(`rib_${game.platform}`)}
       </div>
       <div className="ms-cover" style={{ background: `linear-gradient(160deg, ${color}, #14181f)` }}>
-        {src ? <img src={src} alt="" decoding="async" onError={() => setImgStep((n) => n + 1)} /> : null}
-        {!src ? <span className="ms-ph">{game.name}</span> : null}
+        <Poster game={game} />
       </div>
     </>
   );
@@ -116,7 +135,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
       <style>{CSS_ALL}</style>
       <div
         ref={root}
-        className="ms-win ms-glass-scope"
+        className={game.is_live ? "ms-win ms-gp live ms-glass-scope" : "ms-win ms-gp ms-glass-scope"}
         style={{ ["--tint" as any]: tint, ["--tint-a" as any]: `${tint}88`, ["--dx" as any]: `${dx}px`, ["--dy" as any]: `${dy}px` }}
       >
         {intro ? (
@@ -136,7 +155,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
           </div>
         ) : null}
 
-        <div className="ms-win-head">
+        <div className="ms-col">
           <div className="ms-win-cover">{cover}</div>
           <div className="ms-win-info">
             <span className="ms-win-plat">{t(`rib_${game.platform}`)}</span>
@@ -172,16 +191,26 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
                 </div>
               </>
             ) : null}
+            <div>
+              {game.status ? <span className="ms-chip">{t(`st_${game.status}`)}</span> : null}
+              {game.is_live ? <span className="ms-chip live">♾️ {t("live_tag")}</span> : null}
+            </div>
           </div>
         </div>
         <div className="ms-win-panel">
-          <StatusButtons game={game} list={ALL} wrap autoFocus />
+          <span className="ms-gp-t">{t("game_state")}</span>
+          <div className="ms-states">
+            <StatusButtons game={game} list={ALL} wrap autoFocus />
+          </div>
           <InlineDropdown
             label={t("win_platform")}
             options={options.map((o) => ({ data: o.data as Platform, label: o.label }))}
             selected={game.platform}
             onChange={(p) => void changePlatform(game.id, p)}
           />
+          <LiveSwitch game={game} />
+        </div>
+        <Focusable className="ms-col" {...({ "flow-children": "vertical" } as any)}>
           <Focusable className="ms-win-row post" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton
               className="ms-own"
@@ -217,15 +246,6 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
               ? `✓ ${t("video_ready")}`
               : t("video_locked", { n: countFilled(review.answers), total: SECTIONS.length })}
           </div>
-          <Focusable className="ms-win-row actions" {...({ "flow-children": "horizontal" } as any)}>
-            <DialogButton
-              className="ms-own"
-              style={game.is_live ? BTN_ON : BTN}
-              onClick={() => void changeLive(game.id, !game.is_live)}
-            >
-              <span className="ms-ico-live">♾️</span>
-              <span>{t("live_tag")}</span>
-            </DialogButton>
             <DialogButton
               className="ms-own"
               style={BTN}
@@ -238,6 +258,9 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             </DialogButton>
             <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<CoverModal gameId={game.id} />)}>
               {t("cover_btn")}
+            </DialogButton>
+            <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<VideosModal game={game} />)}>
+              {t("manage_videos_btn")}
             </DialogButton>
             {game.appid === null ? (
               <DialogButton
@@ -254,8 +277,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             <DialogButton className="ms-own" style={BTN} onClick={() => closeModal?.()}>
               {t("win_close")}
             </DialogButton>
-          </Focusable>
-        </div>
+        </Focusable>
       </div>
     </div>
   );

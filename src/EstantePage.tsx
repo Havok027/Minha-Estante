@@ -108,7 +108,7 @@ export default function EstantePage() {
 
   const titleOf = (id: string): string => {
     if (id === "overview") return t("overview");
-    if (id === "decide") return `${t("to_decide")} (${candidates.length})`;
+    if (id === "decide") return `${t("to_decide")} (${candidates.filter((c) => !c.auto).length})`;
     if (id === "all") return `${t("tab_shelf")} (${shelf.length})`;
     return `${t("tab_library")} (${games.length})`;
   };

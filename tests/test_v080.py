@@ -38,7 +38,7 @@ class SgdbTest(unittest.TestCase):
         r = sgdb.find("k", 123, "PEAK", None, fetch)
         self.assertEqual(r["game"], "PEAK")
         self.assertEqual(len(r["grids"]), 1)  # a capa de host estranho é descartada
-        self.assertTrue(calls[0].startswith(sgdb.API + "/grids/steam/123"))
+        self.assertTrue(calls[0].startswith(sgdb.API + "/search/autocomplete/PEAK"))
 
     def test_manual_query_skips_appid(self):
         urls = []

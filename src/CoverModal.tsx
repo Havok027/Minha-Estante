@@ -36,7 +36,9 @@ export default function CoverModal({ gameId, closeModal }: Props) {
     } catch (e) {
       const m = String((e as any)?.message ?? e);
       setGrids(null);
-      setMsg(m.includes("bad_key") ? t("cover_bad_key") : m.includes("no_key") ? t("cover_key_help") : t("cover_error", { msg: m }));
+      const key = m.includes("bad_key") ? "cover_bad_key" : m.includes("no_key") ? "cover_key_help"
+        : m.includes("network") ? "cover_net" : m.includes("http_404") ? "cover_none" : null;
+      setMsg(key ? t(key) : t("cover_error", { msg: m }));
       if (m.includes("bad_key") || m.includes("no_key")) setEditKey(true);
     } finally {
       setBusy(false);
@@ -57,8 +59,9 @@ export default function CoverModal({ gameId, closeModal }: Props) {
   };
 
   return (
-    <ModalRoot closeModal={closeModal} onCancel={closeModal}>
+    <ModalRoot closeModal={closeModal} onCancel={closeModal} {...({ bAllowFullSize: true } as any)}>
       <Skin>
+        <div className="ms-cv-full">
         <div className="ms-rv-title">
           <b>{game.name}</b>
           <span>{t("cover_title")}</span>
@@ -120,6 +123,7 @@ export default function CoverModal({ gameId, closeModal }: Props) {
         <div className="ms-modal-actions">
           {game.cover_url ? <GButton onClick={() => void pick(null)}>{t("cover_remove")}</GButton> : null}
           <GButton onClick={() => closeModal?.()}>{t("win_close")}</GButton>
+        </div>
         </div>
       </Skin>
     </ModalRoot>

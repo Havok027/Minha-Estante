@@ -93,7 +93,7 @@ class V060Test(unittest.TestCase):
         g = [x for x in db.list_games(self.conn) if x["appid"] == 1][0]
         self.assertEqual((g["status"], g["is_live"]), ("playing", 1))
 
-    def test_bought_this_month_goes_to_playing(self):
+    def test_bought_recently_goes_to_queue(self):
         import time as _t
         now = int(_t.time())
         db.sync_steam(self.conn, [
@@ -101,7 +101,7 @@ class V060Test(unittest.TestCase):
             {"appid": 6, "name": "Velho", "playtime_min": 0, "last_played": 0, "purchased": now - 90 * 86400},
         ])
         by = {g["appid"]: g for g in db.list_games(self.conn)}
-        self.assertEqual(by[5]["status"], "playing")
+        self.assertEqual(by[5]["status"], "queue")
         self.assertIsNone(by[6]["status"])
 
 

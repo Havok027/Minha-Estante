@@ -560,4 +560,29 @@ export const CSS_GAMER = `
 `;
 
 /** Tudo junto, para modais e telas. */
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER;
+export const CSS_V011 = `
+.ms-dc { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 10px; height: calc(100vh - 150px); padding: 0 12px; box-sizing: border-box; overflow: hidden; --ms-h: 32px; }
+.ms-dc > div { min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 4px 28px; box-sizing: border-box; }
+.ms-dc .ms-dcard { margin: 0 0 8px; padding: 8px; gap: 10px; }
+.ms-dc .ms-dcard.target { border-color: rgba(255,255,255,.7); }
+.ms-dc .ms-dcover { width: 52px; height: 76px; }
+.ms-badge { flex: none; align-self: flex-start; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.14); white-space: nowrap; }
+.ms-side { display: flex; flex-direction: column; gap: 6px; }
+.ms-side-t, .ms-gp-t { font-size: 12px; font-weight: 700; opacity: .7; }
+.ms-grid2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.ms-dc .ms-own, .ms-gp .ms-own { min-width: 0 !important; width: 100% !important; min-height: var(--ms-h); height: auto !important; margin: 0 !important; padding: 2px 8px !important; font-size: 12px !important; line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; }
+.ms-win.ms-gp { --ms-h: 36px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr) minmax(0, 1.1fr); gap: 14px; align-items: start; padding: 10px 14px !important; transition: box-shadow 300ms ease; }
+.ms-win.ms-gp.live { box-shadow: inset 0 0 140px rgba(20,184,166,.38); border-color: rgba(20,184,166,.6) !important; }
+.ms-gp .ms-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ms-gp .ms-states .ms-btnrow { grid-auto-flow: row !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ms-gp .ms-win-panel { margin: 0; padding: 10px; gap: 6px; }
+.ms-gp .ms-win-name { font-size: 19px; }
+.ms-gp .ms-idd-head { min-height: 36px; }
+.ms-chip { display: inline-block; font-size: 11px; padding: 2px 8px; margin: 2px 4px 0 0; border-radius: 999px; background: rgba(255,255,255,.14); }
+.ms-chip.live { background: #14b8a6; color: #04201c; font-weight: 700; }
+.ms-gp .ms-win-row.post { grid-template-columns: minmax(0, 1fr) 52px; }
+.ms-cv-full { width: 100%; max-height: calc(100vh - 140px); overflow-y: auto; overflow-x: hidden; }
+.ms-cv-full .ms-cv-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: none; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011;

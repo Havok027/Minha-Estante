@@ -39,6 +39,7 @@ export interface CoverOption {
   w: number;
   h: number;
 }
+export const getCover = callable<[id: number], string | null>("get_cover");
 export const sgdbFind = callable<[id: number, query: string | null], { game: string | null; grids: CoverOption[] }>(
   "sgdb_find"
 );

@@ -1,6 +1,6 @@
 import { Focusable } from "@decky/ui";
-import { memo, useRef, useState } from "react";
-import { coverUrls } from "./cover";
+import { memo, useRef } from "react";
+import { useCover } from "./cover";
 import { formatHours } from "./logic";
 import { t } from "./i18n";
 import { STATUS_COLORS, statusFg } from "./theme";
@@ -22,7 +22,7 @@ interface Props {
 
 /** Card da estante: capa da Steam com a fita da plataforma por cima (ou a lombada, no modo Lombadas). */
 function GameCardBase({ g, view, onOpen }: Props) {
-  const [step, setStep] = useState(0);
+  const { src, onError } = useCover(g);
   const cell = useRef<HTMLDivElement>(null);
   const color = platformColor(g.platform);
   const open = () => {
@@ -52,7 +52,6 @@ function GameCardBase({ g, view, onOpen }: Props) {
     );
   }
 
-  const src = coverUrls(g)[step] ?? null;
   return (
     <div className="ms-cell" data-gid={g.id} ref={cell}>
       <Focusable className="ms-card" onActivate={open} onOKActionDescription={t("actions")}>
@@ -61,7 +60,7 @@ function GameCardBase({ g, view, onOpen }: Props) {
         </div>
         <div className="ms-cover" style={{ background: `linear-gradient(160deg, ${color}, #14181f)` }}>
           {src ? (
-            <img src={src} loading="lazy" decoding="async" alt="" onError={() => setStep((s) => s + 1)} />
+            <img src={src} loading="lazy" decoding="async" alt="" onError={onError} />
           ) : (
             <span className="ms-ph">{g.name}</span>
           )}

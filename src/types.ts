@@ -30,6 +30,7 @@ export interface Game {
   purchased_at?: number;
   cover_url?: string | null;
   dropped_at?: number | null;
+  auto_status?: number;
 }
 
 export type Period = "month" | "year" | "all";
@@ -49,6 +50,9 @@ export interface Candidate {
   ratio: number | null;
   idle_days: number | null;
   ach_pct: number | null;
+  rule?: Status | null;
+  auto?: boolean;
+  bought_days?: number | null;
 }
 
 export interface RankEntry {
@@ -109,6 +113,7 @@ export interface SyncResult {
   updated: number;
   total: number;
   playing?: number;
+  auto?: number;
 }
 
 export const ROUTE = "/minha-estante";

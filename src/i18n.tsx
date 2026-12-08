@@ -247,6 +247,73 @@ const es: Dict = {
 
 };
 
+Object.assign(pt, {
+  decide_title: "Escolha quais jogos entram na estante. Sugestões baseadas em tempo e atividade.",
+  cover_net: "Sem conexão ou tempo esgotado. Tente de novo.",
+  sf_title: "Auto-filtro inteligente",
+  sf_playing: "Jogando (ativos)",
+  sf_queue: "Quero zerar (<10 dias)",
+  sf_dropped: "Desisti (>1 ano parado)",
+  rules: "Configurar regras",
+  rules_hint: "Zerado e Platinado nunca mudam. Vale na próxima sincronização.",
+  rule_playing: "Jogando: 2 h em 7 dias, ou novo já aberto",
+  rule_queue: "Quero zerar: novo (<10 dias) sem abrir",
+  rule_dropped: "Desisti: sem estado e 1 ano sem abrir",
+  badge_new: "Novo",
+  bought_ago: "Comprado há {n} dias",
+  last_time: "Última vez: {when}",
+  no_ach: "Sem conquistas",
+  hltb_of: "{h} h de {m} h (HLTB)",
+  manage_videos_btn: "Gerenciar vídeos",
+  game_state: "Estado do jogo",
+  on: "Ligado",
+  off: "Desligado",
+});
+Object.assign(en, {
+  decide_title: "Pick which games go to the shelf. Suggestions based on time and activity.",
+  cover_net: "No connection or timed out. Try again.",
+  sf_title: "Smart auto-filter",
+  sf_playing: "Playing (active)",
+  sf_queue: "Want to beat (<10 days)",
+  sf_dropped: "Dropped (>1 year idle)",
+  rules: "Set up rules",
+  rules_hint: "Beaten and Platinum never change. Applies on next sync.",
+  rule_playing: "Playing: 2 h in 7 days, or new and opened",
+  rule_queue: "Want to beat: new (<10 days), unopened",
+  rule_dropped: "Dropped: no status, 1 year unopened",
+  badge_new: "New",
+  bought_ago: "Bought {n} days ago",
+  last_time: "Last played: {when}",
+  no_ach: "No achievements",
+  hltb_of: "{h} h of {m} h (HLTB)",
+  manage_videos_btn: "Manage videos",
+  game_state: "Game status",
+  on: "On",
+  off: "Off",
+});
+Object.assign(es, {
+  decide_title: "Elige qué juegos van al estante. Sugerencias según tiempo y actividad.",
+  cover_net: "Sin conexión o tiempo agotado. Inténtalo de nuevo.",
+  sf_title: "Autofiltro inteligente",
+  sf_playing: "Jugando (activos)",
+  sf_queue: "Quiero terminar (<10 días)",
+  sf_dropped: "Abandoné (>1 año parado)",
+  rules: "Configurar reglas",
+  rules_hint: "Terminado y Platino nunca cambian. Se aplica en la próxima sincronización.",
+  rule_playing: "Jugando: 2 h en 7 días, o nuevo ya abierto",
+  rule_queue: "Quiero terminar: nuevo (<10 días) sin abrir",
+  rule_dropped: "Abandoné: sin estado y 1 año sin abrir",
+  badge_new: "Nuevo",
+  bought_ago: "Comprado hace {n} días",
+  last_time: "Última vez: {when}",
+  no_ach: "Sin logros",
+  hltb_of: "{h} h de {m} h (HLTB)",
+  manage_videos_btn: "Gestionar vídeos",
+  game_state: "Estado del juego",
+  on: "Activado",
+  off: "Desactivado",
+});
+
 const DICTS: Record<Lang, Dict> = { pt, en, es };
 
 let pref: LangPref = "auto";
