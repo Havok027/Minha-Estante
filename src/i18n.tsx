@@ -395,6 +395,10 @@ Object.assign(es, {
   rule_quick: "Sugerir Abandoné: menos de 2 h y 6 meses sin abrir",
 });
 
+Object.assign(pt, { egg_title: "Acordo fechado!", egg_text: "A ideia foi do pato. O pinguim faz a versão para o Legion Go S.", egg_alt: "Um pato e um pinguim apertando as mãos" });
+Object.assign(en, { egg_title: "Deal!", egg_text: "The duck had the idea. The penguin builds the Legion Go S version.", egg_alt: "A duck and a penguin shaking hands" });
+Object.assign(es, { egg_title: "¡Trato hecho!", egg_text: "La idea fue del pato. El pingüino hace la versión para Legion Go S.", egg_alt: "Un pato y un pingüino dándose la mano" });
+
 const DICTS: Record<Lang, Dict> = { pt, en, es };
 
 let pref: LangPref = "auto";

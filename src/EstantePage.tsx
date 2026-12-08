@@ -2,6 +2,7 @@ import { Tabs } from "@decky/ui";
 import { useEffect, useMemo, useState } from "react";
 import CandidateList from "./ConfirmList";
 import DashPanel from "./DashPanel";
+import Signature from "./EasterEgg";
 import type { PickKey } from "./Dashboard";
 import { openGameMenu } from "./GameMenu";
 import { useT } from "./i18n";
@@ -154,7 +155,7 @@ export default function EstantePage() {
     <div className="ms-page ms-glass-scope" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
       <style>{CSS_ALL}</style>
       <Tabs activeTab={active} onShowTab={(id: string) => setTab(id)} tabs={tabs} autoFocusContents />
-      <div className="ms-sign-fixed">{t("sign")}</div>
+      <Signature />
     </div>
   );
 }

@@ -624,4 +624,11 @@ export const CSS_FIX = `
 .ms-rv-list .ms-opts .ms-own, .ms-rv-list .ms-fhead { margin: 0 !important; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX;
+export const CSS_EGG = `
+.ms-sign-fixed.ms-sign-tap { pointer-events: auto; cursor: pointer; padding: 8px 12px; z-index: 5; }
+.ms-egg { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.ms-egg b { font-size: 22px; }
+.ms-egg-art { width: 100%; height: auto; max-height: calc(100vh - 250px); }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG;
