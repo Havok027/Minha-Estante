@@ -44,8 +44,7 @@ function LiveSwitch({ game }: { game: Game }) {
   return (
     <DialogButton
       className="ms-own"
-      role="switch"
-      aria-checked={on}
+      {...({ role: "switch", "aria-checked": on } as any)}
       style={on ? statusBtn(LIVE_COLOR, true, "#04201c") : BTN}
       onClick={() => void changeLive(game.id, !on)}
     >
