@@ -203,7 +203,7 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
       <div className="ms-panel ms-chartp">
         <div className="ms-chartp-title">{t("styles_title")} · {t(`period_${period}`)}</div>
         <Expand onClick={() => openDetail(STYLES_ROUTE, period, c.offset)} />
-        <StylesWidget period={period} offset={c.offset} />
+        <StylesWidget period={period} offset={c.offset} rows={size.endsWith("x3") ? 8 : 4} />
       </div>
     );
   }
@@ -263,7 +263,7 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
             })}
           </Focusable>
         ) : (
-          <div className="ms-chart-empty">{t("chart_empty")}</div>
+          <div className="ms-chart-empty">{t("empty_in", { p: t(`period_${period}`) })}</div>
         )}
       </div>
     );
@@ -299,7 +299,7 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
       </div>
     );
   }
-  if (id === "videos") return <VideosWidget size={size} />;
+  if (id === "videos") return <VideosWidget size={size} period={period} refDate={refDate} />;
   return <GamesStrip games={games} period={period} refDate={refDate} onOpen={(g) => openGameMenu(g)} />;
 }
 

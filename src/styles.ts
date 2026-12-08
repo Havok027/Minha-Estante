@@ -659,4 +659,94 @@ export const CSS_INSIGHT = `
 .ms-mini-genres { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT;
+
+export const CSS_V016 = `
+/* Recap em duas colunas */
+.ms-rc { --ms-h: 32px; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; max-height: calc(100vh - 70px); box-sizing: border-box; }
+.ms-rc * { box-sizing: border-box; min-width: 0; }
+.ms-rc-left { border-radius: 18px; border: 2px solid rgba(150,130,255,.7); box-shadow: 0 0 22px rgba(124,92,255,.35); padding: 14px; background: rgba(12,14,28,.7); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.ms-rc-left.pv { align-items: center; justify-content: center; padding: 8px; }
+.ms-rc-screen { height: calc(100vh - 110px); aspect-ratio: 9 / 16; max-width: 100%; position: relative; }
+.ms-rc-screen canvas { width: 100%; height: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
+.ms-rc-year { font-size: 24px; font-weight: 800; }
+.ms-rc-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--ms-line); }
+.ms-rc-nums b { display: block; font-size: 22px; white-space: nowrap; }
+.ms-rc-nums small { opacity: .75; font-size: 12px; }
+.ms-rc-sub { font-size: 13px; opacity: .8; font-weight: 700; }
+.ms-rc-covers { display: flex; gap: 8px; overflow: hidden; }
+.ms-rc-cover { flex: 1 1 0; max-width: 92px; aspect-ratio: 2 / 3; position: relative; border-radius: 8px; overflow: hidden; background: #22252d; display: flex; align-items: center; justify-content: center; font-size: 10px; text-align: center; }
+.ms-rc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-rc-cover small { position: absolute; left: 3px; bottom: 3px; padding: 1px 5px; border-radius: 8px; background: rgba(0,0,0,.72); font-size: 10px; white-space: nowrap; }
+.ms-rc-goal { font-size: 13px; font-weight: 700; margin-top: auto; }
+.ms-rc-bar { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
+.ms-rc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4b6bff, #b45cff); }
+.ms-rc-right { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-height: calc(100vh - 70px); }
+.ms-rc-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 4px 2px; }
+.ms-rc-yr { display: grid !important; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 8px; }
+.ms-rc-chips { display: flex !important; flex-wrap: wrap; gap: 6px; }
+.ms-rc .ms-chip.ms-own { padding: 0 10px !important; font-size: 12px !important; flex: none !important; }
+.ms-rc .ms-chip.ms-on { box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56,189,248,.55) !important; font-weight: 800 !important; }
+.ms-rc-act { --ms-h: 42px; display: grid !important; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 8px; flex: none; }
+.ms-rc-act .ms-own { font-size: 13px !important; padding: 0 6px !important; }
+.ms-rc-act .ms-rc-main { box-shadow: 0 0 18px rgba(124,92,255,.8) !important; font-weight: 800 !important; }
+
+/* Estilos de jogo */
+.ms-sty-title { font-size: 16px; margin-right: 8px; }
+.ms-sty .ms-top3 { gap: 8px; }
+.ms-hl { padding: 8px 10px !important; border-radius: 12px !important; text-align: center; border: 1px solid var(--ms-line) !important; background: rgba(255,255,255,.06); min-width: 0; }
+.ms-hl.played { border-color: rgba(56,189,248,.7) !important; box-shadow: 0 0 12px rgba(56,189,248,.3); }
+.ms-hl small { display: block; font-size: 11px; opacity: .85; }
+.ms-hl b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-hl span { font-size: 11px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.ms-sty-split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.ms-sty-split > .ms-panel, .ms-hrs-split > .ms-panel { padding: 10px; border-radius: 14px; border: 1px solid var(--ms-line); background: rgba(8,10,24,.55); }
+.ms-sg { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.ms-sg > span:first-child { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-sg > span:last-child, .ms-hg > span:last-child { white-space: nowrap; font-weight: 700; }
+.ms-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.ms-sg-bar { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.ms-sg-bar i { display: block; height: 100%; border-radius: 4px; }
+.ms-sty-name { font-size: 20px; }
+.ms-sty-total { font-size: 12px; opacity: .8; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ms-pill { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); font-size: 11px; font-weight: 700; white-space: nowrap; align-self: flex-start; }
+.ms-risk.none, .ms-risk.low { border-color: #22c55e; color: #86efac; }
+.ms-risk.mid { border-color: #f59e0b; color: #fcd34d; }
+.ms-risk.high { border-color: #ef4444; color: #fca5a5; }
+.ms-adv { font-size: 12px; font-weight: 700; }
+.ms-adv.avoid { color: #fca5a5; }
+.ms-adv.careful { color: #fcd34d; }
+.ms-adv.good { color: #86efac; }
+.ms-adv.neutral { opacity: .75; }
+.ms-sg-game { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; gap: 8px; }
+.ms-sg-game > span:last-child { text-align: right; }
+
+/* Horas jogadas */
+.ms-hrs-total { font-size: 20px; }
+.ms-hrs-sub { font-size: 12px; opacity: .75; }
+.ms-hrs .ms-bars { height: 220px; margin-top: 14px; }
+.ms-hrs .ms-bar { background: transparent; justify-content: flex-start; font-size: 10px; position: relative; }
+.ms-hrs .ms-bar.on { background: rgba(56,189,248,.12); }
+.ms-bar-fill { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: flex-end; }
+.ms-bar-tip { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(120,110,200,.85); white-space: nowrap; z-index: 2; }
+.ms-hrs .ms-bar small { height: 14px; font-size: 10px; opacity: .8; }
+.ms-hrs-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.ms-hg { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; }
+.ms-hg-cover { display: block; width: 58px; height: 30px; border-radius: 6px; overflow: hidden; background: #22252d; }
+.ms-hg-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-hg.on { outline: 2px solid #38bdf8; }
+
+/* Visão geral: títulos sem sobreposição do botão ⤢, sem cortes na base, bordas e espaços iguais */
+.ms-w .ms-chartp-title, .ms-w .ms-top .ms-chartp-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 40px; }
+.ms-w .ms-panel { border: 1px solid var(--ms-line); overflow: hidden; }
+.ms-w .ms-mini small, .ms-w .ms-mini b { padding-right: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-w .ms-mini-genres { overflow: hidden; gap: 4px; flex: 1; min-height: 0; }
+.ms-w .ms-mini-genres .ms-line { flex: none; }
+.ms-w .ms-top-list { padding-bottom: 2px; }
+.ms-w .ms-top-row { min-height: 28px; }
+.ms-w .ms-gs-row { padding-bottom: 2px; }
+.ms-w .ms-chart-empty { padding: 4px 0; }
+.ms-w .ms-vw-list { overflow: hidden; min-height: 0; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016;

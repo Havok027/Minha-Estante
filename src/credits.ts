@@ -6,8 +6,8 @@ export interface CreditBlock {
   value: string;
 }
 
-export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas" | "neve" | "vagalumes" | "hiper" | "confete";
-export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete"];
+export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas" | "neve" | "vagalumes" | "hiper" | "confete" | "sakura" | "chuva" | "bolhas" | "pulso" | "cometas";
+export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete", "sakura", "chuva", "bolhas", "pulso", "cometas"];
 
 export interface CreditsData {
   theme?: ThemeId;
@@ -112,6 +112,11 @@ export const LOOKS: Record<ThemeId, Look> = {
   vagalumes: { title: "#fff", body: "#f6ffe8", label: "#a8c77a", accent: "#d9ff6b", shadow: true, crawl: false },
   hiper: { title: "#fff", body: "#eef1ff", label: "#93a4e8", accent: "#7fd4ff", shadow: true, crawl: false },
   confete: { title: "#fff", body: "#fff", label: "#d3b3ee", accent: "#ffd23f", shadow: true, crawl: false },
+  sakura: { title: "#fff", body: "#fff1f7", label: "#e8a7c3", accent: "#ff9ec7", shadow: true, crawl: false },
+  chuva: { title: "#fff", body: "#eafcff", label: "#7fcfe0", accent: "#58f3ff", shadow: true, crawl: false },
+  bolhas: { title: "#fff", body: "#eefaff", label: "#8cc9e0", accent: "#7fe6ff", shadow: true, crawl: false },
+  pulso: { title: "#fff", body: "#f8efff", label: "#bf9be0", accent: "#c77dff", shadow: true, crawl: false },
+  cometas: { title: "#fff", body: "#fffbe8", label: "#d6c58a", accent: "#ffe27a", shadow: true, crawl: false },
 };
 
 /** Número pseudo-aleatório fixo (0..1), para o fundo ser o mesmo a cada quadro. */
@@ -126,7 +131,129 @@ function scrim(ctx: CanvasRenderingContext2D, a: number): void {
   ctx.fillRect(0, 0, W, H);
 }
 
+
+/** Efeitos novos (v0.16): pétalas, chuva neon, bolhas, pulso e cometas. Sempre sob um véu escuro, para o texto ficar legível. */
+function drawFx(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): boolean {
+  if (theme === "sakura") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#1a0714");
+    g.addColorStop(1, "#33102a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 46; i++) {
+      const sp = 28 + rnd(i + 5) * 40;
+      const y = ((rnd(i + 1) * (H + 80) + t * sp) % (H + 80)) - 40;
+      const x = rnd(i + 70) * W + Math.sin(t * (0.5 + rnd(i + 2)) + i) * 34;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(t * (0.6 + rnd(i + 3)) + i);
+      ctx.globalAlpha = 0.28 + 0.2 * rnd(i + 9);
+      ctx.fillStyle = rnd(i + 12) > 0.4 ? "#ff9ec7" : "#ffd0e4";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4 + rnd(i + 8) * 4, 8 + rnd(i + 6) * 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    scrim(ctx, 0.22);
+    return true;
+  }
+  if (theme === "chuva") {
+    ctx.fillStyle = "#04050f";
+    ctx.fillRect(0, 0, W, H);
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 90; i++) {
+      const sp = 380 + rnd(i + 5) * 420;
+      const y = ((rnd(i + 1) * (H + 200) + t * sp) % (H + 200)) - 100;
+      const x = rnd(i + 70) * (W + 120) - 60 - y * 0.12;
+      ctx.strokeStyle = rnd(i + 4) > 0.5 ? "rgba(88,243,255,.4)" : "rgba(255,94,196,.34)";
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 6, y - 34 - rnd(i + 9) * 24);
+      ctx.stroke();
+    }
+    const g = ctx.createLinearGradient(0, H * 0.8, 0, H);
+    g.addColorStop(0, "rgba(88,243,255,0)");
+    g.addColorStop(1, "rgba(88,243,255,.14)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, H * 0.8, W, H * 0.2);
+    scrim(ctx, 0.18);
+    return true;
+  }
+  if (theme === "bolhas") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#021a2b");
+    g.addColorStop(1, "#04324d");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 40; i++) {
+      const sp = 18 + rnd(i + 5) * 46;
+      const y = H + 40 - ((rnd(i + 1) * (H + 80) + t * sp) % (H + 80));
+      const x = rnd(i + 70) * W + Math.sin(t * (0.5 + rnd(i + 2)) + i) * 20;
+      const r = 5 + rnd(i + 8) * 22;
+      ctx.strokeStyle = `rgba(127,230,255,${0.18 + 0.2 * rnd(i + 3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.14)";
+      ctx.beginPath();
+      ctx.arc(x - r * 0.35, y - r * 0.35, Math.max(1.5, r * 0.16), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    scrim(ctx, 0.2);
+    return true;
+  }
+  if (theme === "pulso") {
+    ctx.fillStyle = "#08040f";
+    ctx.fillRect(0, 0, W, H);
+    const cols = ["199,125,255", "94,200,255", "255,94,196"];
+    for (let k = 0; k < 5; k++) {
+      const f = ((t / 4 + k / 5) % 1);
+      ctx.strokeStyle = `rgba(${cols[k % 3]},${0.5 * (1 - f)})`;
+      ctx.lineWidth = 2 + 4 * (1 - f);
+      ctx.beginPath();
+      ctx.arc(W / 2, H * 0.45, 40 + f * 640, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 24; i++) {
+      const h = 20 + (0.5 + 0.5 * Math.sin(t * (2 + rnd(i + 3) * 3) + i)) * 90;
+      ctx.fillStyle = "rgba(199,125,255,.3)";
+      ctx.fillRect(i * (W / 24) + 4, H - h, W / 24 - 8, h);
+    }
+    scrim(ctx, 0.28);
+    return true;
+  }
+  if (theme === "cometas") {
+    ctx.fillStyle = "#03040c";
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) {
+      ctx.globalAlpha = 0.15 + 0.3 * Math.max(0, Math.sin(t * (1 + rnd(i + 3) * 2) + i));
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(rnd(i + 50) * W, rnd(i + 1) * H, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 7; i++) {
+      const f = (t * (0.12 + rnd(i + 5) * 0.1) + rnd(i + 1)) % 1;
+      const x = W + 120 - f * (W + 420) - rnd(i + 2) * 80;
+      const y = -120 + f * (H + 240) * (0.5 + rnd(i + 7) * 0.5);
+      const g = ctx.createLinearGradient(x, y, x + 150, y - 100);
+      g.addColorStop(0, "rgba(255,226,122,.7)");
+      g.addColorStop(1, "rgba(255,226,122,0)");
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 150, y - 100);
+      ctx.stroke();
+    }
+    scrim(ctx, 0.2);
+    return true;
+  }
+  return false;
+}
 function drawBackgroundNew(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): boolean {
+  if (drawFx(ctx, theme, t)) return true;
   if (theme === "aurora") {
     ctx.fillStyle = "#030812";
     ctx.fillRect(0, 0, W, H);

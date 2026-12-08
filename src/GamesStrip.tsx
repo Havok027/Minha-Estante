@@ -1,5 +1,5 @@
 import { DialogButton, Focusable } from "@decky/ui";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { coverUrls } from "./cover";
 import { localeTag, t, useLang } from "./i18n";
 import { formatHours } from "./logic";
@@ -54,6 +54,13 @@ export default function GamesStrip({ games, period, refDate, onOpen }: Props) {
     out[tab] = [...out[tab]].sort((a, b) => by(b) - by(a));
     return out;
   }, [games, period, refDate?.year, refDate?.month, tab]);
+  useEffect(() => {
+    // o filtro ativo ficou vazio neste período: vai para o primeiro que tem jogos
+    if (!lists[tab].length) {
+      const first = TABS.find((k) => lists[k].length);
+      if (first) setTab(first);
+    }
+  }, [period, refDate?.year, refDate?.month, games]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = lists[tab].slice(0, MAX_SHOWN);
   const dateOf = (g: Game): string => {
     const ts = tab === "dropped" ? g.dropped_at : g.finished_at;
@@ -88,7 +95,7 @@ export default function GamesStrip({ games, period, refDate, onOpen }: Props) {
           ))}
         </Focusable>
       ) : (
-        <div className="ms-gs-empty">{t("strip_empty")}</div>
+        <div className="ms-gs-empty">{t("empty_in", { p: t(`period_${period}`) })}</div>
       )}
     </div>
   );

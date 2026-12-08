@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import { getGenres } from "./api";
 import { t, useLang } from "./i18n";
-import type { Genre, GenreStats } from "./insightLogic";
-import { STATES } from "./insightLogic";
+import type { Genre, GenreState, GenreStats } from "./insightLogic";
+import { STATES, genreCount } from "./insightLogic";
 import { formatHours } from "./logic";
 import { useGames } from "./store";
 import { STATUS_COLORS } from "./theme";
 import type { Period } from "./types";
 
-const COLORS = { finished: STATUS_COLORS.finished, playing: STATUS_COLORS.playing, dropped: STATUS_COLORS.dropped, played: "#8a93b2" };
+export const STATE_COLORS: Record<GenreState, string> = {
+  finished: STATUS_COLORS.finished,
+  queue: STATUS_COLORS.queue,
+  playing: STATUS_COLORS.playing,
+  dropped: STATUS_COLORS.dropped,
+  played: "#8a93b2",
+};
 export const MEDALS = ["🥇", "🥈", "🥉"];
 
 export function useGenres(period: Period, offset: number): GenreStats | null {
@@ -26,24 +32,24 @@ export function useGenres(period: Period, offset: number): GenreStats | null {
   return data;
 }
 
-/** Barra com a proporção de zerados, jogando, desisti e outros jogados. */
+/** Barra com a proporção de cada estado (zerados, quero zerar, jogando, desisti, outros). */
 export function Stack({ g, max }: { g: Genre; max: number }) {
   return (
     <span className="ms-stack">
-      {STATES.map((s) => (g[s] ? <i key={s} style={{ width: `${(g[s] / max) * 100}%`, background: COLORS[s] }} /> : null))}
+      {STATES.map((s) => (g[s] ? <i key={s} style={{ width: `${(g[s] / max) * 100}%`, background: STATE_COLORS[s] }} /> : null))}
     </span>
   );
 }
 
-export const gameCount = (g: Genre) => STATES.reduce((a, s) => a + g[s], 0);
+export const gameCount = (g: Genre) => genreCount(g);
 
-/** Versão pequena: os 5 estilos mais fortes, com medalha nos 3 primeiros. */
-export default function StylesWidget({ period, offset }: { period: Period; offset: number }) {
+/** Versão pequena: os estilos mais fortes do período (a quantidade segue a altura do widget). */
+export default function StylesWidget({ period, offset, rows = 4 }: { period: Period; offset: number; rows?: number }) {
   useLang();
   const data = useGenres(period, offset);
   if (!data) return null;
-  if (!data.items.length) return <div className="ms-chart-empty">{t("styles_empty")}</div>;
-  const top = data.items.slice(0, 5);
+  if (!data.items.length) return <div className="ms-chart-empty">{t("empty_in", { p: t(`period_${period}`) })}</div>;
+  const top = data.items.slice(0, rows);
   const max = Math.max(1, ...top.map(gameCount));
   return (
     <div className="ms-mini-genres">

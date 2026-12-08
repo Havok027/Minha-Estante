@@ -460,6 +460,54 @@ Object.assign(es, {
   recap_empty: "Sin juegos este año",
 });
 
+Object.assign(pt, {
+  th_sakura: "Sakura", th_chuva: "Chuva neon", th_bolhas: "Bolhas", th_pulso: "Pulso", th_cometas: "Cometas",
+  gs_queue: "Quero zerar", empty_in: "Nada em {p}.", day_word: "Dia",
+  n_game_one: "{n} jogo", n_game_many: "{n} jogos",
+  hl_played: "Mais jogado", hl_done: "Maior conclusão", hl_drop: "Mais desistidos",
+  hl_done_sub: "{n}% concluídos · {h}", hl_drop_sub: "{n} desistidos · {h}",
+  styles_list: "Gêneros e estilos", styles_detail: "Detalhes: {name}", styles_total: "Total: {h} jogadas · {n}",
+  styles_rate2: "Conclusão: {n}% ({f} zerados de {c} concluídos/desistidos)", styles_norate: "Ainda sem zerados ou desistidos neste estilo.",
+  risk_line: "Risco de abandono: {lvl} ({n}% desistência)", risk_none: "Sem base para medir o abandono", risk_low: "Baixo", risk_mid: "Médio", risk_high: "Alto",
+  adv_avoid: "Evite comprar: você costuma desistir deste estilo", adv_careful: "Só em promoção: a desistência é considerável",
+  adv_good: "Boa aposta: você costuma zerar este estilo", adv_neutral: "Poucos dados para decidir a compra",
+  styles_interest: "Interesse: {q} na fila · {p} jogando", styles_top: "Principais jogos ({name})",
+  recap_year: "Ano", recap_year_of: "Ano de {year}", recap_top: "Principais jogos de {year}", recap_played: "jogadas",
+  recap_goal: "Meta de zerados: {n}/{goal} ({pct}%)", recap_nogoal: "Defina a meta do ano na Visão geral", recap_preview: "Preview",
+});
+
+Object.assign(en, {
+  th_sakura: "Sakura", th_chuva: "Neon rain", th_bolhas: "Bubbles", th_pulso: "Pulse", th_cometas: "Comets",
+  gs_queue: "Backlog", empty_in: "Nothing in {p}.", day_word: "Day",
+  n_game_one: "{n} game", n_game_many: "{n} games",
+  hl_played: "Most played", hl_done: "Best completion", hl_drop: "Most dropped",
+  hl_done_sub: "{n}% completed · {h}", hl_drop_sub: "{n} dropped · {h}",
+  styles_list: "Genres and styles", styles_detail: "Details: {name}", styles_total: "Total: {h} played · {n}",
+  styles_rate2: "Completion: {n}% ({f} beaten of {c} finished/dropped)", styles_norate: "No beaten or dropped games in this style yet.",
+  risk_line: "Drop risk: {lvl} ({n}% dropped)", risk_none: "Not enough data for drop risk", risk_low: "Low", risk_mid: "Medium", risk_high: "High",
+  adv_avoid: "Skip it: you usually drop this style", adv_careful: "Only on sale: you drop it quite often",
+  adv_good: "Good bet: you usually beat this style", adv_neutral: "Too little data to decide a purchase",
+  styles_interest: "Interest: {q} in backlog · {p} playing", styles_top: "Top games ({name})",
+  recap_year: "Year", recap_year_of: "Year {year}", recap_top: "Top games of {year}", recap_played: "played",
+  recap_goal: "Beaten goal: {n}/{goal} ({pct}%)", recap_nogoal: "Set the yearly goal in Overview", recap_preview: "Preview",
+});
+
+Object.assign(es, {
+  th_sakura: "Sakura", th_chuva: "Lluvia neón", th_bolhas: "Burbujas", th_pulso: "Pulso", th_cometas: "Cometas",
+  gs_queue: "Pendientes", empty_in: "Nada en {p}.", day_word: "Día",
+  n_game_one: "{n} juego", n_game_many: "{n} juegos",
+  hl_played: "Más jugado", hl_done: "Mayor finalización", hl_drop: "Más abandonados",
+  hl_done_sub: "{n}% terminados · {h}", hl_drop_sub: "{n} abandonados · {h}",
+  styles_list: "Géneros y estilos", styles_detail: "Detalles: {name}", styles_total: "Total: {h} jugadas · {n}",
+  styles_rate2: "Finalización: {n}% ({f} terminados de {c} cerrados/abandonados)", styles_norate: "Aún sin terminados ni abandonados en este estilo.",
+  risk_line: "Riesgo de abandono: {lvl} ({n}% abandono)", risk_none: "Sin datos para medir el abandono", risk_low: "Bajo", risk_mid: "Medio", risk_high: "Alto",
+  adv_avoid: "Evita comprarlo: sueles abandonar este estilo", adv_careful: "Solo en oferta: abandonas bastante",
+  adv_good: "Buena apuesta: sueles terminar este estilo", adv_neutral: "Pocos datos para decidir la compra",
+  styles_interest: "Interés: {q} pendientes · {p} jugando", styles_top: "Juegos principales ({name})",
+  recap_year: "Año", recap_year_of: "Año {year}", recap_top: "Juegos principales de {year}", recap_played: "jugadas",
+  recap_goal: "Meta de terminados: {n}/{goal} ({pct}%)", recap_nogoal: "Define la meta del año en Resumen", recap_preview: "Vista previa",
+});
+
 const DICTS: Record<Lang, Dict> = { pt, en, es };
 
 let pref: LangPref = "auto";
