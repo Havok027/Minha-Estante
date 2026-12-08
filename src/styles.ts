@@ -661,13 +661,15 @@ export const CSS_INSIGHT = `
 
 
 export const CSS_V016 = `
-/* Recap em duas colunas */
-.ms-rc { --ms-h: 32px; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; max-height: calc(100vh - 70px); box-sizing: border-box; }
-.ms-rc * { box-sizing: border-box; min-width: 0; }
-.ms-rc-left { border-radius: 18px; border: 2px solid rgba(150,130,255,.7); box-shadow: 0 0 22px rgba(124,92,255,.35); padding: 14px; background: rgba(12,14,28,.7); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
-.ms-rc-left.pv { align-items: center; justify-content: center; padding: 8px; }
-.ms-rc-screen { height: calc(100vh - 110px); aspect-ratio: 9 / 16; max-width: 100%; position: relative; }
-.ms-rc-screen canvas { width: 100%; height: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
+/* Recap em tela cheia */
+.ms-rcp { gap: 10px; }
+.ms-rcp * { box-sizing: border-box; min-width: 0; }
+.ms-rcp-head { display: flex; align-items: center; gap: 12px; flex: none; }
+.ms-rcp-ico { font-size: 30px; }
+.ms-rcp-head b { display: block; font-size: 22px; line-height: 1.1; }
+.ms-rcp-head small { opacity: .75; font-size: 13px; }
+.ms-rcp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); gap: 14px; }
+.ms-rc-left { border-radius: 18px; border: 2px solid rgba(150,130,255,.7); box-shadow: 0 0 22px rgba(124,92,255,.35); padding: 14px; background: rgba(12,14,28,.7); display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-height: 0; }
 .ms-rc-year { font-size: 24px; font-weight: 800; }
 .ms-rc-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--ms-line); }
 .ms-rc-nums b { display: block; font-size: 22px; white-space: nowrap; }
@@ -680,14 +682,18 @@ export const CSS_V016 = `
 .ms-rc-goal { font-size: 13px; font-weight: 700; margin-top: auto; }
 .ms-rc-bar { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
 .ms-rc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4b6bff, #b45cff); }
-.ms-rc-right { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-height: calc(100vh - 70px); }
-.ms-rc-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 4px 2px; }
+.ms-rc-right { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.ms-rcp-mid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; }
+.ms-rc-scroll { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 4px 2px; }
+.ms-rc-pv { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ms-rc-pv canvas { width: 150px; height: 267px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
 .ms-rc-yr { display: grid !important; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 8px; }
+.ms-rcp .ms-rc-yr .ms-own { min-height: 40px !important; font-size: 15px !important; }
 .ms-rc-chips { display: flex !important; flex-wrap: wrap; gap: 6px; }
-.ms-rc .ms-chip.ms-own { padding: 0 10px !important; font-size: 12px !important; flex: none !important; }
-.ms-rc .ms-chip.ms-on { box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56,189,248,.55) !important; font-weight: 800 !important; }
-.ms-rc-act { --ms-h: 42px; display: grid !important; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 8px; flex: none; }
-.ms-rc-act .ms-own { font-size: 13px !important; padding: 0 6px !important; }
+.ms-rcp .ms-chip.ms-own { min-height: 30px !important; padding: 0 10px !important; font-size: 12px !important; flex: none !important; }
+.ms-rcp .ms-chip.ms-on { box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56,189,248,.55) !important; font-weight: 800 !important; }
+.ms-rc-act { display: grid !important; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; flex: none; }
+.ms-rcp .ms-rc-act .ms-own { min-height: 44px !important; font-size: 14px !important; }
 .ms-rc-act .ms-rc-main { box-shadow: 0 0 18px rgba(124,92,255,.8) !important; font-weight: 800 !important; }
 
 /* Estilos de jogo */
@@ -724,29 +730,36 @@ export const CSS_V016 = `
 /* Horas jogadas */
 .ms-hrs-total { font-size: 20px; }
 .ms-hrs-sub { font-size: 12px; opacity: .75; }
-.ms-hrs .ms-bars { height: 220px; margin-top: 14px; }
+.ms-hrs .ms-bars { height: 220px; margin-top: 14px; position: relative; }
+.ms-avgline { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(255,255,255,.45); pointer-events: none; }
 .ms-hrs .ms-bar { background: transparent; justify-content: flex-start; font-size: 10px; position: relative; }
 .ms-hrs .ms-bar.on { background: rgba(56,189,248,.12); }
 .ms-bar-fill { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: flex-end; }
 .ms-bar-tip { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(120,110,200,.85); white-space: nowrap; z-index: 2; }
 .ms-hrs .ms-bar small { height: 14px; font-size: 10px; opacity: .8; }
 .ms-hrs-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-.ms-hg { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; }
-.ms-hg-cover { display: block; width: 58px; height: 30px; border-radius: 6px; overflow: hidden; background: #22252d; }
+.ms-hg { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; }
+.ms-hg-cover { display: block; width: 96px; height: 45px; border-radius: 6px; overflow: hidden; background: #22252d; }
 .ms-hg-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ms-hg.on { outline: 2px solid #38bdf8; }
 
-/* Visão geral: títulos sem sobreposição do botão ⤢, sem cortes na base, bordas e espaços iguais */
-.ms-w .ms-chartp-title, .ms-w .ms-top .ms-chartp-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 40px; }
+/* Visão geral: cabeçalho com o botão ⤢ alinhado, sem cortes na base, bordas e botões iguais */
+.ms-chartp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-bottom: 6px; }
+.ms-w .ms-chartp-head .ms-chartp-title { margin: 0; flex: 1; min-width: 0; }
+.ms-w .ms-chartp-head .ms-expand.ms-own { position: static !important; flex: none; width: 30px !important; min-width: 30px !important; height: 28px !important; min-height: 28px !important; margin: 0 !important; padding: 0 !important; opacity: .85; }
+.ms-w .ms-chartp-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-w .ms-panel { border: 1px solid var(--ms-line); overflow: hidden; }
-.ms-w .ms-mini small, .ms-w .ms-mini b { padding-right: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-w .ms-mini small, .ms-w .ms-mini b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-w .ms-mini-genres { overflow: hidden; gap: 4px; flex: 1; min-height: 0; }
 .ms-w .ms-mini-genres .ms-line { flex: none; }
+.ms-w .ms-genre { grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 56px; align-items: center; }
+.ms-w .ms-genre > span:last-child { text-align: right; white-space: nowrap; }
 .ms-w .ms-top-list { padding-bottom: 2px; }
 .ms-w .ms-top-row { min-height: 28px; }
 .ms-w .ms-gs-row { padding-bottom: 2px; }
 .ms-w .ms-chart-empty { padding: 4px 0; }
 .ms-w .ms-vw-list { overflow: hidden; min-height: 0; }
+.ms-w .ms-gs-tabs .ms-own, .ms-w .ms-vw-head .ms-own, .ms-w .ms-goal .ms-own { height: 30px !important; min-height: 30px !important; padding: 0 14px !important; margin: 0 !important; font-size: 12px !important; display: flex !important; align-items: center !important; justify-content: center !important; white-space: nowrap; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016;

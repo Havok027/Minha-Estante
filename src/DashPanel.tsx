@@ -1,8 +1,7 @@
 import RulesModal from "./RulesModal";
-import RecapModal from "./RecapModal";
 import StylesWidget from "./StylesWidget";
 import { Expand, openDetail } from "./detailNav";
-import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot, Navigation, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import GamesStrip from "./GamesStrip";
@@ -18,7 +17,7 @@ import VideosWidget from "./VideosWidget";
 import Ring from "./Ring";
 import { saveSetting, useGames, useSettings } from "./store";
 import { ACCENT, BTN, BTN_ON, LIVE_COLOR, LIVE_ICON, STATUS_COLORS, STATUS_ICONS } from "./theme";
-import { HOURS_ROUTE, STYLES_ROUTE } from "./types";
+import { HOURS_ROUTE, RECAP_ROUTE, STYLES_ROUTE } from "./types";
 import type { Dashboard, Game, Period } from "./types";
 import type { PickKey } from "./Dashboard";
 import { GButton, Skin } from "./ui";
@@ -192,8 +191,10 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
   if (id === "chart") {
     return (
       <div className="ms-panel ms-chartp">
-        <div className="ms-chartp-title">{t("chart_title")}</div>
-        <Expand onClick={() => openDetail(HOURS_ROUTE, period, c.offset)} />
+        <div className="ms-chartp-head">
+          <div className="ms-chartp-title">{t("chart_title")}</div>
+          <Expand onClick={() => openDetail(HOURS_ROUTE, period, c.offset)} />
+        </div>
         <HoursChart series={d.series} />
       </div>
     );
@@ -201,8 +202,10 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
   if (id === "styles") {
     return (
       <div className="ms-panel ms-chartp">
-        <div className="ms-chartp-title">{t("styles_title")} · {t(`period_${period}`)}</div>
-        <Expand onClick={() => openDetail(STYLES_ROUTE, period, c.offset)} />
+        <div className="ms-chartp-head">
+          <div className="ms-chartp-title">{t("styles_title")} · {t(`period_${period}`)}</div>
+          <Expand onClick={() => openDetail(STYLES_ROUTE, period, c.offset)} />
+        </div>
         <StylesWidget period={period} offset={c.offset} rows={size.endsWith("x3") ? 8 : 4} />
       </div>
     );
@@ -386,7 +389,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
               </DialogButton>
             </>
           ) : null}
-          <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RecapModal />)}>
+          <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => Navigation.Navigate(RECAP_ROUTE)}>
             🎬 {t("recap_btn")}
           </DialogButton>
           <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal />)}>

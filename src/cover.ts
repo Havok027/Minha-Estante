@@ -20,6 +20,13 @@ export function coverUrls(g: CoverGame): string[] {
   return out;
 }
 
+/** Capa larga (cabeçalho da Steam) primeiro, para listas; cai nas demais se faltar. */
+export function wideUrls(g: CoverGame): string[] {
+  const all = coverUrls(g);
+  const wide = all.filter((u) => u.endsWith("/header.jpg"));
+  return [...wide, ...all.filter((u) => !wide.includes(u))];
+}
+
 /** Capa com cache offline: usa o endereço remoto até o backend devolver a cópia local. */
 export function useCover(g: CoverGame): { src: string | null; onError: () => void } {
   const key = keyOf(g);
