@@ -1,3 +1,3 @@
-## v0.14.1
+## v0.14.2
 
-- A surpresa escondida agora também funciona no menu rápido.
+- Novos guias em Português, English e Español: telas do plugin e filtros automáticos.
