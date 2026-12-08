@@ -626,6 +626,8 @@ export const CSS_FIX = `
 
 export const CSS_EGG = `
 .ms-sign-fixed.ms-sign-tap { pointer-events: auto; cursor: pointer; padding: 8px 12px; z-index: 5; }
+.ms-sign.ms-sign-tap { padding: 16px 0 12px; cursor: pointer; }
+.ms-sign-tap.gpfocus { opacity: .85 !important; }
 .ms-egg { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .ms-egg b { font-size: 22px; }
 .ms-egg-art { width: 100%; height: auto; max-height: calc(100vh - 250px); }

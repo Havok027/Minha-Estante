@@ -1,4 +1,4 @@
-import { ModalRoot, showModal } from "@decky/ui";
+import { Focusable, ModalRoot, showModal } from "@decky/ui";
 import { useRef } from "react";
 import { tap } from "./eggLogic";
 import { t, useLang } from "./i18n";
@@ -47,20 +47,20 @@ function EggModal({ closeModal }: { closeModal?: () => void }) {
   );
 }
 
-/** Assinatura do rodapé: 5 toques seguidos abrem o easter egg. */
-export default function Signature() {
+/** Assinatura (rodapé da página e do menu rápido): 5 toques (ou A) seguidos abrem o easter egg. */
+export default function Signature({ className = "ms-sign-fixed" }: { className?: string }) {
   useLang();
   const taps = useRef({ n: 0, at: 0 });
   return (
-    <div
-      className="ms-sign-fixed ms-sign-tap"
-      onClick={() => {
+    <Focusable
+      className={`${className} ms-sign-tap`}
+      onActivate={() => {
         const r = tap(taps.current, Date.now());
         taps.current = r.next;
         if (r.open) showModal(<EggModal />);
       }}
     >
       {t("sign")}
-    </div>
+    </Focusable>
   );
 }

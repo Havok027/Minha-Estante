@@ -4,6 +4,7 @@ import { FaBookOpen } from "react-icons/fa";
 import { LanguagePicker, useActions } from "./Actions";
 import Dashboard from "./Dashboard";
 import GameDetail from "./GameDetail";
+import Signature from "./EasterEgg";
 import HelpModal from "./HelpModal";
 import { t, useT } from "./i18n";
 import { useCandidates } from "./insights";
@@ -103,7 +104,7 @@ export default function QamPanel() {
           <LanguagePicker />
         </PanelSectionRow>
       </PanelSection>
-      <div className="ms-sign">{t("sign")}</div>
+      <Signature className="ms-sign" />
     </div>
   );
 }
