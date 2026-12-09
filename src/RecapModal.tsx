@@ -1,5 +1,5 @@
 import { DialogButton, Focusable, Navigation, TextField, showModal } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getRecap } from "./api";
 import { THEMES } from "./credits";
 import type { ThemeId } from "./credits";
@@ -10,7 +10,8 @@ import { goalPct, recapTotals } from "./insightLogic";
 import type { Recap } from "./insightLogic";
 import { MUSICS, previewMusic, stopPreview } from "./music";
 import type { MusicId } from "./music";
-import { buildScene, startRecap } from "./recap";
+import { buildScene, playScene, startRecap } from "./recap";
+import type { Scene } from "./recap";
 import { useGames, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
 import PreviewModal from "./RecapPreview";
@@ -42,6 +43,32 @@ function Stepper<T>({ options, value, onChange }: { options: { data: T; label: s
       {btn(1, `${options[at]?.label} · ${at + 1}/${options.length}`)}
       {btn(1, "›", t("next_period"))}
     </Focusable>
+  );
+}
+
+/** Prévia ao vivo (sem som) ao lado dos temas: refaz a cena quando ano, nome ou tema mudam. */
+function LivePreview({ build, deps }: { build: () => Promise<Scene>; deps: unknown[] }) {
+  const screen = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let alive = true;
+    let stop: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      void build()
+        .then((s) => {
+          if (alive && screen.current) stop = playScene(screen.current, s);
+        })
+        .catch((e) => console.warn("[Minha Estante] prévia", e));
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      stop?.();
+    };
+  }, deps);
+  return (
+    <div className="ms-rc-pvbox">
+      <canvas ref={screen} aria-label={t("recap_preview")} />
+    </div>
   );
 }
 
@@ -162,6 +189,7 @@ export default function RecapPage() {
             </DialogButton>
           </Focusable>
         </div>
+        {data && <LivePreview build={() => buildScene(data, games, name, theme, year, goal)} deps={[data, games, name, theme, year, goal]} />}
       </div>
     </Focusable>
   );

@@ -668,7 +668,7 @@ export const CSS_V016 = `
 .ms-rcp-ico { font-size: 30px; }
 .ms-rcp-head b { display: block; font-size: 22px; line-height: 1.1; }
 .ms-rcp-head small { opacity: .75; font-size: 13px; }
-.ms-rcp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); gap: 14px; }
+.ms-rcp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr) auto; gap: 14px; }
 .ms-rc-left { border-radius: 18px; border: 2px solid rgba(150,130,255,.7); box-shadow: 0 0 22px rgba(124,92,255,.35); padding: 14px; background: rgba(12,14,28,.7); display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-height: 0; }
 .ms-rc-year { font-size: 24px; font-weight: 800; }
 .ms-rc-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--ms-line); }
@@ -686,6 +686,8 @@ export const CSS_V016 = `
 .ms-rc-right > * { flex: none; }
 .ms-rc-step { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; }
 .ms-rcp .ms-rc-step .ms-own { min-width: 0 !important; height: 36px !important; min-height: 36px !important; padding: 0 8px !important; font-size: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-rc-pvbox { display: flex; justify-content: center; align-items: flex-start; min-height: 0; }
+.ms-rc-pvbox canvas { height: 56vh; aspect-ratio: 9 / 16; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
 .ms-rc-pv { display: flex; justify-content: center; }
 .ms-rc-pv canvas { height: 64vh; aspect-ratio: 9 / 16; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
 .ms-rc-act { margin-top: auto; display: grid !important; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; flex: none; }
