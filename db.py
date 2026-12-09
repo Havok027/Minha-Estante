@@ -284,6 +284,7 @@ def apply_recent_playing(
         for r in conn.execute(
             "SELECT g.id FROM games g WHERE g.appid IS NOT NULL"
             " AND (g.status IS NULL OR g.status NOT IN ('playing', 'finished', 'platinum'))"
+            " AND g.id NOT IN (SELECT game_id FROM hltb WHERE dismissed = 1)"
             " AND (SELECT COALESCE(SUM(p.minutes), 0) FROM play_log p"
             "      WHERE p.game_id = g.id AND p.ts >= MAX(?, g.status_at)) >= ?",
             (now - days * 86400, AUTO_PLAY_MIN),
@@ -375,6 +376,12 @@ def set_cover(conn: sqlite3.Connection, game_id: int, url: Optional[str]) -> Opt
 def set_live(conn: sqlite3.Connection, game_id: int, value: Optional[bool]) -> Optional[Dict[str, Any]]:
     """Marca ou desmarca a etiqueta Live service (None volta ao automático, pelas tags da Steam)."""
     flag = None if value is None else (1 if value else 0)
+    row = conn.execute(
+        "SELECT COALESCE(tg.live, 0) AS auto FROM games g LEFT JOIN tags tg ON tg.appid = g.appid WHERE g.id=?",
+        (game_id,),
+    ).fetchone()
+    if row is not None and flag is not None and flag == int(row["auto"]):
+        flag = None  # igual ao que as tags da Steam já indicam: volta ao automático
     conn.execute("UPDATE games SET live_flag=? WHERE id=?", (flag, game_id))
     conn.commit()
     return get_game(conn, game_id)
@@ -493,8 +500,14 @@ def save_hltb(
 
 
 def dismiss_candidate(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[str, Any]]:
-    if get_game(conn, game_id) is None:
+    game = get_game(conn, game_id)
+    if game is None:
         return None
+    if game.get("auto_status") and game.get("status") in ("playing", "queue", "dropped"):
+        # desfaz o estado que o filtro automático definiu: Ignorar manda só para a Biblioteca
+        conn.execute(
+            "UPDATE games SET status=NULL, finished_at=NULL, dropped_at=NULL, auto_status=0 WHERE id=?", (game_id,)
+        )
     conn.execute(
         "INSERT INTO hltb(game_id, source, dismissed, checked_at) VALUES(?, 'none', 1, 0)"
         " ON CONFLICT(game_id) DO UPDATE SET dismissed=1",

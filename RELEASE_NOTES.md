@@ -1,4 +1,5 @@
-## v0.17.3
-- Visão geral: card "Estilos de jogo" reformulado para o modo paisagem, com legenda das cores (só os estados presentes), linhas com nome, barra, horas, jogos e selo de conclusão (✓ / ! / ⚠), e resumo com Mais jogado, Maior conclusão e Mais desistidos do período. O botão ⤢ continua abrindo a tela cheia.
-- Os dados do card nunca mostram o período anterior enquanto o novo carrega (Mês, Ano, Tudo e setas).
-- Testes novos: `test_v0172.py`; `insightLogic.test.cjs` ampliado e `catalog.test.cjs` ajustado.
+# Minha Estante v0.17.4
+
+- Para decidir: os botões de estado e Live service agem sobre os jogos selecionados (ou sobre o jogo em foco); contador ✓ n/total ao selecionar.
+- Ignorar envia só para a Biblioteca (fora da Estante e dos cálculos) e não volta sozinho pelo filtro automático.
+- Live service virou chave: liga se algum selecionado estiver desligado, desliga se todos estiverem ligados; ♾️ no card. Segue as tags da Steam (automático) até você mudar.
