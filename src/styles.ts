@@ -779,6 +779,17 @@ export const CSS_V016 = `
 .ms-w .ms-chart-empty { padding: 4px 0; }
 .ms-w .ms-vw-list { overflow: hidden; min-height: 0; }
 .ms-w .ms-gs-tabs .ms-own, .ms-w .ms-vw-head .ms-own, .ms-w .ms-goal .ms-own { height: 30px !important; min-height: 30px !important; padding: 0 14px !important; margin: 0 !important; font-size: 12px !important; display: flex !important; align-items: center !important; justify-content: center !important; white-space: nowrap; }
+/* v0.17.6: modo Editar sem sobreposição, estado vazio de Para decidir, métricas das horas */
+.ms-w.editing > .ms-panel, .ms-w.editing > .ms-tiles { padding-top: 46px; opacity: .6; }
+.ms-w-edit { inset: 0 0 auto 0; height: auto; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(8,10,24,.72); border-radius: 16px 16px 0 0; border-width: 0 0 1px 0; border-bottom: 1px dashed rgba(150,130,255,.7); }
+.ms-w-edit .ms-w-name { margin-right: auto; max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; padding: 0 4px; }
+.ms-w-btns .ms-own { width: 34px !important; min-width: 34px !important; height: 30px !important; min-height: 30px !important; font-size: 13px !important; }
+.ms-empty-rich { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; }
+.ms-empty-rich .ms-empty-ico { font-size: 54px; opacity: .8; }
+.ms-empty-rich b { font-size: 18px; opacity: 1; }
+.ms-empty-btns { display: flex; gap: 10px; margin-top: 8px; }
+.ms-hrs-sub { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.ms-hrs-sub > span { white-space: nowrap; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016;

@@ -52,8 +52,8 @@ export default function EstantePage() {
     scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)
   }, []);
 
-  // "Para decidir" some quando não há nada a decidir
-  const TAB_IDS = candidates.length ? BASE_TABS : BASE_TABS.filter((x) => x !== "decide");
+  // "Para decidir" fica sempre visível; vazio mostra atalhos (sincronizar e regras) e o contador conta só os pendentes
+  const TAB_IDS = BASE_TABS;
 
   const openTarget = (id: string) => {
     const [target, f] = id.split(":");

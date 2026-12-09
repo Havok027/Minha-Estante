@@ -7,9 +7,9 @@ const src = (f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8")
 const ids = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
 
 const OLD_THEMES = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete"];
-const NEW_THEMES = ["sakura", "chuva", "bolhas", "pulso", "cometas"];
+const NEW_THEMES = ["sakura", "chuva", "bolhas", "pulso", "cometas", "fogos", "relampago", "grade"];
 const OLD_MUSICS = ["padrao", "vitoria", "calmaria", "epico", "synthwave", "aventura", "lofi", "misterio", "chefao", "nostalgia", "festa", "zen", "mudo"];
-const NEW_MUSICS = ["arcade", "cinematico", "jazz", "chuva", "tropical"];
+const NEW_MUSICS = ["arcade", "cinematico", "jazz", "chuva", "tropical", "eletro", "folk", "espacial"];
 
 test("nenhum tema nem música antigos foram removidos; os novos entraram", () => {
   const credits = src("credits.ts");

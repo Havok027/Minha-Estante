@@ -461,7 +461,7 @@ Object.assign(es, {
 });
 
 Object.assign(pt, {
-  th_sakura: "Sakura", th_chuva: "Chuva neon", th_bolhas: "Bolhas", th_pulso: "Pulso", th_cometas: "Cometas",
+  th_sakura: "Sakura", th_chuva: "Chuva neon", th_bolhas: "Bolhas", th_pulso: "Pulso", th_cometas: "Cometas", th_fogos: "Fogos", th_relampago: "Relâmpago", th_grade: "Grade retrô", decide_empty_sub: "Sua estante está atualizada ou não há novas sugestões.", sync_btn: "Sincronizar com a Steam",
   gs_queue: "Quero zerar", empty_in: "Nada em {p}.", day_word: "Dia",
   hours_unknown: "Antes do reinício", n_game_one: "{n} jogo", n_game_many: "{n} jogos",
   hl_played: "Mais jogado", hl_done: "Maior conclusão", hl_drop: "Mais desistidos",
@@ -477,7 +477,7 @@ Object.assign(pt, {
 });
 
 Object.assign(en, {
-  th_sakura: "Sakura", th_chuva: "Neon rain", th_bolhas: "Bubbles", th_pulso: "Pulse", th_cometas: "Comets",
+  th_sakura: "Sakura", th_chuva: "Neon rain", th_bolhas: "Bubbles", th_pulso: "Pulse", th_cometas: "Comets", th_fogos: "Fireworks", th_relampago: "Lightning", th_grade: "Retro grid", decide_empty_sub: "Your shelf is up to date or there are no new suggestions.", sync_btn: "Sync with Steam",
   gs_queue: "Backlog", empty_in: "Nothing in {p}.", day_word: "Day",
   hours_unknown: "Before reset", n_game_one: "{n} game", n_game_many: "{n} games",
   hl_played: "Most played", hl_done: "Best completion", hl_drop: "Most dropped",
@@ -493,7 +493,7 @@ Object.assign(en, {
 });
 
 Object.assign(es, {
-  th_sakura: "Sakura", th_chuva: "Lluvia neón", th_bolhas: "Burbujas", th_pulso: "Pulso", th_cometas: "Cometas",
+  th_sakura: "Sakura", th_chuva: "Lluvia neón", th_bolhas: "Burbujas", th_pulso: "Pulso", th_cometas: "Cometas", th_fogos: "Fuegos", th_relampago: "Relámpago", th_grade: "Rejilla retro", decide_empty_sub: "Tu estantería está al día o no hay sugerencias nuevas.", sync_btn: "Sincronizar con Steam",
   gs_queue: "Pendientes", empty_in: "Nada en {p}.", day_word: "Día",
   hours_unknown: "Antes del reinicio", n_game_one: "{n} juego", n_game_many: "{n} juegos",
   hl_played: "Más jugado", hl_done: "Mayor finalización", hl_drop: "Más abandonados",

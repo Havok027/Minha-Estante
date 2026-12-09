@@ -4,7 +4,7 @@ import { t, useLang } from "./i18n";
 import { useCandidates } from "./insights";
 import { hoursNum } from "./logic";
 import SelectModal from "./SelectModal";
-import { changeLive, changeStatus, ignoreCandidate, useGames } from "./store";
+import { changeLive, changeStatus, ignoreCandidate, syncNow, useGames } from "./store";
 import { useCover } from "./cover";
 import RulesModal from "./RulesModal";
 import { CSS_SEL } from "./styles";
@@ -173,7 +173,21 @@ export default function CandidateList() {
         <div className="ms-hint">
           {selecting ? `✓ ${ids.length}/${items.length}` : shown ? t("games_count", { n: items.length }) : t("decide_title")}
         </div>
-        {items.length === 0 ? <div className="ms-empty">{t("decide_empty")}</div> : null}
+        {items.length === 0 ? (
+          <div className="ms-empty ms-empty-rich">
+            <span className="ms-empty-ico">🎮</span>
+            <b>{t("decide_empty")}</b>
+            <span>{t("decide_empty_sub")}</span>
+            <Focusable className="ms-empty-btns" {...({ "flow-children": "horizontal" } as any)}>
+              <DialogButton className="ms-own ms-glow" style={BTN_ON} onClick={() => void syncNow()}>
+                🔄 {t("sync_btn")}
+              </DialogButton>
+              <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal />)}>
+                ⚙ {t("rules")}
+              </DialogButton>
+            </Focusable>
+          </div>
+        ) : null}
         {items.map(({ g, c }) => (
           <Card
             key={c.id}

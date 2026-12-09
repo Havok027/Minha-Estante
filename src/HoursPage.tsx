@@ -75,8 +75,8 @@ export default function HoursPage() {
             {game ? ` · ${game.name}` : ""}
           </b>
           <span className="ms-hrs-sub">
-            {t("chart_avg")}: {hoursNum(st.avg)} h{unit}
-            {st.peakAt >= 0 ? ` · ${t("chart_peak")}: ${hh(st.peak)} (${peakName})` : ""}
+            <span>{t("chart_avg")}: {hoursNum(st.avg)} h{unit}</span>
+            {st.peakAt >= 0 ? <span>{t("chart_peak")}: {hh(st.peak)} ({peakName})</span> : null}
           </span>
           <Focusable className="ms-hbars" {...({ "flow-children": "horizontal" } as any)}>
             {st.avg > 0 ? <span className="ms-avgline" style={{ bottom: `calc(14px + (100% - 14px) * ${Math.min(1, st.avg / max)})` }} /> : null}

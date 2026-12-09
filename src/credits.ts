@@ -6,8 +6,8 @@ export interface CreditBlock {
   value: string;
 }
 
-export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas" | "neve" | "vagalumes" | "hiper" | "confete" | "sakura" | "chuva" | "bolhas" | "pulso" | "cometas";
-export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete", "sakura", "chuva", "bolhas", "pulso", "cometas"];
+export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas" | "neve" | "vagalumes" | "hiper" | "confete" | "sakura" | "chuva" | "bolhas" | "pulso" | "cometas" | "fogos" | "relampago" | "grade";
+export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete", "sakura", "chuva", "bolhas", "pulso", "cometas", "fogos", "relampago", "grade"];
 
 export interface CreditsData {
   theme?: ThemeId;
@@ -117,6 +117,9 @@ export const LOOKS: Record<ThemeId, Look> = {
   bolhas: { title: "#fff", body: "#eefaff", label: "#8cc9e0", accent: "#7fe6ff", shadow: true, crawl: false },
   pulso: { title: "#fff", body: "#f8efff", label: "#bf9be0", accent: "#c77dff", shadow: true, crawl: false },
   cometas: { title: "#fff", body: "#fffbe8", label: "#d6c58a", accent: "#ffe27a", shadow: true, crawl: false },
+  fogos: { title: "#fff", body: "#fff6ee", label: "#e6b48a", accent: "#ff8c5a", shadow: true, crawl: false },
+  relampago: { title: "#fff", body: "#eef4ff", label: "#9bb4e6", accent: "#a9c8ff", shadow: true, crawl: false },
+  grade: { title: "#fff", body: "#fff0fb", label: "#d99be0", accent: "#ff4fd8", shadow: true, crawl: false },
 };
 
 /** Número pseudo-aleatório fixo (0..1), para o fundo ser o mesmo a cada quadro. */
@@ -248,6 +251,94 @@ function drawFx(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): boole
       ctx.stroke();
     }
     scrim(ctx, 0.2);
+    return true;
+  }
+  if (theme === "fogos") {
+    ctx.fillStyle = "#050612";
+    ctx.fillRect(0, 0, W, H);
+    const cols = ["255,140,90", "255,226,122", "120,220,255", "255,120,200"];
+    for (let k = 0; k < 6; k++) {
+      const f = (t / 3.2 + rnd(k + 9)) % 1;
+      const cx = 90 + rnd(k + 1) * (W - 180);
+      const cy = 160 + rnd(k + 4) * H * 0.5;
+      if (f < 0.25) {
+        ctx.fillStyle = "rgba(255,230,180,.8)";
+        ctx.fillRect(cx - 1.5, cy + (1 - f / 0.25) * 260, 3, 12);
+        continue;
+      }
+      const e = (f - 0.25) / 0.75;
+      ctx.fillStyle = `rgba(${cols[k % 4]},${1 - e})`;
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        const r = e * (90 + rnd(k * 7 + i) * 60);
+        ctx.fillRect(cx + Math.cos(a) * r - 2, cy + Math.sin(a) * r + e * e * 50 - 2, 4, 4);
+      }
+    }
+    scrim(ctx, 0.3);
+    return true;
+  }
+  if (theme === "relampago") {
+    ctx.fillStyle = "#04060f";
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) {
+      const x = rnd(i + 1) * W;
+      const y = ((t * (500 + rnd(i + 2) * 300) + rnd(i + 3) * H) % (H + 60)) - 30;
+      ctx.strokeStyle = "rgba(150,190,255,.25)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 6, y + 24);
+      ctx.stroke();
+    }
+    const cyc = t % 5;
+    if (cyc < 0.35) {
+      ctx.fillStyle = `rgba(200,220,255,${0.22 * (1 - cyc / 0.35)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = `rgba(230,240,255,${1 - cyc / 0.35})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      let x = 120 + rnd(Math.floor(t / 5) + 1) * (W - 240);
+      let y = 0;
+      ctx.moveTo(x, y);
+      for (let i = 0; i < 9; i++) {
+        x += (rnd(Math.floor(t / 5) * 11 + i) - 0.5) * 90;
+        y += H * 0.09;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    scrim(ctx, 0.3);
+    return true;
+  }
+  if (theme === "grade") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#14052e");
+    g.addColorStop(0.55, "#3b0a4f");
+    g.addColorStop(1, "#08020f");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    const hz = H * 0.55;
+    ctx.fillStyle = "rgba(255,79,216,.35)";
+    ctx.beginPath();
+    ctx.arc(W / 2, hz - 10, 150, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,79,216,.45)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const f = ((i + (t * 0.6) % 1) / 12) ** 2;
+      const y = hz + f * (H - hz);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    for (let i = -8; i <= 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(W / 2 + i * 14, hz);
+      ctx.lineTo(W / 2 + i * 150, H);
+      ctx.stroke();
+    }
+    scrim(ctx, 0.3);
     return true;
   }
   return false;
