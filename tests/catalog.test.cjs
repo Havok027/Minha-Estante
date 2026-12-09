@@ -53,7 +53,7 @@ test("telas: Recap com preview e botões, Estilos com 3 destaques, Horas com dic
   for (const k of ["hoursStats", "ms-hbar-tip", "hours_hint", "PeriodBar", "strip_title"]) assert.ok(hours.includes(k), k);
   assert.ok(src("VideosWidget.tsx").includes("period"));
   assert.ok(src("GamesStrip.tsx").includes("empty_in"));
-  assert.ok(src("DashPanel.tsx").includes("rows={"));
+  assert.ok(src("DashPanel.tsx").includes("<StylesWidget period={period} offset={c.offset} size={size}"));
 });
 
 test("CSS novo está ligado ao conjunto geral", () => {
