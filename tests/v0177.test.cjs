@@ -24,8 +24,8 @@ test("cards Zerados/Platinados do menu rápido usam o total da estante", () => {
 
 test("Restaurar ignorados e aviso dos automáticos, nos 3 idiomas", () => {
   const c = src("ConfirmList.tsx");
-  assert.ok(c.includes("restoreIgnored") && c.includes("decide_auto_extra"));
+  assert.ok(c.includes("restoreIgnored") && c.includes("lib_breakdown"));
   const i = src("i18n.tsx");
   assert.strictEqual((i.match(/restore_ignored:/g) || []).length, 3);
-  assert.strictEqual((i.match(/decide_auto_extra:/g) || []).length, 3);
+  assert.strictEqual((i.match(/lib_breakdown:/g) || []).length, 3);
 });

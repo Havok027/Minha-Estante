@@ -432,6 +432,9 @@ export const CSS_GAMER = `
 .ms-stepper { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; gap: 10px; align-items: center; }
 .ms-stepper .ms-own { height: 52px !important; min-height: 52px !important; font-size: 26px !important; padding: 0 !important; width: auto !important; }
 .ms-stepper-val { text-align: center; font-size: 40px; font-weight: 800; line-height: 1; }
+.ms-stepper.ms-compact { grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; }
+.ms-stepper.ms-compact .ms-own { height: 40px !important; min-height: 40px !important; font-size: 18px !important; }
+.ms-stepper.ms-compact .ms-stepper-val { font-size: 22px; }
 .ms-stepper-val small { display: block; font-size: 12px; font-weight: 600; opacity: .65; margin-top: 4px; }
 
 /* v0.9.4: página do jogo compacta, para caber inteira na tela do portátil (sem rolar) */

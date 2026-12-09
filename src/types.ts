@@ -1,7 +1,8 @@
 export type Status = "playing" | "finished" | "platinum" | "queue" | "dropped";
 export type Platform = "steam" | "switch" | "playstation" | "xbox" | "emulator" | "other";
 export type SortMode = "manual" | "recent" | "az" | "platform";
-export type StatusFilter = "all" | "none" | "live" | Status;
+export type GroupFilter = "g_decide" | "g_auto" | "g_ignored" | "g_low" | "g_never";
+export type StatusFilter = "all" | "none" | "live" | GroupFilter | Status;
 
 export interface Game {
   id: number;
@@ -108,6 +109,7 @@ export interface SteamItem {
   playtime_min: number;
   last_played: number;
   purchased?: number;
+  recent_min?: number;
 }
 
 export interface SyncResult {

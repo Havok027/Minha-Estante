@@ -116,6 +116,7 @@ export async function readSteamLibrary(): Promise<SteamItem[]> {
         playtime_min: Number(o.minutes_playtime_forever) || 0,
         last_played: Number(o.rt_last_time_played) || 0,
         purchased: Number(o.rt_purchased_time) || 0,
+        recent_min: Number(o.minutes_playtime_last_two_weeks) || 0,
       });
     } catch {
       /* ignora jogo com dados incompletos */

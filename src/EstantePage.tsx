@@ -6,8 +6,8 @@ import Signature from "./EasterEgg";
 import type { PickKey } from "./Dashboard";
 import { openGameMenu } from "./GameMenu";
 import { useT } from "./i18n";
-import { usePendingCount } from "./insights";
-import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, nextOf } from "./logic";
+import { useCandidates, usePendingCount } from "./insights";
+import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, libraryGroups, nextOf } from "./logic";
 import { takePanelPeriod } from "./panelNav";
 import Shelf from "./Shelf";
 import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
@@ -26,6 +26,7 @@ export default function EstantePage() {
   const settings = useSettings();
   const request = useTabRequest();
   const pending = usePendingCount();
+  const cands = useCandidates();
   const [tab, setTab] = useState(memo.tab);
   const [period, setPeriod] = useState<Period>(memo.period);
   const [offset, setOffset] = useState(0); // 0 = mês/ano atual; -1 = anterior...
@@ -78,16 +79,18 @@ export default function EstantePage() {
   const effFilter = filters.includes(filter) ? filter : "all";
   const shelfView: ShelfView = settings.shelf_view === "spines" ? "spines" : "covers";
 
+  const groups = useMemo(() => libraryGroups(games, cands), [games, cands]);
+
   const view = useMemo(() => {
     const base =
       active === "library"
-        ? applyView(games, "all", effFilter, sort)
+        ? applyView(games, "all", effFilter, sort, groups)
         : active === "all"
         ? applyView(shelf, "all", effFilter, sort)
         : [];
     const q = query.trim().toLowerCase();
     return q ? base.filter((g) => g.name.toLowerCase().includes(q)) : base;
-  }, [games, shelf, active, effFilter, sort, query]);
+  }, [games, shelf, groups, active, effFilter, sort, query]);
 
   const pick = (k: PickKey) => {
     if (k === "decide") setTab("decide");
@@ -95,7 +98,9 @@ export default function EstantePage() {
     else openTarget(`all:${k}`);
   };
 
-  const filterLabel = t("filter") + ": " + t(effFilter === "all" || effFilter === "none" ? `filter_${effFilter}` : `st_${effFilter}`);
+  const labelOf = (f: StatusFilter): string =>
+    f.startsWith("g_") ? t(`grp_${f.slice(2)}`) : t(f === "all" || f === "none" ? `filter_${f}` : `st_${f}`);
+  const filterLabel = t("filter") + ": " + labelOf(effFilter);
   const sortLabel = `${t("sort")}: ${t(`sort_${sort}`)}`;
   const nextSort = () => setSort((s) => nextOf(SORTS, s));
   const nextFilter = () => setFilter(nextOf(filters, effFilter));
@@ -135,7 +140,7 @@ export default function EstantePage() {
         sortOptions={SORTS.map((s) => ({ data: s, label: t(`sort_${s}`) }))}
         onSortChange={setSort}
         filter={effFilter}
-        filterOptions={filters.map((f) => ({ data: f, label: t(f === "all" || f === "none" ? `filter_${f}` : `st_${f}`) }))}
+        filterOptions={filters.map((f) => ({ data: f, label: labelOf(f) }))}
         onFilterChange={setFilter}
         query={query}
         onQuery={setQuery}

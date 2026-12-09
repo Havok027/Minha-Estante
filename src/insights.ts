@@ -66,7 +66,8 @@ export function useCandidates(): Candidate[] {
       candSubs.delete(setList);
     };
   }, []);
-  const key = `${gamesId(games)}|${settings.confirm_threshold ?? ""}|${settings.auto_off ?? ""}`;
+  const rules = Object.keys(settings).filter((k) => k.startsWith("rule_")).sort().map((k) => settings[k]).join(",");
+  const key = `${gamesId(games)}|${settings.confirm_threshold ?? ""}|${settings.auto_off ?? ""}|${rules}`;
   useEffect(() => {
     loadCandidates(key);
   }, [key]);

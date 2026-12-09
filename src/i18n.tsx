@@ -509,16 +509,40 @@ Object.assign(es, {
 });
 
 Object.assign(pt, {
-  decide_auto_extra: "+{n} fora da lista (nunca abertos ou já movidos pelo filtro). Use o Filtro para vê-los.",
+  lib_breakdown: "Biblioteca {total} = Estante {shelf} + Desisti {dropped} + Para decidir {decide} + Nunca abertos {auto} + Ignorados {ignored} + Pouco jogados {low} + Nunca jogados {never}. Veja cada grupo no filtro da Biblioteca.",
   restore_ignored: "Restaurar ignorados ({n})",
+  grp_decide: "Para decidir", grp_auto: "Nunca abertos (+1 ano)", grp_ignored: "Ignorados", grp_low: "Pouco jogados", grp_never: "Nunca jogados",
+  rule_playing: "Jogando: horas jogadas na janela, ou novo já aberto",
+  rule_queue: "Quero zerar: novo (comprado há poucos dias) sem abrir",
+  rule_dropped: "Desisti: sem estado e muito tempo sem abrir",
+  rules_values: "Valores das regras", rules_defaults: "Restaurar padrões",
+  rule_p_play_h: "Jogando automático: horas jogadas", rule_p_play_days: "Jogando automático: janela (dias)",
+  rule_p_new_days: "Jogo novo: dias desde a compra", rule_p_min_min: "Mínimo para avaliar (minutos jogados)",
+  rule_p_drop_days: "Desisti sugerido: dias parado", rule_p_drop_h: "Desisti sugerido: máximo de horas jogadas",
 });
 Object.assign(en, {
-  decide_auto_extra: "+{n} outside the list (never opened or already moved by the filter). Use Filter to see them.",
+  lib_breakdown: "Library {total} = Shelf {shelf} + Dropped {dropped} + To decide {decide} + Never opened {auto} + Ignored {ignored} + Barely played {low} + Never played {never}. See each group in the Library filter.",
   restore_ignored: "Restore ignored ({n})",
+  grp_decide: "To decide", grp_auto: "Never opened (1y+)", grp_ignored: "Ignored", grp_low: "Barely played", grp_never: "Never played",
+  rule_playing: "Playing: hours played in the window, or new and opened",
+  rule_queue: "Want to finish: new (bought a few days ago) and unopened",
+  rule_dropped: "Dropped: no state and unopened for a long time",
+  rules_values: "Rule values", rules_defaults: "Restore defaults",
+  rule_p_play_h: "Auto Playing: hours played", rule_p_play_days: "Auto Playing: window (days)",
+  rule_p_new_days: "New game: days since purchase", rule_p_min_min: "Minimum to evaluate (minutes played)",
+  rule_p_drop_days: "Suggested Dropped: days idle", rule_p_drop_h: "Suggested Dropped: max hours played",
 });
 Object.assign(es, {
-  decide_auto_extra: "+{n} fuera de la lista (nunca abiertos o ya movidos por el filtro). Usa el Filtro para verlos.",
+  lib_breakdown: "Biblioteca {total} = Estantería {shelf} + Abandoné {dropped} + Por decidir {decide} + Nunca abiertos {auto} + Ignorados {ignored} + Poco jugados {low} + Nunca jugados {never}. Mira cada grupo en el filtro de la Biblioteca.",
   restore_ignored: "Restaurar ignorados ({n})",
+  grp_decide: "Por decidir", grp_auto: "Nunca abiertos (+1 año)", grp_ignored: "Ignorados", grp_low: "Poco jugados", grp_never: "Nunca jugados",
+  rule_playing: "Jugando: horas jugadas en la ventana, o nuevo ya abierto",
+  rule_queue: "Quiero terminar: nuevo (comprado hace pocos días) sin abrir",
+  rule_dropped: "Abandoné: sin estado y mucho tiempo sin abrir",
+  rules_values: "Valores de las reglas", rules_defaults: "Restaurar valores",
+  rule_p_play_h: "Jugando automático: horas jugadas", rule_p_play_days: "Jugando automático: ventana (días)",
+  rule_p_new_days: "Juego nuevo: días desde la compra", rule_p_min_min: "Mínimo para evaluar (minutos jugados)",
+  rule_p_drop_days: "Abandoné sugerido: días parado", rule_p_drop_h: "Abandoné sugerido: máximo de horas jugadas",
 });
 
 const DICTS: Record<Lang, Dict> = { pt, en, es };

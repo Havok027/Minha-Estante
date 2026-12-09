@@ -2,7 +2,7 @@ import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { useRef, useState } from "react";
 import { t, useLang } from "./i18n";
 import { useCandidates } from "./insights";
-import { hoursNum } from "./logic";
+import { groupCounts, hoursNum, libraryGroups } from "./logic";
 import SelectModal from "./SelectModal";
 import { changeLive, changeStatus, ignoreCandidate, restoreIgnored, syncNow, useGames } from "./store";
 import { useCover } from "./cover";
@@ -116,7 +116,7 @@ export default function CandidateList() {
     return g ? [{ g, c }] : [];
   });
   const pending = all.filter((x) => !x.c.auto);
-  const autoCount = all.length - pending.length;
+  const counts = groupCounts(libraryGroups(games, list));
   const ignoredCount = games.filter((g) => !!g.hltb_dismissed).length;
   // o filtro também alcança o que fica fora da lista principal (novos já movidos e nunca abertos)
   const items = shown ? all.filter((x) => shown.includes(x.g.id)) : pending;
@@ -175,8 +175,8 @@ export default function CandidateList() {
         <div className="ms-hint">
           {selecting ? `✓ ${ids.length}/${items.length}` : shown ? t("games_count", { n: items.length }) : t("decide_title")}
         </div>
-        {!selecting && !shown && autoCount > 0 ? (
-          <div className="ms-hint">{t("decide_auto_extra", { n: autoCount })}</div>
+        {!selecting && !shown && games.length > 0 ? (
+          <div className="ms-hint">{t("lib_breakdown", { total: games.length, ...counts })}</div>
         ) : null}
         {items.length === 0 ? (
           <div className="ms-empty ms-empty-rich">
