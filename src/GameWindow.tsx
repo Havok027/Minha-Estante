@@ -17,7 +17,7 @@ import { toaster } from "@decky/api";
 import { openCover } from "./GameMenu";
 import { useCover } from "./cover";
 import VideosModal from "./VideosModal";
-import { changeLive, changePlatform, removeGame, useGames } from "./store";
+import { changeLive, changePlatform, removeGame, takeOffShelf, useGames } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN, STATUS_COLORS, statusBtn } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
@@ -261,6 +261,18 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<VideosModal game={game} />)}>
               {t("manage_videos_btn")}
             </DialogButton>
+            {game.appid !== null && game.status !== null ? (
+              <DialogButton
+                className="ms-own"
+                style={BTN}
+                onClick={() => {
+                  void takeOffShelf(game.id);
+                  closeModal?.();
+                }}
+              >
+                {t("off_shelf")}
+              </DialogButton>
+            ) : null}
             {game.appid === null ? (
               <DialogButton
                 className="ms-own"

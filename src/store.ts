@@ -116,6 +116,12 @@ export async function ignoreCandidate(id: number): Promise<void> {
   if (g) applyGame(g);
 }
 
+/** Tira da estante como o "Ignorar" de Para decidir: o jogo fica só na Biblioteca. */
+export async function takeOffShelf(id: number): Promise<void> {
+  await changeStatus(id, null);
+  await ignoreCandidate(id);
+}
+
 export async function createManual(name: string, platform: Platform, status: Status | null = null): Promise<void> {
   const g = await addManual(name, platform, status);
   games = [...games, g];
