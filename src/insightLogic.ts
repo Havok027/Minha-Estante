@@ -25,6 +25,7 @@ export interface GenreStats {
   top3: string[];
   total: number;
   tagged: number;
+  mins: Record<string, number>;
 }
 export interface Recap {
   year: number;

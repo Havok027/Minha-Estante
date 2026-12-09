@@ -38,7 +38,7 @@ export const setLive = callable<[id: number, value: boolean | null], Game | null
 export const getHoursDetail = callable<[period: Period, offset: number], HoursDetail>("get_hours_detail");
 export const getGenres = callable<[period: Period, offset: number], GenreStats>("get_genres");
 export const getRecap = callable<[year: number], Recap>("get_recap");
-export const getAvatar = callable<[url: string], string | null>("get_avatar");
+export const getAvatar = callable<[url: string, steamid: string], string | null>("get_avatar");
 export const getCover = callable<[id: number], string | null>("get_cover");
 export interface CoverResult {
   status: ApiStatus;

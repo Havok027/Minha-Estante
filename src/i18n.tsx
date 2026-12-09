@@ -463,7 +463,7 @@ Object.assign(es, {
 Object.assign(pt, {
   th_sakura: "Sakura", th_chuva: "Chuva neon", th_bolhas: "Bolhas", th_pulso: "Pulso", th_cometas: "Cometas",
   gs_queue: "Quero zerar", empty_in: "Nada em {p}.", day_word: "Dia",
-  n_game_one: "{n} jogo", n_game_many: "{n} jogos",
+  hours_unknown: "Antes do reinício", n_game_one: "{n} jogo", n_game_many: "{n} jogos",
   hl_played: "Mais jogado", hl_done: "Maior conclusão", hl_drop: "Mais desistidos",
   hl_done_sub: "{n}% concluídos · {h}", hl_drop_sub: "{n} desistidos · {h}",
   styles_list: "Gêneros e estilos", styles_detail: "Detalhes: {name}", styles_total: "Total: {h} jogadas · {n}",
@@ -479,7 +479,7 @@ Object.assign(pt, {
 Object.assign(en, {
   th_sakura: "Sakura", th_chuva: "Neon rain", th_bolhas: "Bubbles", th_pulso: "Pulse", th_cometas: "Comets",
   gs_queue: "Backlog", empty_in: "Nothing in {p}.", day_word: "Day",
-  n_game_one: "{n} game", n_game_many: "{n} games",
+  hours_unknown: "Before reset", n_game_one: "{n} game", n_game_many: "{n} games",
   hl_played: "Most played", hl_done: "Best completion", hl_drop: "Most dropped",
   hl_done_sub: "{n}% completed · {h}", hl_drop_sub: "{n} dropped · {h}",
   styles_list: "Genres and styles", styles_detail: "Details: {name}", styles_total: "Total: {h} played · {n}",
@@ -495,7 +495,7 @@ Object.assign(en, {
 Object.assign(es, {
   th_sakura: "Sakura", th_chuva: "Lluvia neón", th_bolhas: "Burbujas", th_pulso: "Pulso", th_cometas: "Cometas",
   gs_queue: "Pendientes", empty_in: "Nada en {p}.", day_word: "Día",
-  n_game_one: "{n} juego", n_game_many: "{n} juegos",
+  hours_unknown: "Antes del reinicio", n_game_one: "{n} juego", n_game_many: "{n} juegos",
   hl_played: "Más jugado", hl_done: "Mayor finalización", hl_drop: "Más abandonados",
   hl_done_sub: "{n}% terminados · {h}", hl_drop_sub: "{n} abandonados · {h}",
   styles_list: "Géneros y estilos", styles_detail: "Detalles: {name}", styles_total: "Total: {h} jugadas · {n}",

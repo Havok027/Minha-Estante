@@ -34,10 +34,11 @@ export default function StylesPage() {
   const rk = sel ? risk(sel) : null;
   const adv = sel ? advice(sel) : null;
   const ids = sel ? (state ? sel.ids[state] : STATES.flatMap((s) => sel.ids[s])) : [];
+  const minsOf = (id: number) => data?.mins?.[id] ?? 0;
   const top = ids
     .map((id) => byId.get(id))
     .filter((g): g is NonNullable<typeof g> => !!g)
-    .sort((a, b) => b.playtime_min - a.playtime_min);
+    .sort((a, b) => minsOf(b.id) - minsOf(a.id) || b.playtime_min - a.playtime_min);
 
   const cards: { key: string; icon: string; label: string; g: Genre | null; sub: string }[] = [
     { key: "played", icon: "🏆", label: t("hl_played"), g: hl.played, sub: hl.played ? `${formatHours(hl.played.minutes)} · ${nGames(genreCount(hl.played))}` : "" },
@@ -125,7 +126,7 @@ export default function StylesPage() {
               {top.map((g) => (
                 <Focusable key={g.id} className="ms-line ms-sg-game" onActivate={() => openGameMenu(g)} onClick={() => openGameMenu(g)}>
                   <span>{g.name}</span>
-                  <span>{formatHours(g.playtime_min)}</span>
+                  <span>{formatHours(minsOf(g.id))}</span>
                   <span style={{ color: g.status ? STATUS_COLORS[g.status] : undefined }}>{g.status ? t(`st_${g.status}`) : "–"}</span>
                 </Focusable>
               ))}

@@ -46,7 +46,8 @@ async function coverImg(g: Game): Promise<HTMLImageElement | null> {
 async function avatarImg(): Promise<HTMLImageElement | null> {
   if (photoCache) return photoCache;
   const url = await avatarUrl();
-  const photo = url ? await getAvatar(url).catch(() => null) : null;
+  const steamid = String((window as any).App?.m_CurrentUser?.strSteamID ?? "");
+  const photo = await getAvatar(url ?? "", steamid).catch(() => null);
   photoCache = photo ? await loadImage(photo) : null;
   return photoCache;
 }
