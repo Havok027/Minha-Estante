@@ -90,7 +90,7 @@ function Card({ g, c, selecting, selected, target, onTarget, onToggle, onHold }:
       {selected ? <span className="ms-check">✓</span> : null}
       {src ? <img className="ms-dcover" src={src} loading="lazy" decoding="async" alt="" onError={onError} /> : null}
       <div className="ms-dbody">
-        <b className="ms-dname">{g.name}</b>
+        <b className="ms-dname">{g.is_live ? "♾️ " : ""}{g.name}</b>
         <span className="ms-dreason">{details(g, c)}</span>
       </div>
       {mark ? <span className="ms-badge">{mark}</span> : null}
@@ -143,20 +143,19 @@ export default function CandidateList() {
     );
   const apply = async (action: Status | "ignore" | "live") => {
     const chosen = items.filter((x) => ids.includes(x.g.id));
-    const many = selecting;
-    if (many) cancel();
-    for (const { g, c } of chosen) {
-      if (action === "ignore") {
-        if (c.auto && g.status) await changeStatus(g.id, null); // desfaz o que o filtro automático definiu
-        await ignoreCandidate(g.id);
-      } else if (action === "live") await changeLive(g.id, many ? true : !g.is_live);
+    if (!chosen.length) return;
+    const liveNext = !chosen.every((x) => !!x.g.is_live); // chave: tudo ligado → desliga; senão liga
+    if (selecting) cancel();
+    for (const { g } of chosen) {
+      if (action === "ignore") await ignoreCandidate(g.id); // só Biblioteca, fora da Estante
+      else if (action === "live") await changeLive(g.id, liveNext);
       else await changeStatus(g.id, action);
     }
   };
 
   const back = selecting ? cancel : undefined;
   const off = ids.length ? 1 : 0.5;
-  const liveOn = !selecting && !!target?.g.is_live;
+  const liveOn = ids.length > 0 && items.filter((x) => ids.includes(x.g.id)).every((x) => !!x.g.is_live);
   return (
     <Focusable
       className="ms-dc"
@@ -171,7 +170,9 @@ export default function CandidateList() {
     >
       <style>{CSS_SEL}</style>
       <Focusable {...({ "flow-children": "vertical" } as any)}>
-        <div className="ms-hint">{shown ? t("games_count", { n: items.length }) : t("decide_title")}</div>
+        <div className="ms-hint">
+          {selecting ? `✓ ${ids.length}/${items.length}` : shown ? t("games_count", { n: items.length }) : t("decide_title")}
+        </div>
         {items.length === 0 ? <div className="ms-empty">{t("decide_empty")}</div> : null}
         {items.map(({ g, c }) => (
           <Card
