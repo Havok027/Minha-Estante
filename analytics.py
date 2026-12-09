@@ -22,7 +22,8 @@ def genres_of(game: Dict[str, Any]) -> List[str]:
     return [n for n in names if isinstance(n, str) and not NOT_STYLE.search(n)]
 
 
-def hours_detail(rows: List[Dict[str, Any]], period: str, now: float, offset: int = 0) -> Dict[str, Any]:
+def hours_detail(rows: List[Dict[str, Any]], period: str, now: float, offset: int = 0,
+                 known: Optional[set] = None) -> Dict[str, Any]:
     series = stats.hours_series(rows, period, now, stats.ref_time(period, now, offset))
     cut = 10 if series["unit"] == "day" else 7
     per: Dict[str, Dict[int, int]] = {p["k"]: {} for p in series["points"]}
@@ -30,6 +31,8 @@ def hours_detail(rows: List[Dict[str, Any]], period: str, now: float, offset: in
         bucket = per.get(str(r.get("day") or "")[:cut])
         if bucket is not None:
             gid = int(r["game_id"])
+            if known is not None and gid not in known:
+                gid = 0
             bucket[gid] = bucket.get(gid, 0) + int(r.get("minutes") or 0)
     for p in series["points"]:
         p["games"] = [{"id": g, "min": m} for g, m in sorted(per[p["k"]].items(), key=lambda kv: -kv[1]) if m > 0]
@@ -67,8 +70,8 @@ def genre_stats(
             state = "playing"
         elif status == "dropped" and stats._in_period(g.get("dropped_at"), period, ref):
             state = "dropped"
-        elif status == "queue":
-            state = "queue"  # "Quero zerar": interesse atual, vale em qualquer período
+        elif status == "queue" and (period == "all" or not offset):
+            state = "queue"  # "Quero zerar": interesse atual, não entra em períodos passados
         elif m >= (PLAYED_MIN if period == "all" else 1):
             state = "played"
         if state is None:
@@ -94,7 +97,7 @@ def genre_stats(
     for r in items:
         r["score"] = round(50 * r["good_min"] / top_min + 50 * (r["finished"] + r["playing"] / 2) / top_done, 1)
     items.sort(key=lambda r: (-r["score"], -r["minutes"], r["name"]))
-    return {"items": items, "total": total, "tagged": tagged,
+    return {"items": items, "mins": {g: m for g, m in mins.items() if m > 0}, "total": total, "tagged": tagged,
             "top3": [r["name"] for r in items if r["score"] > 0][:3]}
 
 
@@ -111,7 +114,8 @@ def recap(games: List[Dict[str, Any]], rows: List[Dict[str, Any]], year: int, no
     years = {now_year}
     years.update(time.localtime(g["finished_at"]).tm_year for g in games if g.get("finished_at"))
     years.update(int(str(r["day"])[:4]) for r in rows if str(r.get("day") or "")[:4].isdigit())
-    top = sorted(mins.items(), key=lambda kv: -kv[1])[:5]
+    known = {g["id"] for g in games}
+    top = sorted(((g, m) for g, m in mins.items() if g in known), key=lambda kv: -kv[1])[:5]
     return {
         "year": year,
         "years": sorted(years),

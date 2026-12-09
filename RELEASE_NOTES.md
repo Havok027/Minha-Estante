@@ -1,6 +1,7 @@
 ## v0.16.1
 
-- Recap anual agora em tela cheia, no mesmo padrão das outras telas, com preview ao vivo do vídeo (fundo, tema e créditos) sempre visível; X toca a música escolhida.
-- Horas jogadas: linha tracejada da média, valor no pico e na barra escolhida, capas largas na lista de jogos.
-- Widgets da Visão geral: botão ampliar alinhado ao título, botões do mesmo tamanho e linhas de estilos com horas visíveis.
-- Inclui tudo da v0.16.0 (temas e músicas novos, Estilos de jogo, Horas jogadas e estados vazios por período).
+- Horas jogadas: o gráfico volta a aparecer.
+- Reiniciar progresso preserva o histórico de horas de cada jogo da Steam. Horas de reinícios anteriores aparecem juntas em "Antes do reinício".
+- Estilos de jogo: a lista de jogos mostra as horas do período escolhido; "Quero zerar" não entra em períodos passados.
+- Recap anual: foto do perfil Steam e todas as músicas visíveis.
+- Visão geral: períodos com mais de um ano mostram o histórico de horas.

@@ -238,11 +238,12 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             continue
         row = existing.get(appid)
         if row is None:
-            conn.execute(
+            cur = conn.execute(
                 "INSERT INTO games(appid, name, platform, playtime_min, last_played, purchased_at,"
                 " sort_order, added_at) VALUES(?, ?, 'steam', ?, ?, ?, ?, ?)",
                 (appid, name, minutes, last, bought, order, now),
             )
+            conn.execute("UPDATE hours_log SET game_id=? WHERE game_id=?", (cur.lastrowid, -appid))
             order += 1
             added += 1
         elif (
@@ -414,6 +415,11 @@ def reset_all(conn: sqlite3.Connection) -> int:
     """Reinicia o progresso: apaga jogos, estados, conquistas e vínculos do HLTB.
     Metas, idioma, avaliações escritas e o cache de buscas do HLTB ficam."""
     total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
+    # o histórico de horas fica guardado pelo appid (negativo) até o jogo voltar na sincronização
+    conn.execute("DELETE FROM hours_log WHERE game_id IN (SELECT id FROM games WHERE appid IS NULL)")
+    conn.execute("UPDATE hours_log SET game_id = -(SELECT appid FROM games WHERE games.id = hours_log.game_id)"
+                 " WHERE game_id IN (SELECT id FROM games)")
+    conn.execute("DELETE FROM play_log")
     conn.execute("DELETE FROM ach")
     conn.execute("DELETE FROM hltb")
     conn.execute("DELETE FROM games")

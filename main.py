@@ -16,6 +16,7 @@ import deps  # noqa: E402
 deps.setup(_HERE, decky.logger)
 
 import analytics  # noqa: E402
+import avatar  # noqa: E402
 import covers  # noqa: E402
 import db  # noqa: E402
 import estimate  # noqa: E402
@@ -232,7 +233,8 @@ class Plugin:
 
     async def get_hours_detail(self, period="month", offset=0):
         return await self._with_data(
-            lambda games, rows: analytics.hours_detail(rows, period, time.time(), int(offset or 0)))
+            lambda games, rows: analytics.hours_detail(
+                rows, period, time.time(), int(offset or 0), {g["id"] for g in games}))
 
     async def get_genres(self, period="all", offset=0):
         return await self._with_data(
@@ -241,11 +243,15 @@ class Plugin:
     async def get_recap(self, year=0):
         return await self._with_data(lambda games, rows: analytics.recap(games, rows, int(year or 0), time.time()))
 
-    async def get_avatar(self, url):
+    async def get_avatar(self, url="", steamid=""):
+        home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+        local = await asyncio.to_thread(avatar.local, home, str(steamid or ""))
+        if local:
+            return local
         host = urllib.parse.urlparse(str(url)).hostname or ""
         if not str(url).startswith("https://") or not host.endswith((".steamstatic.com", ".akamaihd.net")):
             return None
-        return await asyncio.to_thread(lambda: covers.data_url(covers.download(url)))
+        return await asyncio.to_thread(lambda: covers.data_url(avatar.download(str(url))))
 
     # ---- cards, ranking e painel
     async def get_candidates(self):
@@ -267,7 +273,7 @@ class Plugin:
     async def get_dashboard(self, period="month", offset=0):
         def work(conn):
             return stats.dashboard(
-                db.list_games(conn), period, db.get_settings(conn), hours_log=db.hours_rows(conn), offset=int(offset or 0)
+                db.list_games(conn), period, db.get_settings(conn), hours_log=db.hours_rows(conn, 3660), offset=int(offset or 0)
             )
 
         return await self._run(work)

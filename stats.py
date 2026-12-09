@@ -133,6 +133,8 @@ def dashboard(
         _int(settings.get("goal_year")) if period == "year" else 0
     )
     series = hours_series(hours_log or [], period, real_now, now)
+    known = {g["id"] for g in games}
+    series["top"] = [x for x in series["top"] if x["id"] in known]
     played = sum(int(g.get("playtime_min") or 0) for g in games) if period == "all" else series["total"]
     return {
         "period": period,
