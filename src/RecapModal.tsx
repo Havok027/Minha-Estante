@@ -1,5 +1,5 @@
 import { DialogButton, Focusable, Navigation, TextField, showModal } from "@decky/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { getRecap } from "./api";
 import { THEMES } from "./credits";
 import type { ThemeId } from "./credits";
@@ -11,7 +11,6 @@ import type { Recap } from "./insightLogic";
 import { MUSICS, previewMusic, stopPreview } from "./music";
 import type { MusicId } from "./music";
 import { buildScene, startRecap } from "./recap";
-import type { Scene } from "./recap";
 import { useGames, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
 import PreviewModal from "./RecapPreview";
