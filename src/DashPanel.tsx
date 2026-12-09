@@ -206,7 +206,7 @@ function renderWidget(id: WId, c: Ctx): ReactNode {
           <div className="ms-chartp-title">{t("styles_title")} · {t(`period_${period}`)}</div>
           <Expand onClick={() => openDetail(STYLES_ROUTE, period, c.offset)} />
         </div>
-        <StylesWidget period={period} offset={c.offset} rows={size.endsWith("x3") ? 8 : 4} />
+        <StylesWidget period={period} offset={c.offset} size={size} />
       </div>
     );
   }

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { barValues, gamesIn, sortGenres, highlights, risk, advice, genreCount, recapTotals, goalPct, hoursStats } = require("../src/insightLogic.ts");
+const { barValues, gamesIn, sortGenres, highlights, risk, advice, genreCount, recapTotals, goalPct, hoursStats, legendStates, completionBadge, miniRows } = require("../src/insightLogic.ts");
 
 const d = { unit: "day", points: [
   { k: "a", min: 30, games: [{ id: 1, min: 30 }] },
@@ -63,4 +63,16 @@ test("horas: total, média até a barra atual e pico", () => {
   assert.deepStrictEqual([s.total, s.avg, s.peak, s.peakAt], [240, 80, 180, 2]);
   assert.strictEqual(hoursStats([60, 60], -1).avg, 60);
   assert.strictEqual(hoursStats([0, 0], 0).peakAt, -1);
+});
+
+test("card resumido: legenda só com estados presentes, selo de conclusão e limite de linhas", () => {
+  const list = [gen("A", { finished: 3, dropped: 1, rate: 75 }), gen("B", { queue: 2 }), gen("C", { dropped: 4 })];
+  assert.deepStrictEqual(legendStates(list), ["finished", "queue", "dropped"]);
+  assert.deepStrictEqual(legendStates([]), []);
+  assert.deepStrictEqual(completionBadge(list[0]), { level: "good", pct: 75 });
+  assert.deepStrictEqual(completionBadge(list[1]), { level: "none", pct: null });
+  assert.deepStrictEqual(completionBadge(list[2]), { level: "high", pct: 0 });
+  assert.deepStrictEqual(completionBadge(gen("D", { finished: 7, dropped: 3 })), { level: "mid", pct: 70 });
+  assert.deepStrictEqual(miniRows(list, 2).map((g) => g.name), ["A", "B"]);
+  assert.strictEqual(miniRows(list, 0).length, 0);
 });

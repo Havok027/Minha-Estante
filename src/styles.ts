@@ -657,6 +657,27 @@ export const CSS_INSIGHT = `
 .ms-top3 div { padding: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); font-size: 11px; }
 .ms-top3 b { display: block; font-size: 14px; }
 .ms-mini-genres { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+.ms-sw { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.ms-sw.wide { flex-direction: row; gap: 10px; }
+.ms-sw-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.ms-sw-legend { display: flex; flex-wrap: nowrap; gap: 10px; font-size: 10px; opacity: .9; white-space: nowrap; overflow: hidden; padding: 0 2px; }
+.ms-sw-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.ms-sw-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.ms-sw-row { display: grid; grid-template-columns: minmax(0, 96px) minmax(30px, 1fr) auto 46px; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.07); font-size: 12px; min-height: 22px; box-sizing: border-box; }
+.ms-sw-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ms-sw-val { white-space: nowrap; font-size: 11px; opacity: .85; text-align: right; }
+.ms-sw-badge { font-size: 11px; font-weight: 800; text-align: right; white-space: nowrap; opacity: .6; }
+.ms-sw-badge.good { color: #4ade80; opacity: 1; }
+.ms-sw-badge.mid { color: #fbbf24; opacity: 1; }
+.ms-sw-badge.high { color: #f87171; opacity: 1; }
+.ms-sw-hls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ms-sw-hls.col { grid-template-columns: minmax(0, 1fr); width: 38%; max-width: 250px; flex: none; gap: 5px; }
+.ms-sw-hl { min-width: 0; padding: 3px 8px; border-radius: 10px; border: 1px solid var(--ms-line); background: rgba(255,255,255,.06); text-align: left; box-sizing: border-box; }
+.ms-sw-hl.played { border-color: rgba(56,189,248,.7); }
+.ms-sw-hl small, .ms-sw-hl b, .ms-sw-hl span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-sw-hl small { font-size: 10px; opacity: .85; }
+.ms-sw-hl b { font-size: 13px; }
+.ms-sw-hl span { font-size: 10px; opacity: .8; }
 `;
 
 

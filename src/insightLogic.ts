@@ -88,6 +88,21 @@ export function highlights(items: Genre[]): Highlights {
   };
 }
 
+/** Estados que aparecem de fato nas linhas mostradas (legenda do card pequeno), na ordem das barras. */
+export const legendStates = (items: Genre[]): GenreState[] => STATES.filter((s) => items.some((g) => (g[s] ?? 0) > 0));
+
+export type Badge = { level: "good" | "mid" | "high" | "none"; pct: number | null };
+
+/** Selo de conclusão da linha: zerados ÷ (zerados + desisti); sem concluídos/desistidos, "none". */
+export function completionBadge(g: Genre): Badge {
+  const r = risk(g);
+  if (r.level === "none") return { level: "none", pct: null };
+  return { level: r.level === "low" ? "good" : r.level, pct: 100 - (r.drop ?? 0) };
+}
+
+/** Linhas do card resumido: os estilos mais fortes do período (já vêm ordenados do backend). */
+export const miniRows = (items: Genre[], rows: number): Genre[] => items.slice(0, Math.max(0, rows));
+
 export type RiskLevel = "none" | "low" | "mid" | "high";
 
 /** Risco de abandono do estilo: desistidos ÷ (zerados + desistidos). Alto a partir de 50%, médio a partir de 30%. */
