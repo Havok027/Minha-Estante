@@ -260,7 +260,9 @@ class Plugin:
             raw = settings.get("confirm_threshold")
             threshold = int(raw) if raw and raw.isdigit() else DEFAULT_THRESHOLD
             off = settings.get("auto_off", "").split(",")
-            return estimate.candidates(db.list_games(conn), threshold, off=off)
+            return estimate.candidates(
+                db.list_games(conn), threshold, off=off, params=estimate.rule_params(settings)
+            )
 
         return await self._run(work)
 

@@ -12,7 +12,9 @@ STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
 DONE_STATUSES = ("finished", "platinum")
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
-                    "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off")
+                    "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
+                    "rule_auto_play_h", "rule_auto_play_days", "rule_new_days", "rule_min_min", "rule_drop_days",
+                    "rule_drop_h")
 RECENT_DAYS = 7
 AUTO_PLAY_MIN = 120  # minutos jogados nos últimos 7 dias para ir sozinho a "Jogando"
 
@@ -225,6 +227,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
     }
     order = _next_order(conn)
     added = updated = 0
+    window = estimate.rule_params(get_settings(conn))["auto_play_days"] * 86400
     for it in items:
         try:
             appid = int(it["appid"])
@@ -232,18 +235,22 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             minutes = max(0, int(it.get("playtime_min") or 0))
             last = max(0, int(it.get("last_played") or 0))
             bought = max(0, int(it.get("purchased") or 0))
+            recent = max(0, int(it.get("recent_min") or 0))
         except (KeyError, TypeError, ValueError):
             continue
         if not name:
             continue
         row = existing.get(appid)
+        gid = int(row["id"]) if row is not None else 0
+        grew = row is not None and minutes > row["playtime_min"]
         if row is None:
             cur = conn.execute(
                 "INSERT INTO games(appid, name, platform, playtime_min, last_played, purchased_at,"
                 " sort_order, added_at) VALUES(?, ?, 'steam', ?, ?, ?, ?, ?)",
                 (appid, name, minutes, last, bought, order, now),
             )
-            conn.execute("UPDATE hours_log SET game_id=? WHERE game_id=?", (cur.lastrowid, -appid))
+            gid = int(cur.lastrowid)
+            conn.execute("UPDATE hours_log SET game_id=? WHERE game_id=?", (gid, -appid))
             order += 1
             added += 1
         elif (
@@ -260,6 +267,14 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
                 (minutes, last, bought or row["purchased_at"], row["id"]),
             )
             updated += 1
+        # Jogo sem histórico no plugin (recém-adicionado ou depois de reiniciar) mas jogado há pouco:
+        # usa o tempo das últimas duas semanas informado pela Steam como base da regra "Jogando".
+        if recent and last and not grew and now - last <= window and not conn.execute(
+            "SELECT 1 FROM play_log WHERE game_id=? LIMIT 1", (gid,)
+        ).fetchone():
+            conn.execute(
+                "INSERT INTO play_log(game_id, ts, minutes) VALUES(?, ?, ?)", (gid, last, min(recent, minutes))
+            )
     conn.commit()
     before = conn.total_changes
     playing = apply_recent_playing(conn, now)
@@ -269,7 +284,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
 
 
 def apply_recent_playing(
-    conn: sqlite3.Connection, now: Optional[int] = None, days: int = RECENT_DAYS
+    conn: sqlite3.Connection, now: Optional[int] = None, days: Optional[int] = None
 ) -> List[int]:
     """Filtro automático (só Steam; nunca mexe em Zerado ou Platinado). Devolve os que foram a Jogando.
     1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (contados após a última
@@ -277,7 +292,10 @@ def apply_recent_playing(
     2) Quero zerar: novo, nunca definido e ainda não aberto.
     "Desisti" nunca é automático: só é sugerido em "Para decidir"."""
     now = int(now if now is not None else time.time())
-    off = set(get_settings(conn).get("auto_off", "").split(","))
+    settings = get_settings(conn)
+    off = set(settings.get("auto_off", "").split(","))
+    p = estimate.rule_params(settings)
+    days = p["auto_play_days"] if days is None else days
     conn.execute("DELETE FROM play_log WHERE ts < ?", (now - 30 * 86400,))
     recent = {
         int(r["id"])
@@ -287,7 +305,7 @@ def apply_recent_playing(
             " AND g.id NOT IN (SELECT game_id FROM hltb WHERE dismissed = 1)"
             " AND (SELECT COALESCE(SUM(p.minutes), 0) FROM play_log p"
             "      WHERE p.game_id = g.id AND p.ts >= MAX(?, g.status_at)) >= ?",
-            (now - days * 86400, AUTO_PLAY_MIN),
+            (now - days * 86400, p["auto_play_h"] * 60),
         )
     }
     games = list_games(conn)
@@ -301,7 +319,7 @@ def apply_recent_playing(
             target = "playing"
         elif g["status"] is None and not g["hltb_dismissed"]:
             opened = g["playtime_min"] > 0 or g["last_played"] > 0
-            if not g["status_at"] and estimate.new_days_ago(g, first, now) is not None:
+            if not g["status_at"] and estimate.new_days_ago(g, first, now, p["new_days"]) is not None:
                 target = "playing" if opened else "queue"
         if target is None or target in off:
             continue

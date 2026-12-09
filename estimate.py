@@ -13,7 +13,20 @@ DROPPED_MAX_MIN = 7 * 60  # ...só com menos de 7 h jogadas
 QUICK_DAYS = 180  # testou (menos de 2 h) e parou há 6 meses
 QUICK_MAX_MIN = 120
 PLAYING_DAYS = 60  # jogado nos últimos 60 dias sugere "jogando"
-NEW_DAYS = 10  # "novo": comprado/adicionado há menos de 10 dias
+NEW_DAYS = 15  # "novo": comprado/adicionado há menos de 15 dias
+RECENT_OPEN_DAYS = 10  # aberto há menos de 10 dias: selo "Jogando" em Para decidir
+RULE_DEFAULTS = {
+    "auto_play_h": 2,  # horas jogadas na janela para ir sozinho a Jogando
+    "auto_play_days": 7,  # tamanho da janela, em dias
+    "new_days": NEW_DAYS,
+    "min_min": MIN_PLAYTIME_MIN,  # abaixo disso o jogo só fica mapeado
+    "drop_days": DROPPED_DAYS,
+    "drop_h": DROPPED_MAX_MIN // 60,
+}
+RULE_LIMITS = {
+    "auto_play_h": (1, 24), "auto_play_days": (1, 30), "new_days": (1, 90),
+    "min_min": (0, 600), "drop_days": (30, 1500), "drop_h": (1, 200),
+}
 _ORDER = {"finished": 0, "playing": 1, "dropped": 2, None: 3}
 
 _NOISE = re.compile(
@@ -21,6 +34,20 @@ _NOISE = re.compile(
     r"deluxe edition|enhanced edition|ultimate edition|standard edition|special edition|"
     r"anniversary edition|remastered|remaster|directors? cut)\b"
 )
+
+
+def rule_params(settings: Optional[Dict[str, str]] = None) -> Dict[str, int]:
+    """Valores das regras ajustáveis em \"Configurar regras\" (configuração \"rule_<nome>\"), sempre dentro dos limites."""
+    settings = settings or {}
+    out: Dict[str, int] = {}
+    for key, default in RULE_DEFAULTS.items():
+        lo, hi = RULE_LIMITS[key]
+        try:
+            value = int(str(settings.get(f"rule_{key}", "")).strip())
+        except ValueError:
+            value = default
+        out[key] = max(lo, min(hi, value))
+    return out
 
 
 def normalize_name(name: str) -> str:
@@ -84,7 +111,7 @@ def first_import(games: Iterable[Dict[str, Any]]) -> int:
     return min((int(g.get("added_at") or 0) for g in games if g.get("appid") is not None), default=0)
 
 
-def new_days_ago(g: Dict[str, Any], first: int, now: float) -> Optional[int]:
+def new_days_ago(g: Dict[str, Any], first: int, now: float, days_max: int = NEW_DAYS) -> Optional[int]:
     """Dias desde a compra, se for novo. Sem data da Steam, usa a entrada no plugin
     (só para o que apareceu depois da primeira sincronização)."""
     if g.get("appid") is None:
@@ -94,16 +121,18 @@ def new_days_ago(g: Dict[str, Any], first: int, now: float) -> Optional[int]:
         added = int(g.get("added_at") or 0)
         ts = added if added > first + 86400 else 0
     days = (now - ts) / 86400.0
-    return max(0, int(days)) if ts and days < NEW_DAYS else None
+    return max(0, int(days)) if ts and days < days_max else None
 
 
 def candidates(
-    games: List[Dict[str, Any]], threshold: int = 60, now: Optional[float] = None, off: Iterable[str] = ()
+    games: List[Dict[str, Any]], threshold: int = 60, now: Optional[float] = None, off: Iterable[str] = (),
+    params: Optional[Dict[str, int]] = None,
 ) -> List[Dict[str, Any]]:
     """Cards "Para decidir": jogos mapeados e já jogados que ainda não estão na estante.
     Cada card traz uma sugestão (zerei, jogando ou desisti), mas quem escolhe é o usuário."""
     now = time.time() if now is None else now
     off = set(off)  # regras desligadas em "Configurar regras"
+    p = {**RULE_DEFAULTS, **(params or {})}
     out: List[Dict[str, Any]] = []
     first = first_import(games)
     for g in games:
@@ -112,13 +141,13 @@ def candidates(
         if g.get("hltb_dismissed") or (status is not None and not auto):
             continue
         played = int(g.get("playtime_min") or 0)
-        bought = new_days_ago(g, first, now)
+        bought = new_days_ago(g, first, now, p["new_days"])
         since = int(g.get("purchased_at") or g.get("added_at") or 0)
         unopened = bool(
             "dropped" not in off and g.get("appid") is not None and not played and not g.get("last_played")
-            and since and now - since > DROPPED_DAYS * 86400
+            and since and now - since > p["drop_days"] * 86400
         )
-        if not auto and played < MIN_PLAYTIME_MIN and bought is None and not unopened:
+        if not auto and played < p["min_min"] and bought is None and not unopened:
             continue
         last = int(g.get("last_played") or 0)
         idle_days = int(max(0.0, now - last) / 86400) if last else None
@@ -130,7 +159,7 @@ def candidates(
         suggestion: Optional[str] = None
         strength = 0
         stale = idle_days is not None and (
-            ("dropped" not in off and idle_days > DROPPED_DAYS and played < DROPPED_MAX_MIN)
+            ("dropped" not in off and idle_days > p["drop_days"] and played < p["drop_h"] * 60)
             or ("quick" not in off and idle_days > QUICK_DAYS and played < QUICK_MAX_MIN)
         )
         if "finished" not in off and est and est["confidence"] >= threshold:
@@ -143,7 +172,7 @@ def candidates(
             suggestion = "playing"
         rule: Optional[str] = status if auto else None
         if not auto:
-            if idle_days is not None and idle_days < NEW_DAYS:
+            if idle_days is not None and idle_days < RECENT_OPEN_DAYS:
                 rule = "playing"
             elif bought is not None:
                 rule = "queue"

@@ -1,8 +1,8 @@
-# Minha Estante v0.17.7
+# Minha Estante v0.17.8
 
-- Para decidir: o mesmo número no menu rápido, na Visão geral e na aba (só os pendentes). Os automáticos (nunca abertos ou já movidos pelo filtro) aparecem num aviso na aba e pelo Filtro.
-- Menu rápido: Zerados e Platinados passam a mostrar o total da estante, igual à lista que abrem ao tocar.
-- Visão geral: "Na estante" e "Live service" contam só os estados da estante (Desisti fica na Biblioteca).
-- Para decidir: novo botão "Restaurar ignorados" desfaz o Ignorar.
-- Os candidatos são buscados uma vez só e compartilhados entre as telas; o card não some ao reabrir o menu rápido.
-- Testes: `test_v0177.py` e `v0177.test.cjs`.
+- Configurar regras: valores ajustáveis (horas e janela do Jogando automático, dias de jogo novo, mínimo para avaliar, dias parado e horas máximas do Desisti sugerido), botão "Restaurar padrões" e "Restaurar ignorados".
+- Jogo novo agora vale por 15 dias (antes 10): comprado e não aberto vai para Quero zerar.
+- Jogando automático: jogos sem histórico no plugin (recém-adicionados ou depois de reiniciar) usam o tempo das últimas duas semanas da Steam como base.
+- Para decidir: linha que fecha a conta (Biblioteca = Estante + Desisti + Para decidir + Nunca abertos + Ignorados + Pouco jogados + Nunca jogados).
+- Biblioteca: novos filtros por grupo (Para decidir, Nunca abertos, Ignorados, Pouco jogados, Nunca jogados) para os jogos que não são avaliados.
+- Testes: `test_v0178.py` e `v0178.test.cjs`.
