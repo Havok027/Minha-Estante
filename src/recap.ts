@@ -169,7 +169,7 @@ export function playScene(canvas: HTMLCanvasElement, scene: Scene): () => void {
 let busy = false;
 
 /** Cria o vídeo "Recap do ano" em segundo plano. */
-export async function startRecap(year: number, games: Game[], player: string, theme: ThemeId, music: MusicId, goal = 0): Promise<void> {
+export async function startRecap(year: number, games: Game[], player: string, theme: ThemeId, music: MusicId, goal = 0, onProgress: (p: number) => void = () => undefined): Promise<void> {
   if (busy) return;
   busy = true;
   const name = `Recap ${year}`;
@@ -179,7 +179,7 @@ export async function startRecap(year: number, games: Game[], player: string, th
     const scene = await buildScene(data, games, player, theme, year, goal);
     const { canvas, ctx } = videoCanvas();
     let poster = "";
-    const blob = await recordCanvas(canvas, scene.seconds, music, (time) => scene.frame(ctx, time), () => undefined, (p) => (poster = p));
+    const blob = await recordCanvas(canvas, scene.seconds, music, (time) => scene.frame(ctx, time), onProgress, (p) => (poster = p));
     const file = await uploadVideo(blob, name, saveVideoChunk);
     const fin = await finishVideo(name, file.toLowerCase().endsWith(".mp4") ? "mp4" : "webm").catch(() => null);
     if (poster) await saveVideoThumb(name, poster).catch(() => undefined);

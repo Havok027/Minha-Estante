@@ -73,6 +73,23 @@ function hat(ac: AudioContext, out: AudioNode, at: number, vol: number, len = 0.
 
 const CHORDS_C = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]]; // C, Am, F, G (relativos)
 
+/** Eco nas músicas: mais longo nas calmas, curto nas agitadas. */
+function addEcho(ac: AudioContext, src: AudioNode, dest: AudioNode, id: MusicId): void {
+  if (!ac.createDelay) return;
+  const slow = ["calmaria", "zen", "misterio", "chuva", "cinematico", "nostalgia"].includes(id);
+  const delay = ac.createDelay(1);
+  delay.delayTime.value = slow ? 0.45 : 0.18;
+  const back = ac.createGain();
+  back.gain.value = slow ? 0.35 : 0.2;
+  const wet = ac.createGain();
+  wet.gain.value = slow ? 0.3 : 0.18;
+  src.connect(delay);
+  delay.connect(back);
+  back.connect(delay);
+  delay.connect(wet);
+  wet.connect(dest);
+}
+
 /** Agenda a música inteira no AudioContext, com fade-out nos últimos 2 s. */
 export function scheduleMusic(ac: AudioContext, dest: AudioNode, id: MusicId, seconds: number): void {
   if (id === "mudo") return;
@@ -82,6 +99,7 @@ export function scheduleMusic(ac: AudioContext, dest: AudioNode, id: MusicId, se
   master.gain.setValueAtTime(0.9, t0 + Math.max(0, seconds - 2));
   master.gain.linearRampToValueAtTime(0.0001, t0 + seconds);
   master.connect(dest);
+  addEcho(ac, master, dest, id);
 
   if (id === "padrao") {
     const beat = 60 / 96;

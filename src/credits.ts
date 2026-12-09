@@ -381,6 +381,33 @@ function drawBackgroundNew(ctx: CanvasRenderingContext2D, theme: ThemeId, t: num
 
 /** Fundos animados e discretos (ficam bem atrás do texto para não atrapalhar a leitura). */
 export function drawBackground(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): void {
+  drawBase(ctx, theme, t);
+  drawSparks(ctx, theme, t);
+}
+
+/** Camada extra em todos os temas: halo que respira e faíscas na cor do tema, discretos atrás do texto. */
+function drawSparks(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): void {
+  ctx.save();
+  ctx.fillStyle = LOOKS[theme].accent;
+  ctx.globalAlpha = 0.025 + 0.02 * Math.sin(t * 1.4);
+  for (const r of [420, 300, 190]) {
+    ctx.beginPath();
+    ctx.arc(W / 2, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < 28; i++) {
+    const a = Math.max(0, Math.sin(t * (1.2 + rnd(i + 3)) + i * 2));
+    const x = rnd(i + 201) * W;
+    const y = rnd(i + 301) * H;
+    const s = 3 + 7 * a;
+    ctx.globalAlpha = 0.45 * a;
+    ctx.fillRect(x - s, y - 1, s * 2, 2);
+    ctx.fillRect(x - 1, y - s, 2, s * 2);
+  }
+  ctx.restore();
+}
+
+function drawBase(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): void {
   if (drawBackgroundNew(ctx, theme, t)) return;
   if (theme === "classico") {
     ctx.fillStyle = "#000";

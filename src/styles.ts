@@ -682,19 +682,13 @@ export const CSS_V016 = `
 .ms-rc-goal { font-size: 13px; font-weight: 700; margin-top: auto; }
 .ms-rc-bar { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
 .ms-rc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4b6bff, #b45cff); }
-.ms-rc-right { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.ms-rcp-mid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr); gap: 12px; }
-.ms-rc-scroll > * { flex: none; }
-.ms-rc-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; flex: none; }
-.ms-rc-scroll { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 4px 2px; }
-.ms-rc-pv { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.ms-rc-pv canvas { width: 150px; height: 267px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
-.ms-rc-yr { display: grid !important; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 8px; }
-.ms-rcp .ms-rc-yr .ms-own { min-height: 40px !important; font-size: 15px !important; }
-.ms-rc-chips { display: flex !important; flex-wrap: wrap; gap: 4px; }
-.ms-rcp .ms-chip.ms-own { height: 26px !important; min-height: 26px !important; padding: 0 8px !important; font-size: 11px !important; flex: none !important; }
-.ms-rcp .ms-chip.ms-on { box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56,189,248,.55) !important; font-weight: 800 !important; }
-.ms-rc-act { display: grid !important; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; flex: none; }
+.ms-rc-right { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; padding: 2px 4px; }
+.ms-rc-right > * { flex: none; }
+.ms-rc-step { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; }
+.ms-rcp .ms-rc-step .ms-own { min-width: 0 !important; height: 36px !important; min-height: 36px !important; padding: 0 8px !important; font-size: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-rc-pv { display: flex; justify-content: center; }
+.ms-rc-pv canvas { height: 64vh; aspect-ratio: 9 / 16; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: #000; }
+.ms-rc-act { margin-top: auto; display: grid !important; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; flex: none; }
 .ms-rcp .ms-rc-act .ms-own { min-height: 44px !important; font-size: 14px !important; }
 .ms-rc-act .ms-rc-main { box-shadow: 0 0 18px rgba(124,92,255,.8) !important; font-weight: 800 !important; }
 

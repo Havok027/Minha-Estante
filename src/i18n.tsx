@@ -473,7 +473,7 @@ Object.assign(pt, {
   adv_good: "Boa aposta: você costuma zerar este estilo", adv_neutral: "Poucos dados para decidir a compra",
   styles_interest: "Interesse: {q} na fila · {p} jogando", styles_top: "Principais jogos ({name})",
   recap_year: "Ano", recap_year_of: "Ano de {year}", recap_top: "Principais jogos de {year}", recap_played: "jogadas",
-  recap_goal: "Meta de zerados: {n}/{goal} ({pct}%)", recap_nogoal: "Defina a meta do ano na Visão geral", recap_preview: "Preview",
+  recap_goal: "Meta de zerados: {n}/{goal} ({pct}%)", recap_nogoal: "Defina a meta do ano na Visão geral", recap_preview: "Preview", recap_making: "Gerando… {pct}%",
 });
 
 Object.assign(en, {
@@ -489,7 +489,7 @@ Object.assign(en, {
   adv_good: "Good bet: you usually beat this style", adv_neutral: "Too little data to decide a purchase",
   styles_interest: "Interest: {q} in backlog · {p} playing", styles_top: "Top games ({name})",
   recap_year: "Year", recap_year_of: "Year {year}", recap_top: "Top games of {year}", recap_played: "played",
-  recap_goal: "Beaten goal: {n}/{goal} ({pct}%)", recap_nogoal: "Set the yearly goal in Overview", recap_preview: "Preview",
+  recap_goal: "Beaten goal: {n}/{goal} ({pct}%)", recap_nogoal: "Set the yearly goal in Overview", recap_preview: "Preview", recap_making: "Creating… {pct}%",
 });
 
 Object.assign(es, {
@@ -505,7 +505,7 @@ Object.assign(es, {
   adv_good: "Buena apuesta: sueles terminar este estilo", adv_neutral: "Pocos datos para decidir la compra",
   styles_interest: "Interés: {q} pendientes · {p} jugando", styles_top: "Juegos principales ({name})",
   recap_year: "Año", recap_year_of: "Año {year}", recap_top: "Juegos principales de {year}", recap_played: "jugadas",
-  recap_goal: "Meta de terminados: {n}/{goal} ({pct}%)", recap_nogoal: "Define la meta del año en Resumen", recap_preview: "Vista previa",
+  recap_goal: "Meta de terminados: {n}/{goal} ({pct}%)", recap_nogoal: "Define la meta del año en Resumen", recap_preview: "Vista previa", recap_making: "Creando… {pct}%",
 });
 
 const DICTS: Record<Lang, Dict> = { pt, en, es };

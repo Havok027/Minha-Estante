@@ -5,14 +5,16 @@ import { THEMES } from "./credits";
 import type { ThemeId } from "./credits";
 import { coverUrls } from "./cover";
 import { t, useLang } from "./i18n";
+import InlineDropdown from "./dropdown";
 import { goalPct, recapTotals } from "./insightLogic";
 import type { Recap } from "./insightLogic";
 import { MUSICS, previewMusic, stopPreview } from "./music";
 import type { MusicId } from "./music";
-import { buildScene, playScene, startRecap } from "./recap";
+import { buildScene, startRecap } from "./recap";
 import type { Scene } from "./recap";
 import { useGames, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
+import PreviewModal from "./RecapPreview";
 import { BTN, BTN_ON } from "./theme";
 import { steamName } from "./videoJob";
 import VideosModal from "./VideosModal";
@@ -26,6 +28,24 @@ function Cover({ src, name, hours }: { src: string | undefined; name: string; ho
   );
 }
 
+/** Linha seletora compacta: ‹ opção ativa (posição/total) ›. */
+function Stepper<T>({ options, value, onChange }: { options: { data: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const at = options.findIndex((o) => o.data === value);
+  const step = (n: number) => onChange(options[(at + n + options.length) % options.length].data);
+  const btn = (n: number, text: string, label?: string) => (
+    <DialogButton className="ms-own ms-glow" style={BTN} aria-label={label} onClick={() => step(n)}>
+      {text}
+    </DialogButton>
+  );
+  return (
+    <Focusable className="ms-rc-step" {...({ "flow-children": "horizontal" } as any)}>
+      {btn(-1, "‹", t("prev_period"))}
+      {btn(1, `${options[at]?.label} · ${at + 1}/${options.length}`)}
+      {btn(1, "›", t("next_period"))}
+    </Focusable>
+  );
+}
+
 /** Recap anual em tela cheia (mesmo padrão das outras telas): resumo, prévia ao vivo do vídeo e configurações. */
 export default function RecapPage() {
   useLang();
@@ -36,9 +56,7 @@ export default function RecapPage() {
   const [player, setPlayer] = useState("");
   const [theme, setTheme] = useState<ThemeId>("confete");
   const [music, setMusic] = useState<MusicId>("festa");
-  const [scene, setScene] = useState<Scene | null>(null);
-  const [hearing, setHearing] = useState(false);
-  const screen = useRef<HTMLCanvasElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const goal = Number(settings.goal_year) || 0;
 
   useEffect(() => {
@@ -53,50 +71,32 @@ export default function RecapPage() {
       alive = false;
     };
   }, [year]);
-  // prévia do vídeo: refaz a cena ao mudar tema, ano ou nome (com pequena espera enquanto digita)
-  useEffect(() => {
-    if (!data) return;
-    let alive = true;
-    const wait = setTimeout(() => void buildScene(data, games, player.trim() || "Você", theme, year, goal).then((s) => alive && setScene(s)), 200);
-    return () => {
-      alive = false;
-      clearTimeout(wait);
-    };
-  }, [data, theme, player, year, goal, games]);
-  useEffect(() => {
-    if (!scene || !screen.current) return;
-    return playScene(screen.current, scene);
-  }, [scene]);
-
   const years = data?.years ?? [year];
-  const at = Math.max(0, years.indexOf(year));
-  const go = (n: number) => setYear(years[Math.min(years.length - 1, Math.max(0, at + n))]);
   const tot = data ? recapTotals(data) : null;
   const hours = data ? Math.round(data.minutes / 60) : 0;
   const pct = tot ? goalPct(tot.finished, goal) : null;
   const byId = new Map(games.map((g) => [g.id, g]));
   const ready = !!data && (tot!.finished > 0 || data.playing.length > 0 || data.minutes > 0);
 
+  const name = player.trim() || "Você";
   const pick = (id: MusicId) => {
     setMusic(id);
-    setHearing(true);
     previewMusic(id);
   };
-  const toggleHear = () => {
-    if (hearing) stopPreview();
-    else previewMusic(music);
-    setHearing(!hearing);
+  const preview = () => {
+    if (!data) return;
+    stopPreview();
+    showModal(<PreviewModal build={() => buildScene(data, games, name, theme, year, goal)} music={music} />);
   };
   const make = () => {
-    if (!ready) return;
+    if (!ready || progress !== null) return;
     stopPreview();
-    void startRecap(year, games, player.trim() || "Você", theme, music, goal);
-    Navigation.NavigateBack();
+    setProgress(0);
+    void startRecap(year, games, name, theme, music, goal, (p) => setProgress(Math.round(p * 100))).finally(() => setProgress(null));
   };
-  const chip = (on: boolean) => (on ? BTN_ON : BTN);
 
   return (
-    <Focusable className="ms-full ms-glass-scope ms-rcp" onSecondaryButton={toggleHear} onSecondaryActionDescription={t("recap_preview")}>
+    <Focusable className="ms-full ms-glass-scope ms-rcp" onSecondaryButton={preview} onSecondaryActionDescription={t("recap_preview")}>
       <style>{CSS_ALL}</style>
       <div className="ms-rcp-head">
         <span className="ms-rcp-ico">🏅</span>
@@ -143,53 +143,17 @@ export default function RecapPage() {
           </div>
         </div>
         <div className="ms-rc-right">
-          <div className="ms-rc-top">
-          <div>
           <div className="ms-modal-label">{t("recap_year")}</div>
-          <Focusable className="ms-rc-yr" {...({ "flow-children": "horizontal" } as any)}>
-            <DialogButton className="ms-own ms-glow ms-on" style={BTN_ON} onClick={() => setYear(years[(at + 1) % years.length])}>
-              📅 {year}
-            </DialogButton>
-            <DialogButton className="ms-own ms-glow" style={BTN} disabled={at <= 0} aria-label={t("prev_period")} onClick={() => go(-1)}>
-              ‹
-            </DialogButton>
-            <DialogButton className="ms-own ms-glow" style={BTN} disabled={at >= years.length - 1} aria-label={t("next_period")} onClick={() => go(1)}>
-              ›
-            </DialogButton>
-          </Focusable>
-          </div>
-          <div>
+          <InlineDropdown options={years.map((y) => ({ data: y, label: String(y) }))} selected={year} onChange={setYear} />
           <div className="ms-modal-label">{t("video_name_label")}</div>
           <TextField value={player} onChange={(e: { target: { value: string } }) => setPlayer(e.target.value)} />
-          </div>
-          </div>
-          <div className="ms-rcp-mid">
-            <div className="ms-rc-scroll">
-              <div className="ms-modal-label">{t("video_theme")}</div>
-              <Focusable className="ms-rc-chips" {...({ "flow-children": "row" } as any)}>
-                {THEMES.map((id) => (
-                  <DialogButton key={id} className={`ms-own ms-glow ms-chip${theme === id ? " ms-on" : ""}`} style={chip(theme === id)} onClick={() => setTheme(id)}>
-                    {t(`th_${id}`)}
-                  </DialogButton>
-                ))}
-              </Focusable>
-              <div className="ms-modal-label">{t("video_music")}</div>
-              <Focusable className="ms-rc-chips" {...({ "flow-children": "row" } as any)}>
-                {MUSICS.map((m) => (
-                  <DialogButton key={m.id} className={`ms-own ms-glow ms-chip${music === m.id ? " ms-on" : ""}`} style={chip(music === m.id)} onClick={() => pick(m.id)}>
-                    {m.label}
-                  </DialogButton>
-                ))}
-              </Focusable>
-            </div>
-            <div className="ms-rc-pv">
-              <canvas ref={screen} aria-label={t("recap_preview")} />
-              {!scene ? <span className="ms-hint">…</span> : null}
-            </div>
-          </div>
+          <div className="ms-modal-label">{t("video_theme")}</div>
+          <Stepper options={THEMES.map((id) => ({ data: id, label: t(`th_${id}`) }))} value={theme} onChange={setTheme} />
+          <div className="ms-modal-label">{t("video_music")}</div>
+          <Stepper options={MUSICS.map((m) => ({ data: m.id, label: m.label }))} value={music} onChange={pick} />
           <Focusable className="ms-rc-act" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton className="ms-own ms-glow ms-on ms-rc-main" style={{ ...BTN_ON, opacity: ready ? 1 : 0.5 }} onClick={make}>
-              {ready ? `🎬 ${t("recap_create")}` : t("recap_empty")}
+              {progress !== null ? t("recap_making", { pct: progress }) : ready ? `🎬 ${t("recap_create")}` : t("recap_empty")}
             </DialogButton>
             <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<VideosModal />)}>
               {t("videos_manage")}
