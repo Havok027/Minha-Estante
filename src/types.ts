@@ -88,6 +88,8 @@ export interface Dashboard {
   played_min: number;
   finished: number;
   platinum: number;
+  finished_all: number;
+  platinum_all: number;
   goal: number;
   hours_min: number;
   streak: number;

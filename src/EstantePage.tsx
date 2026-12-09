@@ -6,7 +6,7 @@ import Signature from "./EasterEgg";
 import type { PickKey } from "./Dashboard";
 import { openGameMenu } from "./GameMenu";
 import { useT } from "./i18n";
-import { useCandidates } from "./insights";
+import { usePendingCount } from "./insights";
 import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, nextOf } from "./logic";
 import { takePanelPeriod } from "./panelNav";
 import Shelf from "./Shelf";
@@ -25,7 +25,7 @@ export default function EstantePage() {
   const games = useGames();
   const settings = useSettings();
   const request = useTabRequest();
-  const candidates = useCandidates();
+  const pending = usePendingCount();
   const [tab, setTab] = useState(memo.tab);
   const [period, setPeriod] = useState<Period>(memo.period);
   const [offset, setOffset] = useState(0); // 0 = mês/ano atual; -1 = anterior...
@@ -109,7 +109,7 @@ export default function EstantePage() {
 
   const titleOf = (id: string): string => {
     if (id === "overview") return t("overview");
-    if (id === "decide") return `${t("to_decide")} (${candidates.filter((c) => !c.auto).length})`;
+    if (id === "decide") return `${t("to_decide")} (${pending})`;
     if (id === "all") return `${t("tab_shelf")} (${shelf.length})`;
     return `${t("tab_library")} (${games.length})`;
   };

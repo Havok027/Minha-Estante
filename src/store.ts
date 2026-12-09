@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { collectAchievements } from "./achievements";
 import {
   addManual, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
-  reorderGames, resetProgress, setCover, setLive, setPlatform, setSetting, setStatus, startHltb, syncSteam,
+  reorderGames, resetProgress, restoreDismissed, setCover, setLive, setPlatform, setSetting, setStatus, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
 import type { LangPref } from "./i18n";
@@ -114,6 +114,13 @@ export async function moveGames(ids: number[]): Promise<void> {
 export async function ignoreCandidate(id: number): Promise<void> {
   const g = await dismissCandidate(id);
   if (g) applyGame(g);
+}
+
+/** Desfaz o Ignorar de todos os jogos e recarrega a lista. */
+export async function restoreIgnored(): Promise<number> {
+  const n = await restoreDismissed();
+  if (n) await refreshGames();
+  return n;
 }
 
 /** Tira da estante como o "Ignorar" de Para decidir: o jogo fica só na Biblioteca. */

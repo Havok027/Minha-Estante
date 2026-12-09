@@ -508,6 +508,19 @@ Object.assign(es, {
   recap_goal: "Meta de terminados: {n}/{goal} ({pct}%)", recap_nogoal: "Define la meta del año en Resumen", recap_preview: "Vista previa", recap_making: "Creando… {pct}%",
 });
 
+Object.assign(pt, {
+  decide_auto_extra: "+{n} fora da lista (nunca abertos ou já movidos pelo filtro). Use o Filtro para vê-los.",
+  restore_ignored: "Restaurar ignorados ({n})",
+});
+Object.assign(en, {
+  decide_auto_extra: "+{n} outside the list (never opened or already moved by the filter). Use Filter to see them.",
+  restore_ignored: "Restore ignored ({n})",
+});
+Object.assign(es, {
+  decide_auto_extra: "+{n} fuera de la lista (nunca abiertos o ya movidos por el filtro). Usa el Filtro para verlos.",
+  restore_ignored: "Restaurar ignorados ({n})",
+});
+
 const DICTS: Record<Lang, Dict> = { pt, en, es };
 
 let pref: LangPref = "auto";

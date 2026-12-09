@@ -9,7 +9,7 @@ import GoalModal from "./GoalModal";
 import HoursChart from "./HoursChart";
 import { openGameMenu } from "./GameMenu";
 import { localeTag, t, useLang } from "./i18n";
-import { useCandidates, useDashboard } from "./insights";
+import { useDashboard, usePendingCount } from "./insights";
 import { formatHours } from "./logic";
 import NextGame from "./NextGame";
 import RatioChart from "./RatioChart";
@@ -319,7 +319,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
   useLang();
   const settings = useSettings();
   const games = useGames();
-  const candidates = useCandidates();
+  const pending = usePendingCount();
   const [edit, setEdit] = useState(false);
   const d = useDashboard(period, offset);
   const layout = useMemo(() => loadLayout(settings.dash_layout), [settings.dash_layout]);
@@ -407,7 +407,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
               const [c, r] = it.size.split("x").map(Number);
               return (
                 <div key={it.id} className={edit ? "ms-w editing" : "ms-w"} style={{ gridColumn: `span ${c}`, gridRow: `span ${r}` }}>
-                  {renderWidget(it.id, { d, games, period, size: it.size, refDate: ref, decideCount: candidates.length, offset, onPick })}
+                  {renderWidget(it.id, { d, games, period, size: it.size, refDate: ref, decideCount: pending, offset, onPick })}
                   {edit ? (
                     <div className="ms-w-edit">
                       <span className="ms-w-name">

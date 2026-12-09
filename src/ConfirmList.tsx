@@ -4,7 +4,7 @@ import { t, useLang } from "./i18n";
 import { useCandidates } from "./insights";
 import { hoursNum } from "./logic";
 import SelectModal from "./SelectModal";
-import { changeLive, changeStatus, ignoreCandidate, syncNow, useGames } from "./store";
+import { changeLive, changeStatus, ignoreCandidate, restoreIgnored, syncNow, useGames } from "./store";
 import { useCover } from "./cover";
 import RulesModal from "./RulesModal";
 import { CSS_SEL } from "./styles";
@@ -116,6 +116,8 @@ export default function CandidateList() {
     return g ? [{ g, c }] : [];
   });
   const pending = all.filter((x) => !x.c.auto);
+  const autoCount = all.length - pending.length;
+  const ignoredCount = games.filter((g) => !!g.hltb_dismissed).length;
   // o filtro também alcança o que fica fora da lista principal (novos já movidos e nunca abertos)
   const items = shown ? all.filter((x) => shown.includes(x.g.id)) : pending;
   const target = items.find((x) => x.g.id === focused) ?? items[0];
@@ -173,6 +175,9 @@ export default function CandidateList() {
         <div className="ms-hint">
           {selecting ? `✓ ${ids.length}/${items.length}` : shown ? t("games_count", { n: items.length }) : t("decide_title")}
         </div>
+        {!selecting && !shown && autoCount > 0 ? (
+          <div className="ms-hint">{t("decide_auto_extra", { n: autoCount })}</div>
+        ) : null}
         {items.length === 0 ? (
           <div className="ms-empty ms-empty-rich">
             <span className="ms-empty-ico">🎮</span>
@@ -218,6 +223,11 @@ export default function CandidateList() {
         <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<RulesModal />)}>
           ⚙ {t("rules")}
         </DialogButton>
+        {ignoredCount > 0 ? (
+          <DialogButton className="ms-own" style={BTN} onClick={() => void restoreIgnored()}>
+            ↩ {t("restore_ignored", { n: ignoredCount })}
+          </DialogButton>
+        ) : null}
         <span className="ms-side-t">{t("actions")}</span>
         <Focusable className="ms-grid2" {...({ "flow-children": "grid" } as any)}>
           {CHOICES.map((s) => (

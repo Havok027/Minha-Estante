@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getCandidates, getDashboard, getRanking } from "./api";
 import { useGames, useSettings } from "./store";
 import type { Candidate, Dashboard, Period, RankEntry } from "./types";
@@ -20,21 +20,63 @@ export function useDashboard(period: Period, offset = 0): Dashboard | null {
   return data;
 }
 
+let candCache: Candidate[] = [];
+let candKey = "";
+let candPending: Promise<void> | null = null;
+let candPendingKey = "";
+const candSubs = new Set<(l: Candidate[]) => void>();
+const gamesIds = new WeakMap<object, number>();
+let gamesSeq = 0;
+
+function gamesId(games: object): number {
+  let n = gamesIds.get(games);
+  if (!n) {
+    n = ++gamesSeq;
+    gamesIds.set(games, n);
+  }
+  return n;
+}
+
+/** Uma única busca por versão da biblioteca/regras: QAM, Visão geral e aba usam a mesma lista. */
+function loadCandidates(key: string): void {
+  if (key === candKey || (candPending && candPendingKey === key)) return;
+  candPendingKey = key;
+  const p: Promise<void> = getCandidates()
+    .then((l) => {
+      if (candPendingKey !== key) return;
+      candCache = l;
+      candKey = key;
+      candSubs.forEach((f) => f(l));
+    })
+    .catch(() => undefined)
+    .then(() => {
+      if (candPending === p) candPending = null;
+    });
+  candPending = p;
+}
+
 /** Cards "Para decidir": só sugere, quem escolhe é o usuário. */
 export function useCandidates(): Candidate[] {
   const games = useGames();
   const settings = useSettings();
-  const [list, setList] = useState<Candidate[]>([]);
+  const [list, setList] = useState<Candidate[]>(candCache);
   useEffect(() => {
-    let alive = true;
-    getCandidates()
-      .then((l) => alive && setList(l))
-      .catch(() => undefined);
+    candSubs.add(setList);
     return () => {
-      alive = false;
+      candSubs.delete(setList);
     };
-  }, [games, settings.confirm_threshold, settings.auto_off]);
+  }, []);
+  const key = `${gamesId(games)}|${settings.confirm_threshold ?? ""}|${settings.auto_off ?? ""}`;
+  useEffect(() => {
+    loadCandidates(key);
+  }, [key]);
   return list;
+}
+
+/** Quantos jogos aguardam decisão (fora os automáticos): o mesmo número no QAM, na Visão geral e na aba. */
+export function usePendingCount(): number {
+  const list = useCandidates();
+  return useMemo(() => list.filter((c) => !c.auto).length, [list]);
 }
 
 /** Ranking de conquistas dos jogos mapeados. */

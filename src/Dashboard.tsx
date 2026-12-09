@@ -53,8 +53,8 @@ export default function Dashboard({ period, onPeriod, decideCount, onPick, compa
 
   const tiles: { key: PickKey; label: string; value: number; color: string; icon: string }[] = [
     { key: "playing", label: t("ct_playing"), value: d.counts.playing, color: STATUS_COLORS.playing, icon: STATUS_ICONS.playing },
-    { key: "finished", label: t("ct_finished"), value: d.finished, color: STATUS_COLORS.finished, icon: STATUS_ICONS.finished },
-    { key: "platinum", label: t("ct_platinum"), value: d.platinum, color: STATUS_COLORS.platinum, icon: STATUS_ICONS.platinum },
+    { key: "finished", label: t("ct_finished"), value: d.finished_all ?? d.finished, color: STATUS_COLORS.finished, icon: STATUS_ICONS.finished },
+    { key: "platinum", label: t("ct_platinum"), value: d.platinum_all ?? d.platinum, color: STATUS_COLORS.platinum, icon: STATUS_ICONS.platinum },
     { key: "queue", label: t("ct_queue"), value: d.counts.queue, color: STATUS_COLORS.queue, icon: STATUS_ICONS.queue },
     { key: "dropped", label: t("ct_dropped"), value: d.counts.dropped, color: STATUS_COLORS.dropped, icon: STATUS_ICONS.dropped },
     { key: "live", label: t("ct_live"), value: d.live ?? 0, color: LIVE_COLOR, icon: LIVE_ICON },

@@ -7,7 +7,7 @@ import GameDetail from "./GameDetail";
 import Signature from "./EasterEgg";
 import HelpModal from "./HelpModal";
 import { t, useT } from "./i18n";
-import { useCandidates } from "./insights";
+import { usePendingCount } from "./insights";
 import { useRunningAppId } from "./running";
 import { requestTab, saveSetting, scheduleSync, useGames, useSettings } from "./store";
 import InlineDropdown from "./dropdown";
@@ -31,7 +31,7 @@ export default function QamPanel() {
   const games = useGames();
   const settings = useSettings();
   const actions = useActions();
-  const candidates = useCandidates();
+  const pending = usePendingCount();
   const runningId = useRunningAppId();
   const [period, setPeriod] = useState<Period>("month");
 
@@ -60,7 +60,7 @@ export default function QamPanel() {
             compact
             period={period}
             onPeriod={setPeriod}
-            decideCount={candidates.length}
+            decideCount={pending}
             onPick={(k) => {
               requestTab(k === "decide" ? "decide" : k === "dropped" ? "library:dropped" : `all:${k}`);
               Navigation.CloseSideMenus();

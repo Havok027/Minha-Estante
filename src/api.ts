@@ -58,6 +58,7 @@ export const hltbLinkEntry = callable<[id: number, entry: HltbEntry], Game>("hlt
 export const hltbLinkId = callable<[id: number, hltbId: number], Game>("hltb_link_id");
 export const getCandidates = callable<[], Candidate[]>("get_candidates");
 export const dismissCandidate = callable<[id: number], Game | null>("dismiss_candidate");
+export const restoreDismissed = callable<[], number>("restore_dismissed");
 export const getRanking = callable<[], RankEntry[]>("get_ranking");
 export const getAchPending = callable<[limit: number, exclude: number[]], { id: number; appid: number }[]>(
   "get_ach_pending"
