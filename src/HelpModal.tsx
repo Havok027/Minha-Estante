@@ -18,9 +18,15 @@ export default function HelpModal({ title, lines, closeModal }: Props) {
           <b>{title}</b>
         </div>
         <div className="ms-helptext">
-          {lines.map((l) => (
-            <p key={l}>{l}</p>
-          ))}
+          {lines.map((l, i) =>
+            l.startsWith("## ") ? (
+              <p key={i} style={{ marginTop: i ? 14 : 0, marginBottom: 4, opacity: 1, fontSize: 15 }}>
+                <b>{l.slice(3)}</b>
+              </p>
+            ) : (
+              <p key={i}>{l}</p>
+            )
+          )}
         </div>
         <div className="ms-modal-actions">
           <GButton on autoFocus onClick={() => closeModal?.()}>
