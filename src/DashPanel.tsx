@@ -392,7 +392,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
           <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => Navigation.Navigate(RECAP_ROUTE)}>
             🎬 {t("recap_btn")}
           </DialogButton>
-          <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal />)}>
+          <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal scope="all" />)}>
             ⚙ {t("rules")}
           </DialogButton>
           <DialogButton className={edit ? "ms-own ms-glow ms-on" : "ms-own ms-glow"} style={edit ? BTN_ON : BTN} onClick={() => setEdit(!edit)}>

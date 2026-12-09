@@ -32,7 +32,7 @@ class NewGameWindowTest(unittest.TestCase):
 
     def test_custom_new_days(self):
         g = self.game(12)
-        out = estimate.candidates([g], 60, now=NOW, params={"new_days": 7})
+        out = estimate.candidates([g], 60, now=NOW, params={"decide_new_days": 7})
         self.assertEqual(out, [])
 
     def test_custom_min_minutes(self):

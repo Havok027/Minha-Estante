@@ -5,7 +5,7 @@ const src = (f) => fs.readFileSync(`${__dirname}/../src/${f}`, "utf8");
 
 test("Para decidir: estado vazio com atalhos e aba sempre visível", () => {
   const c = src("ConfirmList.tsx");
-  assert.ok(c.includes("ms-empty-rich") && c.includes("syncNow()") && c.includes("<RulesModal />"));
+  assert.ok(c.includes("ms-empty-rich") && c.includes("syncNow()") && c.includes("<RulesModal scope=\"decide\" />"));
   assert.ok(c.includes("disabled={!ids.length}"));
   assert.ok(src("EstantePage.tsx").includes("const TAB_IDS = BASE_TABS;"));
 });

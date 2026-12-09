@@ -187,7 +187,7 @@ export default function CandidateList() {
               <DialogButton className="ms-own ms-glow" style={BTN_ON} onClick={() => void syncNow()}>
                 🔄 {t("sync_btn")}
               </DialogButton>
-              <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal />)}>
+              <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal scope="decide" />)}>
                 ⚙ {t("rules")}
               </DialogButton>
             </Focusable>
@@ -220,7 +220,7 @@ export default function CandidateList() {
             {selecting ? `${t("select_cancel")} (${ids.length})` : `${t("select_many")} (${items.length})`}
           </DialogButton>
         </Focusable>
-        <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<RulesModal />)}>
+        <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<RulesModal scope="decide" />)}>
           ⚙ {t("rules")}
         </DialogButton>
         {ignoredCount > 0 ? (
