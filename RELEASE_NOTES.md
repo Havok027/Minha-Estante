@@ -1,4 +1,2 @@
-- Recap anual: ano em lista suspensa e seletores compactos de tema e música.
-- X abre o preview do vídeo com a música escolhida.
-- Progresso da criação aparece no botão "Criar vídeo".
-- Novos efeitos: faíscas e halo nos temas, eco nas músicas (também nos vídeos de créditos dos jogos).
+## v0.17.1
+- Correção de build: removidos imports não usados em `RecapModal.tsx` (`useRef` e `Scene`).
