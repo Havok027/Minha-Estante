@@ -267,6 +267,9 @@ class Plugin:
     async def dismiss_candidate(self, game_id):
         return await self._run(db.dismiss_candidate, game_id)
 
+    async def restore_dismissed(self):
+        return await self._run(db.restore_dismissed)
+
     async def get_ranking(self):
         return await self._run(lambda conn: stats.ranking(db.list_games(conn)))
 

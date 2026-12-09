@@ -517,6 +517,13 @@ def dismiss_candidate(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[s
     return get_game(conn, game_id)
 
 
+def restore_dismissed(conn: sqlite3.Connection) -> int:
+    """Desfaz o Ignorar de todos os jogos: eles voltam a ser avaliados em Para decidir."""
+    n = conn.execute("UPDATE hltb SET dismissed = 0 WHERE dismissed = 1").rowcount
+    conn.commit()
+    return int(n or 0)
+
+
 def hltb_targets(
     conn: sqlite3.Connection,
     now: Optional[int] = None,

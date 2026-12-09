@@ -4,6 +4,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 DONE = ("finished", "platinum")
+SHELF = ("playing", "finished", "platinum", "queue")  # estados da Estante (Desisti só na Biblioteca)
 
 
 def _month_index(ts: float) -> int:
@@ -143,6 +144,8 @@ def dashboard(
         "played_min": played,
         "finished": len(in_period),
         "platinum": sum(1 for g in in_period if g.get("status") == "platinum"),
+        "finished_all": len(done),  # sem período: o mesmo universo da Estante
+        "platinum_all": sum(1 for g in done if g.get("status") == "platinum"),
         "goal": goal,
         "hours_min": sum(int(g.get("playtime_min") or 0) for g in hours_src),
         "streak": streak_months([g["finished_at"] for g in done if g.get("finished_at")], real_now),
@@ -152,10 +155,10 @@ def dashboard(
             "dropped": sum(1 for g in games if g.get("status") == "dropped"),
         },
         "ratio": ratio(games, period, now),
-        "live": sum(1 for g in games if g.get("status") and g.get("is_live")),
+        "live": sum(1 for g in games if g.get("status") in SHELF and g.get("is_live")),
         "current_id": current["id"] if current else None,
         "mapped": len(games),
-        "shelf": sum(1 for g in games if g.get("status")),
+        "shelf": sum(1 for g in games if g.get("status") in SHELF),
     }
 
 
