@@ -1,7 +1,8 @@
 import { DialogButton, Focusable } from "@decky/ui";
 import { useEffect, useState } from "react";
+import type { Game } from "./types";
 import { getHoursDetail } from "./api";
-import { coverUrls } from "./cover";
+import { wideUrls } from "./cover";
 import { detailState } from "./detailNav";
 import { openGameMenu } from "./GameMenu";
 import { localeTag, t, useLang } from "./i18n";
@@ -12,6 +13,12 @@ import PeriodBar from "./PeriodBar";
 import { useGames } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN } from "./theme";
+
+function Wide({ g }: { g: Game | undefined }) {
+  const urls = g ? wideUrls(g) : [];
+  const [i, setI] = useState(0);
+  return <span className="ms-hg-cover">{urls[i] ? <img src={urls[i]} onError={() => setI(i + 1)} alt="" /> : null}</span>;
+}
 
 const hh = (min: number): string => `${hoursNum(min)} h`;
 
@@ -72,10 +79,11 @@ export default function HoursPage() {
             {st.peakAt >= 0 ? ` · ${t("chart_peak")}: ${hh(st.peak)} (${peakName})` : ""}
           </span>
           <Focusable className="ms-hbars" {...({ "flow-children": "horizontal" } as any)}>
+            {st.avg > 0 ? <span className="ms-avgline" style={{ bottom: `calc(14px + (100% - 14px) * ${Math.min(1, st.avg / max)})` }} /> : null}
             {data?.points.map((p, i) => (
               <Focusable key={p.k} className={p.k === key ? "ms-hbar on" : "ms-hbar"} onActivate={() => setKey(p.k === key ? null : p.k)} onClick={() => setKey(p.k === key ? null : p.k)}>
                 <span className="ms-hbar-fill">
-                  {i === tipAt && values[i] > 0 ? (
+                  {(i === tipAt || i === st.peakAt) && values[i] > 0 ? (
                     <em className="ms-hbar-tip" style={{ bottom: `calc(${(values[i] / max) * 100}% + 3px)` }}>
                       {hh(values[i])}
                     </em>
@@ -103,7 +111,7 @@ export default function HoursPage() {
             const g = byId.get(x.id);
             return (
               <Focusable key={x.id} className={x.id === gameId ? "ms-line ms-hg on" : "ms-line ms-hg"} onActivate={() => setGameId(x.id === gameId ? null : x.id)} onClick={() => setGameId(x.id === gameId ? null : x.id)}>
-                <span className="ms-hg-cover">{g && coverUrls(g)[0] ? <img src={coverUrls(g)[0]} alt="" /> : null}</span>
+                <Wide g={g} />
                 <span>{g?.name ?? t("hours_unknown")}</span>
                 <span>{x.id === gameId ? "🎮 " : ""}{hh(x.min)}</span>
               </Focusable>

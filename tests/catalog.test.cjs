@@ -46,7 +46,7 @@ test("telas novas usam as chaves de texto nos 3 idiomas", () => {
 
 test("telas: Recap com preview e botões, Estilos com 3 destaques, Horas com dica; widgets seguem o período", () => {
   const recap = src("RecapModal.tsx");
-  for (const k of ["recap_create", "videos_manage", "win_close", "playScene", "THEMES.map", "MUSICS.map", "onSecondaryButton"]) assert.ok(recap.includes(k), k);
+  for (const k of ["recap_create", "videos_manage", "win_close", "playScene", "THEMES.map", "MUSICS.map", "onSecondaryButton", "Navigation.NavigateBack", "ms-full", "ms-rc-pv"]) assert.ok(recap.includes(k), k);
   const styles = src("StylesPage.tsx");
   for (const k of ["hl_played", "hl_done", "hl_drop", "advice(", "risk(", "styles_interest", "STATES.map"]) assert.ok(styles.includes(k), k);
   const hours = src("HoursPage.tsx");
@@ -59,5 +59,22 @@ test("telas: Recap com preview e botões, Estilos com 3 destaques, Horas com dic
 test("CSS novo está ligado ao conjunto geral", () => {
   const css = src("styles.ts");
   assert.ok(css.includes("CSS_V016"));
-  assert.ok(/\.ms-w \.ms-chartp-title[^}]*padding-right/.test(css));
+  assert.ok(/\.ms-w \.ms-chartp-head \.ms-expand\.ms-own \{[^}]*position: static/.test(css));
+  assert.ok(css.includes(".ms-rc-pv canvas"));
+});
+
+test("Recap é tela cheia com rota própria e o botão do painel navega até ela", () => {
+  assert.ok(src("types.ts").includes('RECAP_ROUTE = "/minha-estante/recap"'));
+  const idx = src("index.tsx");
+  assert.ok(idx.includes("addRoute(RECAP_ROUTE") && idx.includes("removeRoute(RECAP_ROUTE"));
+  const dash = src("DashPanel.tsx");
+  assert.ok(dash.includes("Navigation.Navigate(RECAP_ROUTE)") && !dash.includes("<RecapModal"));
+  assert.strictEqual((dash.match(/ms-chartp-head/g) || []).length, 2);
+  assert.ok(!src("RecapModal.tsx").includes("ModalRoot"));
+});
+
+test("Horas: média tracejada, dicas e capas largas", () => {
+  const h = src("HoursPage.tsx");
+  for (const k of ["ms-avgline", "wideUrls", "st.peakAt"]) assert.ok(h.includes(k), k);
+  assert.ok(src("cover.ts").includes("export function wideUrls"));
 });
