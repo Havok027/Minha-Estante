@@ -14,7 +14,7 @@ PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
                     "rule_auto_play_h", "rule_auto_play_days", "rule_new_days", "rule_min_min", "rule_drop_days",
-                    "rule_drop_h")
+                    "rule_drop_h", "rule_decide_new_days")
 RECENT_DAYS = 7
 AUTO_PLAY_MIN = 120  # minutos jogados nos últimos 7 dias para ir sozinho a "Jogando"
 

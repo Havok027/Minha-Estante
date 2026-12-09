@@ -18,13 +18,14 @@ RECENT_OPEN_DAYS = 10  # aberto há menos de 10 dias: selo "Jogando" em Para dec
 RULE_DEFAULTS = {
     "auto_play_h": 2,  # horas jogadas na janela para ir sozinho a Jogando
     "auto_play_days": 7,  # tamanho da janela, em dias
-    "new_days": NEW_DAYS,
+    "new_days": NEW_DAYS,  # filtro automático (muda o estado)
+    "decide_new_days": NEW_DAYS,  # Para decidir (entrada com o selo Novo)
     "min_min": MIN_PLAYTIME_MIN,  # abaixo disso o jogo só fica mapeado
     "drop_days": DROPPED_DAYS,
     "drop_h": DROPPED_MAX_MIN // 60,
 }
 RULE_LIMITS = {
-    "auto_play_h": (1, 24), "auto_play_days": (1, 30), "new_days": (1, 90),
+    "auto_play_h": (1, 24), "auto_play_days": (1, 30), "new_days": (1, 90), "decide_new_days": (1, 90),
     "min_min": (0, 600), "drop_days": (30, 1500), "drop_h": (1, 200),
 }
 _ORDER = {"finished": 0, "playing": 1, "dropped": 2, None: 3}
@@ -141,7 +142,7 @@ def candidates(
         if g.get("hltb_dismissed") or (status is not None and not auto):
             continue
         played = int(g.get("playtime_min") or 0)
-        bought = new_days_ago(g, first, now, p["new_days"])
+        bought = new_days_ago(g, first, now, p["decide_new_days"])
         since = int(g.get("purchased_at") or g.get("added_at") or 0)
         unopened = bool(
             "dropped" not in off and g.get("appid") is not None and not played and not g.get("last_played")

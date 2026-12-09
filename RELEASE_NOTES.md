@@ -1,8 +1,10 @@
-# Minha Estante v0.17.8
+# Minha Estante v0.17.9
 
-- Configurar regras: valores ajustáveis (horas e janela do Jogando automático, dias de jogo novo, mínimo para avaliar, dias parado e horas máximas do Desisti sugerido), botão "Restaurar padrões" e "Restaurar ignorados".
-- Jogo novo agora vale por 15 dias (antes 10): comprado e não aberto vai para Quero zerar.
-- Jogando automático: jogos sem histórico no plugin (recém-adicionados ou depois de reiniciar) usam o tempo das últimas duas semanas da Steam como base.
-- Para decidir: linha que fecha a conta (Biblioteca = Estante + Desisti + Para decidir + Nunca abertos + Ignorados + Pouco jogados + Nunca jogados).
-- Biblioteca: novos filtros por grupo (Para decidir, Nunca abertos, Ignorados, Pouco jogados, Nunca jogados) para os jogos que não são avaliados.
-- Testes: `test_v0178.py` e `v0178.test.cjs`.
+- Configurar regras separado por função, cada parte com título e explicação:
+  - Filtro automático (muda o estado sozinho): Jogando e Quero zerar, horas e janela do Jogando, dias de jogo novo.
+  - Sugestões de Para decidir (só sugere): Zerei (HLTB e conquistas), Desisti e Desisti rápido, mínimo para avaliar, dias parado e horas máximas.
+- Em Para decidir, "Configurar regras" mostra só as sugestões; na Visão geral mostra as duas partes.
+- "Jogo novo" agora tem valor próprio em cada parte (padrão 15 dias): um para o estado automático e outro para a entrada em Para decidir.
+- Guia prático em cada parte, com exemplos que usam os seus valores atuais.
+- Cada parte tem "Restaurar padrões"; "Restaurar ignorados" fica em Para decidir.
+- Testes: `test_v0179.py` e `v0179.test.cjs`.
