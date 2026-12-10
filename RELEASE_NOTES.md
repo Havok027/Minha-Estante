@@ -1,5 +1,4 @@
-# Minha Estante v0.17.14
+# Minha Estante v0.17.15
 
-- Minha coleção e Baú: X (ordem), Y (filtro) e R2 (Capas/Lombadas) agora chegam por dois caminhos ao mesmo tempo: o rodapé dos cards e a leitura direta do controle. Um disparo repetido em 0,35 s é ignorado, então nunca troca duas vezes.
-- O plugin reconhece que o foco está na estante pela marca de foco do próprio Steam (`gpfocus`), em vez do foco do navegador, que o Steam não atualiza. Janelas e menus abertos continuam de fora.
-- Testes: `v01714.test.cjs`.
+- Minha coleção e Baú: a legenda do rodapé (X Ordem, Y Filtro) agora aparece com o foco também nos menus Ordem e Filtro e nos botões de Capas e Lombadas, que ainda não tinham a legenda. Antes ela sumia ao descer da aba para a estante.
+- Testes: `v01715.test.cjs`.
