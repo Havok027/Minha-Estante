@@ -1,6 +1,4 @@
-## v0.17.19
-- Música dos vídeos com duas fontes separadas: **🎹 Trilhas do plugin** e **📁 Meu MP3**, em Vídeo de créditos e no Recap.
-- Só a fonte ativa aparece e entra no vídeo; trocar de fonte para a prévia.
-- Em Meu MP3: lista dos MP3 encontrados, "Tocando: nome" e "📂 Procurar em outra pasta".
-- Sem MP3 escolhido, o botão de criar fica travado com "🔒 Escolha um MP3", em vez de usar a Padrão sem avisar.
-- A última fonte usada fica salva.
+## v0.17.20
+- Recap: botão **Meu MP3** com o mesmo tamanho do botão Trilhas do plugin (os dois dividem a linha ao meio, sem quebrar o texto).
+- Vídeo de créditos do jogo com o layout do Recap: configurações à esquerda (nome, tema com ‹ ›, música em duas fontes, criar/gerenciar/fechar) e prévia ao vivo do vídeo à direita.
+- Seletor ‹ › compartilhado entre as duas telas.
