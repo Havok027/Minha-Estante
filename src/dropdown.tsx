@@ -2,6 +2,7 @@ import { Focusable } from "@decky/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { t } from "./i18n";
+import type { FooterKeys } from "./shelfKeys";
 
 interface Props<T> {
   label?: string;
@@ -14,13 +15,15 @@ interface Props<T> {
   icon?: ReactNode;
   headPrefix?: string;
   center?: boolean;
+  /** Legenda e atalhos X/Y do rodapé da estante também com o foco neste menu. */
+  footer?: FooterKeys;
 }
 
 /**
  * Menu suspenso embutido (abre na própria tela, como "Geração de quadros" do Panel de Control):
  * cabeçalho com seta e, aberto, uma lista com ✓ à esquerda da opção marcada. B fecha a lista.
  */
-export default function InlineDropdown<T>({ label, options, selected, onChange, onHelp, icon, headPrefix, center }: Props<T>) {
+export default function InlineDropdown<T>({ label, options, selected, onChange, onHelp, icon, headPrefix, center, footer }: Props<T>) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.data === selected);
   const close = open ? () => setOpen(false) : undefined;
@@ -46,6 +49,7 @@ export default function InlineDropdown<T>({ label, options, selected, onChange, 
         className={`ms-idd-head${open ? " open" : ""}${center ? " center" : ""}`}
         onActivate={() => setOpen(!open)}
         {...({ onCancel: close, onCancelButton: close } as any)}
+        {...(footer ?? {})}
       >
         <span className="ms-idd-val">
           {icon}
@@ -58,6 +62,7 @@ export default function InlineDropdown<T>({ label, options, selected, onChange, 
         <Focusable
           className="ms-idd-list"
           {...({ "flow-children": "vertical", onCancel: close, onCancelButton: close } as any)}
+          {...(footer ?? {})}
         >
           {options.map((o) => {
             const on = o.data === selected;

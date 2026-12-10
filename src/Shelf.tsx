@@ -177,8 +177,8 @@ function ShelfBase({
     <div className="ms-split">
       <div className="ms-main">
       <div className="ms-filterbar">
-        <InlineDropdown options={sortOptions} selected={sort} onChange={onSortChange} icon={<FaSortAmountDown />} />
-        <InlineDropdown options={filterOptions} selected={filter} onChange={onFilterChange} icon={<FaFilter />} />
+        <InlineDropdown options={sortOptions} selected={sort} onChange={onSortChange} icon={<FaSortAmountDown />} footer={footer} />
+        <InlineDropdown options={filterOptions} selected={filter} onChange={onFilterChange} icon={<FaFilter />} footer={footer} />
         <DialogButton
           className="ms-own ms-glow"
           style={searching || query ? BTN_ON : BTN}
@@ -227,10 +227,10 @@ function ShelfBase({
         <div className="ms-side-row">
           <b>{t("view_mode")}</b>
           <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)} {...(footer ?? {})}>
-            <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")}>
+            <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")} {...(footer ?? {})}>
               <FaThLarge />
             </DialogButton>
-            <DialogButton className="ms-own" style={view === "spines" ? BTN_ON : BTN} aria-label={t("view_spines")} onClick={() => onView("spines")}>
+            <DialogButton className="ms-own" style={view === "spines" ? BTN_ON : BTN} aria-label={t("view_spines")} onClick={() => onView("spines")} {...(footer ?? {})}>
               <FaGripLinesVertical />
             </DialogButton>
           </Focusable>
