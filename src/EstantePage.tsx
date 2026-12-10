@@ -1,5 +1,5 @@
 import { Tabs } from "@decky/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CandidateList from "./ConfirmList";
 import DashPanel from "./DashPanel";
 import Signature from "./EasterEgg";
@@ -105,12 +105,19 @@ export default function EstantePage() {
   const nextSort = () => setSort((s) => nextOf(SORTS, s));
   const nextFilter = () => setFilter(nextOf(filters, effFilter));
 
-  const footer = {
-    onSecondaryButton: nextSort,
-    onSecondaryActionDescription: sortLabel,
-    onOptionsButton: nextFilter,
-    onOptionsActionDescription: filterLabel,
-  };
+  // X troca a ordem e Y troca o filtro, também com o foco nos cards e no painel lateral.
+  // O objeto só muda quando os rótulos mudam: assim os cards não redesenham a cada tecla.
+  const nav = useRef({ nextSort, nextFilter });
+  nav.current = { nextSort, nextFilter };
+  const footer = useMemo(
+    () => ({
+      onSecondaryButton: () => nav.current.nextSort(),
+      onSecondaryActionDescription: sortLabel,
+      onOptionsButton: () => nav.current.nextFilter(),
+      onOptionsActionDescription: filterLabel,
+    }),
+    [sortLabel, filterLabel]
+  );
 
   const titleOf = (id: string): string => {
     if (id === "overview") return t("overview");
@@ -145,6 +152,7 @@ export default function EstantePage() {
         query={query}
         onQuery={setQuery}
         gauge={gauge}
+        footer={footer}
       />
     );
   };
