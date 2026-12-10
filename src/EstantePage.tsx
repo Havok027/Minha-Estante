@@ -1,5 +1,6 @@
 import { Tabs } from "@decky/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShelfKeys } from "./shelfKeys";
 import CandidateList from "./ConfirmList";
 import DashPanel from "./DashPanel";
 import Signature from "./EasterEgg";
@@ -105,19 +106,23 @@ export default function EstantePage() {
   const nextSort = () => setSort((s) => nextOf(SORTS, s));
   const nextFilter = () => setFilter(nextOf(filters, effFilter));
 
-  // X troca a ordem e Y troca o filtro, também com o foco nos cards e no painel lateral.
-  // O objeto só muda quando os rótulos mudam: assim os cards não redesenham a cada tecla.
-  const nav = useRef({ nextSort, nextFilter });
-  nav.current = { nextSort, nextFilter };
+  // O rodapé só mostra a legenda (X e Y valem na aba). Quem age é useShelfKeys, com o foco em qualquer ponto da página.
   const footer = useMemo(
     () => ({
-      onSecondaryButton: () => nav.current.nextSort(),
+      onSecondaryButton: () => undefined,
       onSecondaryActionDescription: sortLabel,
-      onOptionsButton: () => nav.current.nextFilter(),
+      onOptionsButton: () => undefined,
       onOptionsActionDescription: filterLabel,
     }),
     [sortLabel, filterLabel]
   );
+  const pageRef = useRef<HTMLDivElement>(null);
+  useShelfKeys(pageRef, {
+    enabled: active === "all" || active === "library",
+    sort: nextSort,
+    filter: nextFilter,
+    view: () => void saveSetting("shelf_view", shelfView === "covers" ? "spines" : "covers"),
+  });
 
   const titleOf = (id: string): string => {
     if (id === "overview") return t("overview");
@@ -152,7 +157,6 @@ export default function EstantePage() {
         query={query}
         onQuery={setQuery}
         gauge={gauge}
-        footer={footer}
       />
     );
   };
@@ -165,7 +169,7 @@ export default function EstantePage() {
   }));
 
   return (
-    <div className="ms-page ms-glass-scope" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
+    <div ref={pageRef} className="ms-page ms-glass-scope" style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
       <style>{CSS_ALL}</style>
       <Tabs activeTab={active} onShowTab={(id: string) => setTab(id)} tabs={tabs} autoFocusContents />
       <Signature />

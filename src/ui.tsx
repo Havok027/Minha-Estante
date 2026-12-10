@@ -3,14 +3,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { CSS_ALL } from "./styles";
 import { BTN, BTN_ON } from "./theme";
 
-/** Atalhos do rodapé da estante: X troca a ordem, Y troca o filtro. */
-export interface FooterKeys {
-  onSecondaryButton: () => void;
-  onSecondaryActionDescription: string;
-  onOptionsButton: () => void;
-  onOptionsActionDescription: string;
-}
-
 interface BtnProps {
   children: ReactNode;
   onClick?: () => void;
@@ -23,12 +15,10 @@ interface BtnProps {
   wide?: boolean;
   /** Ícone discreto antes do texto. */
   icon?: ReactNode;
-  /** Botões X/Y do rodapé (ordem e filtro) para valerem também com o foco neste botão. */
-  footer?: FooterKeys;
 }
 
 /** Botão padrão (vidro + foco luminoso) para QAM e modais: no lugar do ButtonItem, que não recebe o estilo de foco. */
-export function GButton({ children, onClick, disabled, on, autoFocus, style, label, wide, icon, footer }: BtnProps) {
+export function GButton({ children, onClick, disabled, on, autoFocus, style, label, wide, icon }: BtnProps) {
   return (
     <DialogButton
       className={`ms-own ms-glow${wide ? " ms-opt" : ""}${on ? " ms-on" : ""}`}
@@ -37,7 +27,6 @@ export function GButton({ children, onClick, disabled, on, autoFocus, style, lab
       aria-label={label}
       style={{ ...(on ? BTN_ON : BTN), opacity: disabled ? 0.5 : 1, ...style }}
       onClick={onClick}
-      {...(footer ?? {})}
     >
       {icon}
       {children}

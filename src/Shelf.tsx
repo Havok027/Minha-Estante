@@ -9,7 +9,6 @@ import type { OpenFn } from "./GameCard";
 import { t, useLang, useT } from "./i18n";
 import { BTN, BTN_ON } from "./theme";
 import { GButton } from "./ui";
-import type { FooterKeys } from "./ui";
 import type { Game, ShelfView, SortMode, StatusFilter } from "./types";
 
 interface Props {
@@ -29,8 +28,6 @@ interface Props {
   onQuery: (q: string) => void;
   /** Zerados da estante / total da estante (fixo, não muda com filtro nem aba). */
   gauge?: { done: number; total: number };
-  /** X (ordem) e Y (filtro) também com o foco dentro da janela, não só nos menus do topo. */
-  footer?: FooterKeys;
 }
 
 /** Medidor em arco (270°), estilo potência: zerados da estante / total da estante. */
@@ -89,7 +86,7 @@ function cellAt(x: number, y: number, skip: HTMLElement): HTMLElement | null {
 
 function ShelfBase({
   games, onOpen, view, onView, onReorder, sort, sortOptions, onSortChange, filter, filterOptions, onFilterChange,
-  query, onQuery, gauge, footer,
+  query, onQuery, gauge,
 }: Props) {
   const actions = useActions();
   const [searching, setSearching] = useState(query !== "");
@@ -184,7 +181,7 @@ function ShelfBase({
           style={searching || query ? BTN_ON : BTN}
           aria-label={t("search")}
           onClick={() => setSearching((v) => !v)}
-          {...(footer ?? {})}
+         
         >
           <FaSearch />
         </DialogButton>
@@ -198,7 +195,7 @@ function ShelfBase({
       {games.length === 0 ? (
         <div className="ms-empty">{t("no_games")}</div>
       ) : (
-        <Focusable style={{ display: "contents" }} {...({ "flow-children": "grid" } as any)} {...(footer ?? {})}>
+        <Focusable style={{ display: "contents" }} {...({ "flow-children": "grid" } as any)}>
         <div
           className="ms-grid"
           key={`${lang}-${view}`}
@@ -215,7 +212,7 @@ function ShelfBase({
           }}
         >
           {games.map((g) => (
-            <GameCard key={`${g.id}-${g.cover_url ?? ""}`} g={g} view={view} onOpen={onOpen} footer={footer} />
+            <GameCard key={`${g.id}-${g.cover_url ?? ""}`} g={g} view={view} onOpen={onOpen} />
           ))}
         </div>
         </Focusable>
@@ -226,7 +223,7 @@ function ShelfBase({
         {gauge ? <Gauge done={gauge.done} total={gauge.total} /> : null}
         <div className="ms-side-row">
           <b>{t("view_mode")}</b>
-          <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)} {...(footer ?? {})}>
+          <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")}>
               <FaThLarge />
             </DialogButton>
@@ -238,7 +235,7 @@ function ShelfBase({
         <div className="ms-side-cap">{t("view_now", { v: view === "covers" ? t("view_covers") : t("view_spines") })}</div>
         <div className="ms-topic">{t("actions_title")}</div>
         {actions.map((a) => (
-          <GButton key={a.id} icon={a.icon} onClick={a.run} footer={footer}>
+          <GButton key={a.id} icon={a.icon} onClick={a.run}>
             {a.label}
           </GButton>
         ))}
