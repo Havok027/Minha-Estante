@@ -157,3 +157,75 @@ def to_phone_mp4(folder: str, name: str, ext: str, owner_ref: Optional[str] = No
         if os.path.isfile(tmp):
             os.remove(tmp)
     return {"file": os.path.basename(src), "converted": False, "reason": "ffmpeg_failed"}
+
+
+# ---- música própria do usuário (MP3) para os vídeos
+MUSIC_EXTS = (".mp3", ".ogg", ".wav", ".m4a")
+MAX_MUSIC = 40 * 1024 * 1024
+MUSIC_STEM = "custom"
+
+
+def _music_file(folder: str) -> Optional[str]:
+    if not os.path.isdir(folder):
+        return None
+    for ext in MUSIC_EXTS:
+        p = os.path.join(folder, MUSIC_STEM + ext)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def import_music(src: str, folder: str) -> dict:
+    """Copia o arquivo de áudio escolhido para <pasta>/custom.<ext> (substitui o anterior)."""
+    src = os.path.realpath(str(src or ""))
+    ext = os.path.splitext(src)[1].lower()
+    if ext not in MUSIC_EXTS:
+        raise ValueError("formato não suportado")
+    if not os.path.isfile(src):
+        raise ValueError("arquivo não encontrado")
+    size = os.path.getsize(src)
+    if size <= 0 or size > MAX_MUSIC:
+        raise ValueError("arquivo vazio ou grande demais")
+    os.makedirs(folder, exist_ok=True)
+    old = _music_file(folder)
+    dest = os.path.join(folder, MUSIC_STEM + ext)
+    shutil.copyfile(src, dest + ".tmp")
+    if old and old != dest:
+        os.remove(old)
+    os.replace(dest + ".tmp", dest)
+    name = os.path.basename(src)
+    with open(os.path.join(folder, MUSIC_STEM + ".name"), "w", encoding="utf-8") as f:
+        f.write(name)
+    return {"name": name, "size": size}
+
+
+def music_info(folder: str) -> Optional[dict]:
+    p = _music_file(folder)
+    if not p:
+        return None
+    name = os.path.basename(p)
+    np = os.path.join(folder, MUSIC_STEM + ".name")
+    if os.path.isfile(np):
+        with open(np, encoding="utf-8") as f:
+            name = f.read().strip() or name
+    return {"name": name, "size": os.path.getsize(p)}
+
+
+def read_music_chunk(folder: str, offset: int, size: int = 1024 * 1024) -> dict:
+    p = _music_file(folder)
+    if not p:
+        raise ValueError("nenhuma música escolhida")
+    total = os.path.getsize(p)
+    with open(p, "rb") as f:
+        f.seek(max(0, int(offset)))
+        data = f.read(max(1, min(int(size), 2 * 1024 * 1024)))
+    return {"data": base64.b64encode(data).decode(), "size": total}
+
+
+def music_start_dir(home: str) -> str:
+    """Pasta inicial do seletor: ~/Music (ou Músicas) se existir, senão a pasta pessoal."""
+    for d in ("Music", "Músicas", "Downloads"):
+        p = os.path.join(home, d)
+        if os.path.isdir(p):
+            return p
+    return home

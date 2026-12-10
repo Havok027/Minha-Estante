@@ -183,6 +183,21 @@ class Plugin:
         folder, _ = self._video_folder()
         return await asyncio.to_thread(media.delete_video, folder, str(file))
 
+    # ---- música própria (MP3) dos vídeos
+    def _music_folder(self):
+        return os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "music")
+
+    async def import_music(self, path):
+        return await asyncio.to_thread(media.import_music, str(path), self._music_folder())
+
+    async def get_music_info(self):
+        home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+        info = await asyncio.to_thread(media.music_info, self._music_folder())
+        return {"file": info, "start": media.music_start_dir(home)}
+
+    async def read_music_chunk(self, offset):
+        return await asyncio.to_thread(media.read_music_chunk, self._music_folder(), int(offset))
+
     # ---- capas (SteamGridDB)
     def _cover_folder(self):
         base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or decky.DECKY_PLUGIN_SETTINGS_DIR
