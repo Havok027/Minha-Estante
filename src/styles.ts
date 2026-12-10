@@ -717,6 +717,14 @@ export const CSS_V016 = `
 .ms-rc-act { margin-top: auto; display: grid !important; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; flex: none; }
 .ms-rcp .ms-rc-act .ms-own { min-height: 44px !important; font-size: 14px !important; }
 .ms-rc-act .ms-rc-main { box-shadow: 0 0 18px rgba(124,92,255,.8) !important; font-weight: 800 !important; }
+.ms-rc-src { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; flex: none; }
+.ms-rcp .ms-rc-src .ms-own { min-height: 40px !important; height: 40px !important; padding: 0 8px !important; font-size: 14px !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+.ms-rcp .ms-rc-right > .ms-own { min-height: 40px !important; height: 40px !important; font-size: 14px !important; white-space: nowrap !important; }
+.ms-rvx { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+.ms-rvx .ms-rc-right { overflow: visible; padding: 2px 4px; }
+.ms-rvx .ms-rc-act { margin-top: 10px; }
+.ms-rvx .ms-rc-pvbox canvas { height: 46vh; }
+.ms-rvx-title { grid-column: 1 / -1; }
 
 /* Estilos de jogo */
 .ms-sty-title { font-size: 16px; margin-right: 8px; }

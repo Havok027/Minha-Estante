@@ -1,4 +1,6 @@
 import { DialogButton, Focusable, ModalRoot, TextField, showModal } from "@decky/ui";
+import InlineDropdown from "./dropdown";
+import Stepper from "./Stepper";
 import { useEffect, useRef, useState } from "react";
 import { t, useLang } from "./i18n";
 import { TRACKS, canMake, effectiveMusic, initialSrc, isTrack, previewMusic, stopPreview } from "./music";
@@ -100,77 +102,57 @@ export default function VideoModal({ game, review, closeModal }: Props) {
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
       <style>{CSS_ALL}</style>
-      <div className="ms-rv ms-glass-scope">
-        <div className="ms-rv-title">
+      <div className="ms-rv ms-rcp ms-glass-scope ms-rvx">
+        <div className="ms-rv-title ms-rvx-title">
           <b>{game.name}</b>
           <span>{t("video_title")}</span>
         </div>
-        <div className="ms-rv-sh">{t("video_name_label")}</div>
-        <TextField value={player} onChange={(e: { target: { value: string } }) => setPlayer(e.target.value)} />
-        <div className="ms-rv-sh">{t("video_theme")}</div>
-        <div className="ms-vp">
-        <Focusable className="ms-btnrow g2" {...({ "flow-children": "grid" } as any)}>
-          {THEMES.map((id) => (
-            <DialogButton key={id} className="ms-own" style={theme === id ? BTN_ON : BTN} onClick={() => setTheme(id)}>
-              {t(`th_${id}`)}
+        <div className="ms-rc-right">
+          <div className="ms-modal-label">{t("video_name_label")}</div>
+          <TextField value={player} onChange={(e: { target: { value: string } }) => setPlayer(e.target.value)} />
+          <div className="ms-modal-label">{t("video_theme")}</div>
+          <Stepper options={THEMES.map((id) => ({ data: id, label: t(`th_${id}`) }))} value={theme} onChange={setTheme} />
+          <div className="ms-modal-label">{t("video_music")}</div>
+          <Focusable className="ms-rc-src" {...({ "flow-children": "horizontal" } as any)}>
+            {(["plugin", "mp3"] as MusicSrc[]).map((k) => (
+              <DialogButton key={k} className="ms-own ms-glow" style={src === k ? BTN_ON : BTN} onClick={() => switchSrc(k)}>
+                {t(k === "plugin" ? "music_src_plugin" : "music_src_mp3")}
+              </DialogButton>
+            ))}
+          </Focusable>
+          {src === "plugin" ? (
+            <Stepper options={TRACKS.map((m) => ({ data: m.id, label: m.label }))} value={track} onChange={pickTrack} />
+          ) : (
+            <>
+              {found && found.length > 0 && (
+                <InlineDropdown
+                  options={[{ data: "", label: t("music_files_pick") }, ...found.map((f) => ({ data: f.path, label: `🎵 ${f.name}` }))]}
+                  selected={found.find((f) => f.name === musicFile?.name)?.path ?? ""}
+                  onChange={(p: string) => p && applyFile(pickMusicPath(p))}
+                />
+              )}
+              {found && !found.length && <div className="ms-chart-empty">{t("music_files_empty")}</div>}
+              {musicFile && <div className="ms-rc-sub">{t("music_current", { name: musicFile.name })}</div>}
+              <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => applyFile(chooseMusicFile())}>
+                {t("music_browse")}
+              </DialogButton>
+            </>
+          )}
+          <Focusable className="ms-rc-act" {...({ "flow-children": "horizontal" } as any)}>
+            <DialogButton className="ms-own ms-glow ms-on ms-rc-main" style={{ ...BTN_ON, opacity: ok ? 1 : 0.5 }} onClick={make}>
+              {ok ? `🎬 ${t("video_make")}` : `🔒 ${t("music_need_file")}`}
             </DialogButton>
-          ))}
-        </Focusable>
-        <canvas ref={screen} aria-label={t("video_preview")} />
+            <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<VideosModal game={game} />)}>
+              {t("videos_manage")}
+            </DialogButton>
+            <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => closeModal?.()}>
+              {t("win_close")}
+            </DialogButton>
+          </Focusable>
         </div>
-        <div className="ms-rv-sh">{t("video_music")}</div>
-        <Focusable className="ms-btnrow g2" {...({ "flow-children": "horizontal" } as any)}>
-          {(["plugin", "mp3"] as MusicSrc[]).map((k) => (
-            <DialogButton key={k} className="ms-own" style={src === k ? BTN_ON : BTN} onClick={() => switchSrc(k)}>
-              {t(k === "plugin" ? "music_src_plugin" : "music_src_mp3")}
-            </DialogButton>
-          ))}
-        </Focusable>
-        {src === "plugin" ? (
-          <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
-            {TRACKS.map((m) => (
-              <DialogButton
-                key={m.id}
-                className="ms-own"
-                style={{ ...(track === m.id ? BTN_ON : BTN), width: "100%", textAlign: "left", justifyContent: "flex-start" }}
-                onClick={() => pickTrack(m.id)}
-              >
-                {track === m.id ? "■ " : "□ "}
-                {m.label}
-                {track === m.id && m.id !== "mudo" ? ` · ♪ ${t("video_preview")}` : ""}
-              </DialogButton>
-            ))}
-          </Focusable>
-        ) : (
-          <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
-            <div className="ms-rv-sh">{musicFile ? t("music_current", { name: musicFile.name }) : t("music_files")}</div>
-            {found && !found.length && <div className="ms-chart-empty">{t("music_files_empty")}</div>}
-            {(found ?? []).map((f) => (
-              <DialogButton
-                key={f.path}
-                className="ms-own"
-                style={{ ...(musicFile?.name === f.name ? BTN_ON : BTN), width: "100%", textAlign: "left", justifyContent: "flex-start" }}
-                onClick={() => applyFile(pickMusicPath(f.path))}
-              >
-                {musicFile?.name === f.name ? "■ " : "□ "}🎵 {f.name} <small style={{ opacity: 0.6, marginLeft: 6 }}>{f.folder}</small>
-              </DialogButton>
-            ))}
-            <DialogButton className="ms-own" style={{ ...BTN, width: "100%" }} onClick={() => applyFile(chooseMusicFile())}>
-              {t("music_browse")}
-            </DialogButton>
-          </Focusable>
-        )}
-        <Focusable className="ms-win-row" style={{ marginTop: 14 }} {...({ "flow-children": "horizontal" } as any)}>
-          <DialogButton className="ms-own" style={{ ...BTN_ON, flex: 1, opacity: ok ? 1 : 0.5 }} onClick={make}>
-            {ok ? t("video_make") : `🔒 ${t("music_need_file")}`}
-          </DialogButton>
-          <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<VideosModal game={game} />)}>
-            {t("videos_manage")}
-          </DialogButton>
-          <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => closeModal?.()}>
-            {t("win_close")}
-          </DialogButton>
-        </Focusable>
+        <div className="ms-rc-pvbox">
+          <canvas ref={screen} aria-label={t("video_preview")} />
+        </div>
       </div>
     </ModalRoot>
   );

@@ -18,6 +18,7 @@ import type { Scene } from "./recap";
 import { saveSetting, useGames, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
 import PreviewModal from "./RecapPreview";
+import Stepper from "./Stepper";
 import { BTN, BTN_ON } from "./theme";
 import { steamName } from "./videoJob";
 import VideosModal from "./VideosModal";
@@ -28,24 +29,6 @@ function Cover({ src, name, hours }: { src: string | undefined; name: string; ho
       {src ? <img src={src} alt="" /> : <span>{name}</span>}
       <small>🕒 {hours < 10 ? hours.toFixed(1).replace(/\.0$/, "") : Math.round(hours)} h</small>
     </div>
-  );
-}
-
-/** Linha seletora compacta: ‹ opção ativa (posição/total) ›. */
-function Stepper<T>({ options, value, onChange }: { options: { data: T; label: string }[]; value: T; onChange: (v: T) => void }) {
-  const at = options.findIndex((o) => o.data === value);
-  const step = (n: number) => onChange(options[(at + n + options.length) % options.length].data);
-  const btn = (n: number, text: string, label?: string) => (
-    <DialogButton className="ms-own ms-glow" style={BTN} aria-label={label} onClick={() => step(n)}>
-      {text}
-    </DialogButton>
-  );
-  return (
-    <Focusable className="ms-rc-step" {...({ "flow-children": "horizontal" } as any)}>
-      {btn(-1, "‹", t("prev_period"))}
-      {btn(1, `${options[at]?.label} · ${at + 1}/${options.length}`)}
-      {btn(1, "›", t("next_period"))}
-    </Focusable>
   );
 }
 
@@ -217,7 +200,7 @@ export default function RecapPage() {
           <div className="ms-modal-label">{t("video_theme")}</div>
           <Stepper options={THEMES.map((id) => ({ data: id, label: t(`th_${id}`) }))} value={theme} onChange={setTheme} />
           <div className="ms-modal-label">{t("video_music")}</div>
-          <Focusable className="ms-rc-act" {...({ "flow-children": "horizontal" } as any)}>
+          <Focusable className="ms-rc-src" {...({ "flow-children": "horizontal" } as any)}>
             {(["plugin", "mp3"] as MusicSrc[]).map((k) => (
               <DialogButton key={k} className="ms-own ms-glow" style={src === k ? BTN_ON : BTN} onClick={() => switchSrc(k)}>
                 {t(k === "plugin" ? "music_src_plugin" : "music_src_mp3")}
