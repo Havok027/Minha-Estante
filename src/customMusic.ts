@@ -9,6 +9,7 @@ export interface MusicFile {
 
 const importMusic = callable<[path: string], MusicFile>("import_music");
 const musicInfo = callable<[], { file: MusicFile | null; start: string }>("get_music_info");
+const listFiles = callable<[], { path: string; name: string; folder: string; size: number }[]>("list_music_files");
 const readMusicChunk = callable<[offset: number], { data: string; size: number }>("read_music_chunk");
 
 /** Lê o MP3 guardado na pasta do plugin, em pedaços (base64). */
@@ -48,6 +49,29 @@ export async function chooseMusicFile(): Promise<MusicFile> {
   const res = await pick(0, start, true, true, undefined, ["mp3", "ogg", "wav", "m4a"], false, true);
   const path: string = res?.realpath || res?.path || "";
   if (!path) throw new Error("nenhum arquivo");
+  const file = await importMusic(path);
+  clearCustomMusic();
+  return file;
+}
+
+export interface FoundMusic {
+  path: string;
+  name: string;
+  folder: string;
+  size: number;
+}
+
+/** Arquivos de áudio achados em Músicas, Downloads e Área de trabalho. */
+export async function listMusicFiles(): Promise<FoundMusic[]> {
+  try {
+    return await listFiles();
+  } catch {
+    return [];
+  }
+}
+
+/** Usa um arquivo da lista (copia para a pasta do plugin). */
+export async function pickMusicPath(path: string): Promise<MusicFile> {
   const file = await importMusic(path);
   clearCustomMusic();
   return file;

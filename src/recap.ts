@@ -102,8 +102,8 @@ export async function buildScene(data: Recap, games: Game[], player: string, the
   const shelves: [string, number[], number | undefined][] = [
     [t("st_platinum"), data.platinum, data.hours?.platinum],
     [t("st_finished"), data.finished, data.hours?.finished],
-    [t("st_playing"), data.playing, data.hours?.playing],
     [t("st_live"), data.live ?? [], data.hours?.live],
+    [t("st_playing"), data.playing, data.hours?.playing],
   ];
   const gameMin = (g: Game): number => data.game_min?.[String(g.id)] ?? 0;
   for (const [label, ids, mins] of shelves) {
@@ -144,7 +144,7 @@ export async function buildScene(data: Recap, games: Game[], player: string, the
   }
   if (data.top.length) {
     text(t("top_games"), 44, look.accent, 100);
-    data.top.forEach((x, i) => text(`${i + 1}. ${byId.get(x.id)?.name ?? "?"} · ${Math.round(x.min / 60)} h`, 30, look.body));
+    data.top.forEach((x, i) => text(`${i + 1}. ${byId.get(x.id)?.name ?? "?"} · ${hrs(x.min)} h`, 30, look.body));
   }
   if (data.genres.length) {
     text(t("recap_styles"), 44, look.accent, 120);

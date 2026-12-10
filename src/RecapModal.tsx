@@ -9,8 +9,8 @@ import InlineDropdown from "./dropdown";
 import { goalPct, recapTotals } from "./insightLogic";
 import type { Recap } from "./insightLogic";
 import { MUSICS, previewMusic, stopPreview } from "./music";
-import { chooseMusicFile, getMusicFile } from "./customMusic";
-import type { MusicFile } from "./customMusic";
+import { chooseMusicFile, getMusicFile, listMusicFiles, pickMusicPath } from "./customMusic";
+import type { FoundMusic, MusicFile } from "./customMusic";
 import { toaster } from "@decky/api";
 import type { MusicId } from "./music";
 import { buildScene, playScene, startRecap } from "./recap";
@@ -116,6 +116,21 @@ export default function RecapPage() {
     setMusic(id);
     previewMusic(id);
   };
+  const [found, setFound] = useState<FoundMusic[] | null>(null);
+  useEffect(() => {
+    if (music === "arquivo" && found === null) void listMusicFiles().then(setFound);
+  }, [music, found]);
+  const applyFound = (path: string) => {
+    const f = (found ?? []).find((x) => x.path === path);
+    if (!f) return;
+    stopPreview();
+    pickMusicPath(f.path)
+      .then((file) => {
+        setMusicFile(file);
+        pick("arquivo");
+      })
+      .catch(() => toaster.toast({ title: t("video_music"), body: t("music_file_err") }));
+  };
   const choose = () => {
     stopPreview();
     chooseMusicFile()
@@ -205,6 +220,14 @@ export default function RecapPage() {
             value={music}
             onChange={pick}
           />
+          {music === "arquivo" && found && found.length > 0 && (
+            <InlineDropdown
+              options={[{ data: "", label: t("music_files_pick") }, ...found.map((f) => ({ data: f.path, label: `🎵 ${f.name}` }))]}
+              selected={found.find((f) => f.name === musicFile?.name)?.path ?? ""}
+              onChange={(p: string) => p && applyFound(p)}
+            />
+          )}
+          {music === "arquivo" && found && !found.length && <div className="ms-chart-empty">{t("music_files_empty")}</div>}
           {music === "arquivo" && (
             <DialogButton className="ms-own ms-glow" style={BTN} onClick={choose}>
               {t(musicFile ? "music_file_change" : "music_file_pick")}

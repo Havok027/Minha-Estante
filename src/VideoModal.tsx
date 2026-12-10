@@ -12,8 +12,8 @@ import { THEMES, previewTheme } from "./credits";
 import type { ThemeId } from "./credits";
 import VideosModal from "./VideosModal";
 import { startVideoJob, steamName } from "./videoJob";
-import { chooseMusicFile, getMusicFile } from "./customMusic";
-import type { MusicFile } from "./customMusic";
+import { chooseMusicFile, getMusicFile, listMusicFiles, pickMusicPath } from "./customMusic";
+import type { FoundMusic, MusicFile } from "./customMusic";
 import { toaster } from "@decky/api";
 
 interface Props {
@@ -52,6 +52,20 @@ export default function VideoModal({ game, review, closeModal }: Props) {
   useEffect(() => {
     void getMusicFile().then(setMusicFile);
   }, []);
+  const [found, setFound] = useState<FoundMusic[] | null>(null);
+  useEffect(() => {
+    if (music === "arquivo" && found === null) void listMusicFiles().then(setFound);
+  }, [music, found]);
+  const applyFound = (f: FoundMusic) => {
+    stopPreview();
+    pickMusicPath(f.path)
+      .then((file) => {
+        setMusicFile(file);
+        setMusic("arquivo");
+        previewMusic("arquivo");
+      })
+      .catch(() => toaster.toast({ title: t("video_music"), body: t("music_file_err") }));
+  };
   const choose = () => {
     stopPreview();
     chooseMusicFile()
@@ -66,7 +80,10 @@ export default function VideoModal({ game, review, closeModal }: Props) {
       });
   };
   const pick = (id: MusicId) => {
-    if (id === "arquivo" && !musicFile) return choose();
+    if (id === "arquivo" && !musicFile) {
+      setMusic(id); // mostra a lista de MP3 achados; o seletor fica no botão abaixo
+      return;
+    }
     setMusic(id);
     previewMusic(id);
   };
@@ -117,9 +134,23 @@ export default function VideoModal({ game, review, closeModal }: Props) {
             </DialogButton>
           ))}
           {music === "arquivo" && (
-            <DialogButton className="ms-own" style={{ ...BTN, width: "100%" }} onClick={choose}>
-              {t(musicFile ? "music_file_change" : "music_file_pick")}
-            </DialogButton>
+            <>
+              <div className="ms-rv-sh">{t("music_files")}</div>
+              {found && !found.length && <div className="ms-chart-empty">{t("music_files_empty")}</div>}
+              {(found ?? []).map((f) => (
+                <DialogButton
+                  key={f.path}
+                  className="ms-own"
+                  style={{ ...(musicFile?.name === f.name ? BTN_ON : BTN), width: "100%", textAlign: "left", justifyContent: "flex-start" }}
+                  onClick={() => applyFound(f)}
+                >
+                  {musicFile?.name === f.name ? "■ " : "□ "}🎵 {f.name} <small style={{ opacity: 0.6, marginLeft: 6 }}>{f.folder}</small>
+                </DialogButton>
+              ))}
+              <DialogButton className="ms-own" style={{ ...BTN, width: "100%" }} onClick={choose}>
+                {t(musicFile ? "music_file_change" : "music_file_pick")}
+              </DialogButton>
+            </>
           )}
         </Focusable>
         <Focusable className="ms-win-row" style={{ marginTop: 14 }} {...({ "flow-children": "horizontal" } as any)}>
