@@ -2,6 +2,7 @@ import asyncio
 import os
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -34,7 +35,7 @@ class V060Test(unittest.TestCase):
     def test_parse_tags(self):
         names, live = tagsjob.parse_tags(MMO)
         self.assertTrue(live)
-        self.assertIn("Live service", names)
+        self.assertNotIn("Live service", names)  # live service é estado, não tag
         self.assertNotIn("Conquistas", names)
         self.assertEqual(tagsjob.parse_tags(SOLO), (["RPG", "Um jogador"], False))
         self.assertTrue(tagsjob.parse_tags(PVP)[1])
@@ -63,39 +64,55 @@ class V060Test(unittest.TestCase):
         self.assertEqual((r["done"], r["error"]), (0, "429"))
         self.assertEqual(len(db.tags_targets(self.conn)), 2)
 
-    def test_live_is_a_tag_not_a_status(self):
+    def test_live_hint_suggests_but_never_decides(self):
         asyncio.run(tagsjob.enrich_tags(self.path, None, lambda a: {1: MMO, 2: SOLO}[a], delay=0))
         games = db.list_games(self.conn)
         by = {g["appid"]: g for g in games}
-        self.assertEqual(by[1]["is_live"], 1)
-        self.assertEqual(by[2]["is_live"], 0)
+        self.assertEqual((by[1]["live_hint"], by[2]["live_hint"]), (1, 0))
+        self.assertEqual((by[1]["is_live"], by[1]["status"]), (0, None))  # nada vai para a estante sozinho
         now = 1_700_000_000 + 10 * 86400
         sug = {c["id"]: c["suggestion"] for c in estimate.candidates(games, 60, now)}
-        self.assertEqual(sug[by[1]["id"]], "playing")  # live não vira sugestão de estado
-        # um jogo zerado também pode ser live service
-        db.set_status(self.conn, by[1]["id"], "finished")
+        self.assertEqual(sug[by[1]["id"]], "live")
+        # escolhido pelo usuário, vira estado próprio e não conta como zerado
+        db.set_status(self.conn, by[1]["id"], "live")
         d = stats.dashboard(db.list_games(self.conn), "all", {})
-        self.assertEqual((d["finished"], d["live"]), (1, 1))
-        with self.assertRaises(ValueError):
-            db.set_status(self.conn, by[1]["id"], "live")
+        self.assertEqual((d["finished"], d["live"], d["counts"]["live"]), (0, 1, 1))
 
-    def test_manual_live_flag_overrides_tags(self):
+    def test_filter_skips_live_hint_and_waits_for_tags(self):
+        now = int(time.time())
+        db.sync_steam(self.conn, [{"appid": 1, "name": "Mmo", "playtime_min": 900, "last_played": now}])
+        self.conn.execute("INSERT INTO play_log(game_id, ts, minutes) SELECT id, ?, 300 FROM games WHERE appid=1", (now,))
+        self.conn.commit()
+        self.assertEqual(db.apply_recent_playing(self.conn, now), [])  # tags ainda não lidas: espera
+        db.save_tags(self.conn, 1, ["MMO"], True)
+        self.assertEqual(db.apply_recent_playing(self.conn, now), [])  # parece live service: só sugere
+        db.save_tags(self.conn, 1, ["RPG", "Um jogador"], False)
+        self.assertEqual(len(db.apply_recent_playing(self.conn, now)), 1)  # campanha: segue a regra normal
+
+    def test_old_flag_is_migrated_to_status(self):
         asyncio.run(tagsjob.enrich_tags(self.path, None, lambda a: {1: MMO, 2: SOLO}[a], delay=0))
-        by = {g["appid"]: g["id"] for g in db.list_games(self.conn)}
-        self.assertEqual(db.set_live(self.conn, by[1], False)["is_live"], 0)
-        self.assertEqual(db.set_live(self.conn, by[2], True)["is_live"], 1)
-        self.assertEqual(db.set_live(self.conn, by[1], None)["is_live"], 1)
-
-    def test_old_live_status_is_migrated(self):
-        self.conn.execute("UPDATE games SET status='live' WHERE appid=1")
+        for appid, status in ((1, "playing"), (2, "playing")):
+            self.conn.execute("UPDATE games SET status=? WHERE appid=?", (status, appid))
+        self.conn.execute("DELETE FROM settings WHERE key='live_status_migrated'")
         self.conn.commit()
         db.init_db(self.path)
-        g = [x for x in db.list_games(self.conn) if x["appid"] == 1][0]
-        self.assertEqual((g["status"], g["is_live"]), ("playing", 1))
+        by = {g["appid"]: g for g in db.list_games(self.conn)}
+        self.assertEqual((by[1]["status"], by[1]["is_live"]), ("live", 1))
+        self.assertEqual(by[2]["status"], "playing")
+
+    def test_done_games_are_not_migrated_to_live(self):
+        asyncio.run(tagsjob.enrich_tags(self.path, None, lambda a: {1: MMO, 2: SOLO}[a], delay=0))
+        self.conn.execute("UPDATE games SET status='finished' WHERE appid=1")
+        self.conn.execute("DELETE FROM settings WHERE key='live_status_migrated'")
+        self.conn.commit()
+        db.init_db(self.path)
+        self.assertEqual({g["appid"]: g["status"] for g in db.list_games(self.conn)}[1], "finished")
 
     def test_bought_recently_goes_to_queue(self):
         import time as _t
         now = int(_t.time())
+        for appid in (5, 6):
+            db.save_tags(self.conn, appid, [], False)  # tags lidas: o filtro automático pode decidir
         db.sync_steam(self.conn, [
             {"appid": 5, "name": "Novo", "playtime_min": 0, "last_played": 0, "purchased": now},
             {"appid": 6, "name": "Velho", "playtime_min": 0, "last_played": 0, "purchased": now - 90 * 86400},

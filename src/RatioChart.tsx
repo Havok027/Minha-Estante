@@ -2,12 +2,13 @@ import { t, useLang } from "./i18n";
 import { STATUS_COLORS } from "./theme";
 import type { Dashboard } from "./types";
 
-/** Relação Zerados / Jogando / Desisti do período: rosca proporcional + contagem e % de cada estado. */
+/** Relação Zerados / Jogando / Live service / Desisti do período: rosca proporcional + contagem e % de cada estado. */
 export default function RatioChart({ ratio }: { ratio: Dashboard["ratio"] }) {
   useLang();
   const rows = [
     { key: "finished", label: t("ct_finished"), value: ratio.finished, color: STATUS_COLORS.finished, note: ratio.platinum > 0 ? `🏆 ${ratio.platinum} ${t("ct_platinum")}` : "" },
     { key: "playing", label: t("ct_playing"), value: ratio.playing, color: STATUS_COLORS.playing, note: "" },
+    { key: "live", label: t("ct_live"), value: ratio.live ?? 0, color: STATUS_COLORS.live, note: "" },
     { key: "dropped", label: t("ct_dropped"), value: ratio.dropped, color: STATUS_COLORS.dropped, note: "" },
   ];
   const total = rows.reduce((a, r) => a + r.value, 0);

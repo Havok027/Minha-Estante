@@ -1,8 +1,8 @@
-export type Status = "playing" | "finished" | "platinum" | "queue" | "dropped";
+export type Status = "playing" | "finished" | "platinum" | "queue" | "dropped" | "live";
 export type Platform = "steam" | "switch" | "playstation" | "xbox" | "emulator" | "other";
 export type SortMode = "manual" | "recent" | "az" | "platform";
 export type GroupFilter = "g_decide" | "g_auto" | "g_ignored" | "g_low" | "g_never";
-export type StatusFilter = "all" | "none" | "live" | GroupFilter | Status;
+export type StatusFilter = "all" | "none" | GroupFilter | Status;
 
 export interface Game {
   id: number;
@@ -28,6 +28,9 @@ export interface Game {
   tags_json?: string | null;
   tag_live?: number | null;
   is_live?: number;
+  /** 1 = as tags da Steam sugerem live service (só sugestão: quem decide é o usuário). */
+  live_hint?: number;
+  tags_read?: number;
   purchased_at?: number;
   cover_url?: string | null;
   dropped_at?: number | null;
@@ -73,6 +76,8 @@ export interface HoursPoint {
   /** "AAAA-MM-DD" (dia) ou "AAAA-MM" (mês) */
   k: string;
   min: number;
+  /** Parte das horas que veio de jogos Live service. */
+  live?: number;
   cur: boolean;
 }
 
@@ -81,6 +86,7 @@ export interface HoursSeries {
   points: HoursPoint[];
   top: { id: number; min: number }[];
   total: number;
+  live_total?: number;
 }
 
 export interface Dashboard {
@@ -94,9 +100,9 @@ export interface Dashboard {
   goal: number;
   hours_min: number;
   streak: number;
-  counts: { playing: number; queue: number; dropped: number };
+  counts: { playing: number; queue: number; dropped: number; live?: number };
   ref: { year: number; month: number };
-  ratio: { finished: number; platinum: number; playing: number; dropped: number };
+  ratio: { finished: number; platinum: number; playing: number; dropped: number; live?: number };
   live: number;
   current_id: number | null;
   mapped: number;
@@ -128,7 +134,7 @@ export const STYLES_ROUTE = "/minha-estante/estilos";
 export const RECAP_ROUTE = "/minha-estante/recap";
 export const PANEL_ROUTE = "/minha-estante/painel";
 
-export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
+export const STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "dropped", "live"];
 
 export const PLATFORMS: { id: Platform; color: string }[] = [
   { id: "steam", color: "#1b6fa8" },

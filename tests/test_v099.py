@@ -27,15 +27,15 @@ class RatioTest(unittest.TestCase):
 
     def test_month(self):
         r = stats.ratio(self.games(), "month", self.NOW)
-        self.assertEqual(r, {"finished": 1, "platinum": 0, "playing": 1, "dropped": 1})
+        self.assertEqual(r, {"finished": 1, "platinum": 0, "playing": 1, "live": 0, "dropped": 1})
 
     def test_year(self):
         r = stats.ratio(self.games(), "year", self.NOW)
-        self.assertEqual(r, {"finished": 2, "platinum": 1, "playing": 2, "dropped": 1})
+        self.assertEqual(r, {"finished": 2, "platinum": 1, "playing": 2, "live": 0, "dropped": 1})
 
     def test_all_counts_undated(self):
         r = stats.ratio(self.games(), "all", self.NOW)
-        self.assertEqual(r, {"finished": 3, "platinum": 1, "playing": 2, "dropped": 2})
+        self.assertEqual(r, {"finished": 3, "platinum": 1, "playing": 2, "live": 0, "dropped": 2})
 
     def test_dashboard_has_ratio(self):
         d = stats.dashboard(self.games(), "all", {}, now=self.NOW)

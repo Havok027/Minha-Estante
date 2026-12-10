@@ -1,7 +1,7 @@
 import { Focusable } from "@decky/ui";
 import { memo, useRef } from "react";
 import { useCover } from "./cover";
-import { formatHours } from "./logic";
+import { formatHours, isAchPlatinum } from "./logic";
 import { t } from "./i18n";
 import { STATUS_COLORS, statusFg } from "./theme";
 import { SPINE_STYLE, platformColor } from "./types";
@@ -54,7 +54,7 @@ function GameCardBase({ g, view, onOpen }: Props) {
 
   return (
     <div className="ms-cell" data-gid={g.id} ref={cell}>
-      <Focusable className="ms-card" onActivate={open} onOKActionDescription={t("actions")}>
+      <Focusable className={g.is_live && isAchPlatinum(g) ? "ms-card plat" : "ms-card"} onActivate={open} onOKActionDescription={t("actions")}>
         <div className="ms-rib" style={{ background: color }}>
           {t(`rib_${g.platform}`)}
         </div>
@@ -65,6 +65,7 @@ function GameCardBase({ g, view, onOpen }: Props) {
             <span className="ms-ph">{g.name}</span>
           )}
           {g.is_live ? <span className="ms-livebadge">♾️</span> : null}
+          {g.is_live && isAchPlatinum(g) ? <span className="ms-platbadge">🏆</span> : null}
           {g.status ? (
             <span className="ms-status" style={{ background: STATUS_COLORS[g.status], color: statusFg(g.status) }}>
               {t(`st_${g.status}`)}

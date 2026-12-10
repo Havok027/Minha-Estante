@@ -12,7 +12,7 @@ import { hoursNum } from "./logic";
 import PeriodBar from "./PeriodBar";
 import { useGames } from "./store";
 import { CSS_ALL } from "./styles";
-import { BTN } from "./theme";
+import { BTN, LIVE_ICON } from "./theme";
 
 function Wide({ g }: { g: Game | undefined }) {
   const urls = g ? wideUrls(g) : [];
@@ -89,12 +89,15 @@ export default function HoursPage() {
                     </em>
                   ) : null}
                   <i style={{ height: `max(3px, ${(values[i] / max) * 100}%)`, opacity: values[i] ? 1 : 0.35 }} />
+                  {!game && (p.live ?? 0) > 0 && values[i] > 0 ? (
+                    <i className="live" style={{ height: `max(2px, ${(Math.min(p.live ?? 0, values[i]) / max) * 100}%)` }} />
+                  ) : null}
                 </span>
                 <small>{showLabel(p.k) ? (daily ? Number(p.k.slice(8)) : name(p.k).slice(0, 3)) : ""}</small>
               </Focusable>
             ))}
           </Focusable>
-          <span className="ms-hint">{st.total ? t("hours_hint") : t("empty_in", { p: t(`period_${view.period}`) })}</span>
+          <span className="ms-hint">{st.total ? t("hours_hint") : t("hours_empty_new")}</span>
           {game ? (
             <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => openGameMenu(game)}>
               {t("open_game")}
@@ -112,7 +115,7 @@ export default function HoursPage() {
             return (
               <Focusable key={x.id} className={x.id === gameId ? "ms-line ms-hg on" : "ms-line ms-hg"} onActivate={() => setGameId(x.id === gameId ? null : x.id)} onClick={() => setGameId(x.id === gameId ? null : x.id)}>
                 <Wide g={g} />
-                <span>{g?.name ?? t("hours_unknown")}</span>
+                <span>{g?.status === "live" ? `${LIVE_ICON} ` : ""}{g?.name ?? t("hours_unknown")}</span>
                 <span>{x.id === gameId ? "🎮 " : ""}{hh(x.min)}</span>
               </Focusable>
             );

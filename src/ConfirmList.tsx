@@ -1,23 +1,24 @@
 import { DialogButton, Focusable, showModal } from "@decky/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t, useLang } from "./i18n";
 import { useCandidates } from "./insights";
 import { groupCounts, hoursNum, libraryGroups } from "./logic";
 import SelectModal from "./SelectModal";
-import { changeLive, changeStatus, ignoreCandidate, restoreIgnored, syncNow, useGames } from "./store";
+import { changeStatus, ignoreCandidate, restoreIgnored, syncNow, useGames } from "./store";
 import { useCover } from "./cover";
 import RulesModal from "./RulesModal";
 import { CSS_SEL } from "./styles";
-import { BTN, BTN_ON, LIVE_COLOR, STATUS_COLORS, statusBtn, statusFg } from "./theme";
+import { BTN, BTN_ON, LIVE_ICON, STATUS_COLORS, statusBtn, statusFg } from "./theme";
 import type { Candidate, Game, Status } from "./types";
 
-const CHOICES: Status[] = ["playing", "queue", "finished", "dropped"];
+const CHOICES: Status[] = ["playing", "queue", "finished", "live", "dropped"];
 const LABEL: Record<Status, string> = {
   playing: "q_playing",
   finished: "q_finished",
   dropped: "q_dropped",
   queue: "st_queue",
   platinum: "st_platinum",
+  live: "q_live",
 };
 const HOLD_MS = 450;
 
@@ -90,7 +91,7 @@ function Card({ g, c, selecting, selected, target, onTarget, onToggle, onHold }:
       {selected ? <span className="ms-check">✓</span> : null}
       {src ? <img className="ms-dcover" src={src} loading="lazy" decoding="async" alt="" onError={onError} /> : null}
       <div className="ms-dbody">
-        <b className="ms-dname">{g.is_live ? "♾️ " : ""}{g.name}</b>
+        <b className="ms-dname">{c.suggestion === "live" ? `${LIVE_ICON} ` : ""}{g.name}</b>
         <span className="ms-dreason">{details(g, c)}</span>
       </div>
       {mark ? <span className="ms-badge">{mark}</span> : null}
@@ -111,23 +112,29 @@ export default function CandidateList() {
   const [sel, setSel] = useState<number[]>([]);
   const [shown, setShown] = useState<number[] | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
+  // quem já tem estado (até o que o filtro automático moveu) ou foi ignorado já foi decidido: não aparece aqui
   const all = list.flatMap((c) => {
     const g = byId.get(c.id);
-    return g ? [{ g, c }] : [];
+    return g && g.status === null && !g.hltb_dismissed ? [{ g, c }] : [];
   });
   const pending = all.filter((x) => !x.c.auto);
   const counts = groupCounts(libraryGroups(games, list));
   const ignoredCount = games.filter((g) => !!g.hltb_dismissed).length;
-  // o filtro também alcança o que fica fora da lista principal (novos já movidos e nunca abertos)
+  // o filtro também alcança o que fica fora da lista principal (ex.: nunca abertos há mais de 1 ano)
   const items = shown ? all.filter((x) => shown.includes(x.g.id)) : pending;
   const target = items.find((x) => x.g.id === focused) ?? items[0];
   const ids = selecting ? sel.filter((id) => items.some((x) => x.g.id === id)) : target ? [target.g.id] : [];
+  const allPicked = items.length > 0 && ids.length === items.length;
 
   const cancel = () => {
     setSelecting(false);
     setSel([]);
     setShown(null);
   };
+  // o filtro só some quando o usuário cancela ou quando não sobra nenhum jogo dele
+  useEffect(() => {
+    if (shown && items.length === 0) cancel();
+  }, [shown, items.length]);
   const toggle = (id: number) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const startWith = (next: number[]) => {
     setSelecting(true);
@@ -143,21 +150,21 @@ export default function CandidateList() {
         }}
       />
     );
-  const apply = async (action: Status | "ignore" | "live") => {
+  const apply = async (action: Status | "ignore") => {
     const chosen = items.filter((x) => ids.includes(x.g.id));
     if (!chosen.length) return;
-    const liveNext = !chosen.every((x) => !!x.g.is_live); // chave: tudo ligado → desliga; senão liga
-    if (selecting) cancel();
+    if (selecting) {
+      if (shown) setSel([]); // filtro ativo: segue nele com o que sobrou
+      else cancel();
+    }
     for (const { g } of chosen) {
-      if (action === "ignore") await ignoreCandidate(g.id); // só Biblioteca, fora da Estante
-      else if (action === "live") await changeLive(g.id, liveNext);
+      if (action === "ignore") await ignoreCandidate(g.id); // só Baú, fora da coleção
       else await changeStatus(g.id, action);
     }
   };
 
   const back = selecting ? cancel : undefined;
   const off = ids.length ? 1 : 0.5;
-  const liveOn = ids.length > 0 && items.filter((x) => ids.includes(x.g.id)).every((x) => !!x.g.is_live);
   return (
     <Focusable
       className="ms-dc"
@@ -220,6 +227,14 @@ export default function CandidateList() {
             {selecting ? `${t("select_cancel")} (${ids.length})` : `${t("select_many")} (${items.length})`}
           </DialogButton>
         </Focusable>
+        <DialogButton
+          className="ms-own"
+          disabled={!items.length}
+          style={{ ...(allPicked ? BTN_ON : BTN), opacity: items.length ? 1 : 0.5 }}
+          onClick={() => (allPicked ? startWith([]) : startWith(items.map((x) => x.g.id)))}
+        >
+          {allPicked ? `☐ ${t("select_none")}` : `☑ ${t("select_all")} (${items.length})`}
+        </DialogButton>
         <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<RulesModal scope="decide" />)}>
           ⚙ {t("rules")}
         </DialogButton>
@@ -243,14 +258,6 @@ export default function CandidateList() {
           ))}
           <DialogButton className="ms-own" disabled={!ids.length} style={{ ...BTN, opacity: off }} onClick={() => void apply("ignore")}>
             {t("decide_ignore")}
-          </DialogButton>
-          <DialogButton
-            className="ms-own"
-            disabled={!ids.length}
-            style={{ ...statusBtn(LIVE_COLOR, liveOn, "#04201c"), opacity: off }}
-            onClick={() => void apply("live")}
-          >
-            ♾️ {t("live_tag")}
           </DialogButton>
         </Focusable>
       </Focusable>

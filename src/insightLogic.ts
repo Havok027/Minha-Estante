@@ -5,7 +5,7 @@ export interface GameMin {
 }
 export interface HoursDetail {
   unit: "day" | "month";
-  points: { k: string; min: number; cur: boolean; games: GameMin[] }[];
+  points: { k: string; min: number; live?: number; cur: boolean; games: GameMin[] }[];
 }
 export type GenreState = "finished" | "queue" | "playing" | "dropped" | "played";
 export interface Genre {
@@ -33,6 +33,8 @@ export interface Recap {
   platinum: number[];
   finished: number[];
   playing: number[];
+  /** Jogos Live service ativos no ano (estado próprio, não contam como zerados). */
+  live?: number[];
   minutes: number;
   top: GameMin[];
   genres: string[];

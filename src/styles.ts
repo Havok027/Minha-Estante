@@ -795,4 +795,27 @@ export const CSS_V016 = `
 .ms-hrs-sub > span { white-space: nowrap; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016;
+
+const CSS_V01711 = `
+/* v0.17.11: menu rápido espaçado e sem cortes */
+.ms-qam .ms-dash { gap: 14px; }
+.ms-dash.compact .ms-tiles { gap: 12px; }
+.ms-dash.compact .ms-tile { padding: 10px 12px; min-height: 58px; }
+.ms-dash.compact .ms-tile small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; overflow-wrap: anywhere; }
+.ms-dash.compact .ms-now b, .ms-dash.compact .ms-mini b, .ms-dash.compact .ms-mini small, .ms-dash.compact .ms-panel h3, .ms-dash.compact .ms-panel p {
+  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+.ms-dash.compact .ms-panel { margin-bottom: 2px; }
+.ms-qam .ms-topic { margin-top: 8px; }
+/* Live service: horas nas barras e selo de platinado */
+.ms-hbar-fill i.live { position: absolute; left: 0; bottom: 0; width: 100%; border-radius: 0; background: #14b8a6; opacity: .95; }
+.ms-chip.plat { background: linear-gradient(135deg, #f3f7fb, #b9c4d1); color: #1b2430; font-weight: 700; opacity: .85; font-size: 11px; }
+.ms-card.plat { box-shadow: 0 0 0 1px rgba(223,230,238,.55), 0 0 14px rgba(223,230,238,.35); }
+.ms-card.plat .ms-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.28) 48%, transparent 62%); background-size: 250% 100%;
+  animation: ms-plat-shine 4.5s ease-in-out infinite; }
+@keyframes ms-plat-shine { 0% { background-position: 130% 0; } 60%, 100% { background-position: -130% 0; } }
+.ms-platbadge { position: absolute; bottom: 5px; right: 6px; font-size: 12px; padding: 0 4px; border-radius: 4px; background: rgba(20,24,31,.7); opacity: .9; }
+@media (prefers-reduced-motion: reduce) { .ms-card.plat .ms-cover::after { animation: none; } }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711;

@@ -15,7 +15,7 @@ export const addManual = callable<
 export const setStatus = callable<[id: number, status: Status | null], Game | null>("set_status");
 export const setPlatform = callable<[id: number, platform: Platform], Game | null>("set_platform");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
-export const resetProgress = callable<[], number>("reset_progress");
+export const resetProgress = callable<[wipeHours: boolean], number>("reset_progress");
 export const getReview = callable<[id: number], Record<string, number[] | string> | null>("get_review");
 export const saveReview = callable<
   [id: number, data: Record<string, number[] | string>],
@@ -34,7 +34,6 @@ export const saveVideoThumb = callable<[name: string, b64: string], string>("sav
 export const listVideos = callable<[], VideoFile[]>("list_videos");
 export const readVideoChunk = callable<[file: string, offset: number], { data: string; size: number }>("read_video_chunk");
 export const deleteVideo = callable<[file: string], boolean>("delete_video");
-export const setLive = callable<[id: number, value: boolean | null], Game | null>("set_live");
 export const getHoursDetail = callable<[period: Period, offset: number], HoursDetail>("get_hours_detail");
 export const getGenres = callable<[period: Period, offset: number], GenreStats>("get_genres");
 export const getRecap = callable<[year: number], Recap>("get_recap");

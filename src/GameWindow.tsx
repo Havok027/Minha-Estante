@@ -9,7 +9,7 @@ import { EMPTY_REVIEW, SECTIONS, countFilled, fromStored, isComplete } from "./r
 import type { Review } from "./review";
 import VideoModal from "./VideoModal";
 import { localeTag, t, useLang } from "./i18n";
-import { formatHours } from "./logic";
+import { formatHours, isAchPlatinum } from "./logic";
 import StatusButtons from "./StatusButtons";
 import { LIVE_COLOR } from "./theme";
 import { FaDownload, FaLock } from "react-icons/fa";
@@ -17,13 +17,13 @@ import { toaster } from "@decky/api";
 import { openCover } from "./GameMenu";
 import { useCover } from "./cover";
 import VideosModal from "./VideosModal";
-import { changeLive, changePlatform, removeGame, takeOffShelf, useGames } from "./store";
+import { changePlatform, removeGame, takeOffShelf, useGames } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN, STATUS_COLORS, statusBtn } from "./theme";
 import { PLATFORMS, platformColor } from "./types";
 import type { Game, Platform, Status } from "./types";
 
-const ALL: Status[] = ["playing", "finished", "platinum", "queue", "dropped"];
+const ALL: Status[] = ["playing", "finished", "platinum", "queue", "live", "dropped"];
 const DONE: Status[] = ["finished", "platinum"];
 const INTRO_MS = 2450;
 
@@ -36,22 +36,6 @@ interface Props {
 function Poster({ game }: { game: Game }) {
   const { src, onError } = useCover(game);
   return src ? <img src={src} alt="" decoding="async" onError={onError} /> : <span className="ms-ph">{game.name}</span>;
-}
-
-/** Chave liga/desliga de Live service. */
-function LiveSwitch({ game }: { game: Game }) {
-  const on = !!game.is_live;
-  return (
-    <DialogButton
-      className="ms-own"
-      {...({ role: "switch", "aria-checked": on } as any)}
-      style={on ? statusBtn(LIVE_COLOR, true, "#04201c") : BTN}
-      onClick={() => void changeLive(game.id, !on)}
-    >
-      <span>♾️ {t("live_tag")}</span>
-      <b>{on ? `● ${t("on")}` : `○ ${t("off")}`}</b>
-    </DialogButton>
-  );
 }
 
 /** Janela do jogo. Abre com a animação: o card sai da prateleira, a capa abre e o disco gira antes da página. */
@@ -192,7 +176,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             ) : null}
             <div>
               {game.status ? <span className="ms-chip">{t(`st_${game.status}`)}</span> : null}
-              {game.is_live ? <span className="ms-chip live">♾️ {t("live_tag")}</span> : null}
+              {game.is_live && isAchPlatinum(game) ? <span className="ms-chip plat">🏆 {t("plat_tag")}</span> : null}
             </div>
           </div>
         </div>
@@ -207,7 +191,6 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             selected={game.platform}
             onChange={(p) => void changePlatform(game.id, p)}
           />
-          <LiveSwitch game={game} />
         </div>
         <Focusable className="ms-col" {...({ "flow-children": "vertical" } as any)}>
           <Focusable className="ms-win-row post" {...({ "flow-children": "horizontal" } as any)}>

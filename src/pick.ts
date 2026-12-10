@@ -55,7 +55,7 @@ export function tagsOf(g: Game): string[] {
     names = [];
   }
   names = names.filter((n) => n !== "Live service");
-  if (g.is_live) names.push("Live service"); // vale também a escolha manual do usuário
+  if (g.is_live || g.live_hint) names.push("Live service"); // estado escolhido ou sugestão das tags da Steam
   return names;
 }
 
@@ -73,6 +73,7 @@ export function buildGroups(items: Item[]): Group[] {
       { id: "s_playing", label: `★ ${L.s_playing}`, test: (it) => !it.c.auto && it.c.suggestion === "playing" },
       { id: "s_queue", label: `★ ${L.s_queue}`, test: (it) => it.c.rule === "queue" },
       { id: "s_finished", label: `★ ${L.s_finished}`, test: (it) => !it.c.auto && it.c.suggestion === "finished" },
+      { id: "s_live", label: `★ ${L.s_live}`, test: (it) => it.c.suggestion === "live" },
       { id: "s_dropped", label: `★ ${L.s_dropped}`, test: (it) => it.c.suggestion === "dropped" },
       { id: "s_none", label: L.s_none, test: (it) => !it.c.auto && it.c.suggestion === null },
     ],

@@ -1,6 +1,6 @@
 import { Navigation, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
-import { FaBookOpen } from "react-icons/fa";
+import { FaBookOpen, FaCog } from "react-icons/fa";
 import { LanguagePicker, useActions } from "./Actions";
 import Dashboard from "./Dashboard";
 import GameDetail from "./GameDetail";
@@ -34,6 +34,7 @@ export default function QamPanel() {
   const pending = usePendingCount();
   const runningId = useRunningAppId();
   const [period, setPeriod] = useState<Period>("month");
+  const [openSettings, setOpenSettings] = useState(false);
 
   const running = runningId === null ? undefined : games.find((g) => g.appid === runningId);
 
@@ -83,26 +84,47 @@ export default function QamPanel() {
             {t("open_shelf")}
           </GButton>
         </PanelSectionRow>
-        {actions.map((a) => (
-          <PanelSectionRow key={a.id}>
-            <GButton icon={a.icon} onClick={a.run}>
-              {a.label}
-            </GButton>
-          </PanelSectionRow>
-        ))}
-        <div className="ms-topic">{t("settings_title")}</div>
+        {actions
+          .filter((a) => a.group !== "settings")
+          .map((a) => (
+            <PanelSectionRow key={a.id}>
+              <GButton icon={a.icon} onClick={a.run}>
+                {a.label}
+              </GButton>
+            </PanelSectionRow>
+          ))}
+      </PanelSection>
+      <PanelSection>
         <PanelSectionRow>
-          <InlineDropdown
-            label={t("confirm_threshold")}
-            options={thresholds}
-            selected={Number(settings.confirm_threshold ?? 60)}
-            onChange={(n) => void saveSetting("confirm_threshold", String(n))}
-            onHelp={showConfidenceHelp}
-          />
+          <GButton icon={<FaCog />} onClick={() => setOpenSettings((v) => !v)}>
+            {t("settings_title")} {openSettings ? "▴" : "▾"}
+          </GButton>
         </PanelSectionRow>
-        <PanelSectionRow>
-          <LanguagePicker />
-        </PanelSectionRow>
+        {openSettings ? (
+          <>
+            <PanelSectionRow>
+              <InlineDropdown
+                label={t("confirm_threshold")}
+                options={thresholds}
+                selected={Number(settings.confirm_threshold ?? 60)}
+                onChange={(n) => void saveSetting("confirm_threshold", String(n))}
+                onHelp={showConfidenceHelp}
+              />
+            </PanelSectionRow>
+            <PanelSectionRow>
+              <LanguagePicker />
+            </PanelSectionRow>
+            {actions
+              .filter((a) => a.group === "settings")
+              .map((a) => (
+                <PanelSectionRow key={a.id}>
+                  <GButton icon={a.icon} onClick={a.run}>
+                    {a.label}
+                  </GButton>
+                </PanelSectionRow>
+              ))}
+          </>
+        ) : null}
       </PanelSection>
       <Signature className="ms-sign" />
     </div>

@@ -24,6 +24,10 @@ class AutoRulesTest(unittest.TestCase):
         db.init_db(self.path)
         self.conn = db.connect(self.path)
         self.now = int(time.time())
+        self.conn.executemany(
+            "INSERT OR IGNORE INTO tags(appid, names, live, checked_at) VALUES(?, '[]', 0, 0)", [(i,) for i in range(1, 11)]
+        )  # tags já lidas: o filtro automático espera por elas
+        self.conn.commit()
 
     def tearDown(self):
         self.conn.close()
@@ -76,10 +80,10 @@ class AutoRulesTest(unittest.TestCase):
         db.sync_steam(self.conn, [item(1, 130, int(time.time()), self.now - DAY)])
         self.assertEqual(self.by()[1]["status"], "playing")
 
-    def test_candidates_expose_auto_rule(self):
+    def test_game_with_state_leaves_candidates(self):
         db.sync_steam(self.conn, [item(1, 0, 0, self.now - DAY)])
-        c = estimate.candidates(db.list_games(self.conn))[0]
-        self.assertEqual((c["auto"], c["rule"], c["bought_days"]), (True, "queue", 1))
+        self.assertEqual(self.by()[1]["status"], "queue")  # o filtro automático já decidiu
+        self.assertEqual(estimate.candidates(db.list_games(self.conn)), [])  # então não volta em Para decidir
 
 
 class CoverTest(unittest.TestCase):

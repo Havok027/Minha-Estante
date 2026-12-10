@@ -13,7 +13,7 @@ interface Props {
   closeModal?: () => void;
 }
 
-const START: Status[] = ["playing", "finished", "platinum"];
+const START: Status[] = ["playing", "finished", "platinum", "live"];
 
 /** Adicionar jogo à mão (emuladores e jogos que não vêm da Steam): estado inicial Jogando, Zerado ou Platinado. */
 export default function AddGameModal({ closeModal }: Props) {

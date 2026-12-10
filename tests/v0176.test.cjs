@@ -10,9 +10,9 @@ test("Para decidir: estado vazio com atalhos e aba sempre visível", () => {
   assert.ok(src("EstantePage.tsx").includes("const TAB_IDS = BASE_TABS;"));
 });
 
-test("Ignorar vai só para a Biblioteca e Live service é chave", () => {
+test("Ignorar vai só para o Baú e Live service é um estado", () => {
   const c = src("ConfirmList.tsx");
-  assert.ok(c.includes('ignoreCandidate(g.id)') && c.includes("changeLive(g.id, liveNext)"));
+  assert.ok(c.includes('ignoreCandidate(g.id)') && !c.includes("changeLive") && c.includes('"live", "dropped"'));
 });
 
 test("modo Editar: controles na barra superior, sem cobrir o conteúdo", () => {

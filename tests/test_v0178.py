@@ -49,6 +49,10 @@ class AutoPlayingParamsTest(unittest.TestCase):
         self.path = os.path.join(self.dir, "t.db")
         db.init_db(self.path)
         self.conn = db.connect(self.path)
+        self.conn.executemany(
+            "INSERT OR IGNORE INTO tags(appid, names, live, checked_at) VALUES(?, '[]', 0, 0)", [(i,) for i in range(1, 11)]
+        )  # tags já lidas: o filtro automático espera por elas
+        self.conn.commit()
 
     def tearDown(self):
         self.conn.close()

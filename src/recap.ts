@@ -99,6 +99,7 @@ export async function buildScene(data: Recap, games: Game[], player: string, the
     [t("st_platinum"), data.platinum],
     [t("st_finished"), data.finished],
     [t("st_playing"), data.playing],
+    [t("st_live"), data.live ?? []],
   ];
   for (const [label, ids] of shelves) {
     const list = ids.map((id) => byId.get(id)).filter((g): g is Game => !!g);

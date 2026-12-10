@@ -1,6 +1,6 @@
 import { ConfirmModal, showModal } from "@decky/ui";
 import type { ReactNode } from "react";
-import { FaFilm, FaGlobe, FaPlus, FaSyncAlt, FaUndoAlt } from "react-icons/fa";
+import { FaEraser, FaFilm, FaGlobe, FaPlus, FaSyncAlt, FaUndoAlt } from "react-icons/fa";
 import AddGameModal from "./AddGameModal";
 import InlineDropdown from "./dropdown";
 import { getLanguagePref, t, useT } from "./i18n";
@@ -13,6 +13,8 @@ export interface ActionItem {
   icon: ReactNode;
   label: string;
   run: () => void;
+  /** "settings": ações de ajuste e reinício, que o menu rápido guarda na seção Ajustes. */
+  group?: "settings";
 }
 
 /** Botões de ação em comum (menu rápido e painel lateral da estante), na mesma ordem. */
@@ -32,6 +34,7 @@ export function useActions(): ActionItem[] {
       id: "reset",
       icon: <FaUndoAlt />,
       label: t("reset"),
+      group: "settings",
       run: () =>
         showModal(
           <ConfirmModal
@@ -39,7 +42,23 @@ export function useActions(): ActionItem[] {
             strDescription={t("reset_desc")}
             strOKButtonText={t("reset_ok")}
             bDestructiveWarning
-            onOK={() => void resetAll()}
+            onOK={() => void resetAll(false)}
+          />
+        ),
+    },
+    {
+      id: "reset_hours",
+      icon: <FaEraser />,
+      label: t("reset_hours"),
+      group: "settings",
+      run: () =>
+        showModal(
+          <ConfirmModal
+            strTitle={t("reset_hours_title")}
+            strDescription={t("reset_hours_desc")}
+            strOKButtonText={t("reset_hours_ok")}
+            bDestructiveWarning
+            onOK={() => void resetAll(true)}
           />
         ),
     },

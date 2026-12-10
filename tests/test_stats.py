@@ -37,7 +37,7 @@ class StatsTest(unittest.TestCase):
         ]
         m = stats.dashboard(games, "month", {"goal_month": "4"}, NOW)
         self.assertEqual((m["finished"], m["platinum"], m["goal"], m["hours_min"]), (2, 1, 4, 1800))
-        self.assertEqual(m["counts"], {"playing": 2, "queue": 1, "dropped": 1})
+        self.assertEqual(m["counts"], {"playing": 2, "queue": 1, "dropped": 1, "live": 0})
         self.assertEqual(m["current_id"], 5)
         y = stats.dashboard(games, "year", {"goal_year": "12"}, NOW)
         self.assertEqual((y["finished"], y["goal"], y["hours_min"]), (3, 12, 2100))

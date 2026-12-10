@@ -93,6 +93,12 @@ export default function HoursChart({ series, compact }: Props) {
               <i className="bar" />
               {t("chart_bars")}
             </span>
+            {(series.live_total ?? 0) > 0 ? (
+              <span>
+                <i className="bar" style={{ background: STATUS_COLORS.live }} />
+                {t("ct_live")} · {formatHours(series.live_total ?? 0)}
+              </span>
+            ) : null}
             <span>
               <i className="line" style={{ background: MA_COLOR }} />
               {series.unit === "day" ? t("chart_ma_day") : t("chart_ma_month")}
@@ -146,6 +152,17 @@ export default function HoursChart({ series, compact }: Props) {
                   rx={Math.min(4, barW / 2)}
                   fill={p.cur ? `url(#${id}-cur)` : `url(#${id})`}
                   opacity={future ? 0.4 : 1}
+                />
+              ) : null}
+              {h > 0 && (p.live ?? 0) > 0 ? (
+                <rect
+                  x={x}
+                  y={padT + chartH - Math.max(2, (Math.min(p.live ?? 0, p.min) / max) * chartH)}
+                  width={barW}
+                  height={Math.max(2, (Math.min(p.live ?? 0, p.min) / max) * chartH)}
+                  rx={Math.min(4, barW / 2)}
+                  fill={STATUS_COLORS.live}
+                  opacity={future ? 0.4 : 0.95}
                 />
               ) : null}
               {p.cur ? <rect x={x - 1} y={padT + chartH + 3} width={barW + 2} height={2} rx={1} fill="#b45cff" /> : null}

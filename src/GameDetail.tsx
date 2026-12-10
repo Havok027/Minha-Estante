@@ -11,7 +11,7 @@ import { BTN } from "./theme";
 import type { Game, Status } from "./types";
 
 let lastOpen = 0;
-const QUICK: Status[] = ["playing", "finished", "dropped"];
+const QUICK: Status[] = ["playing", "finished", "live", "dropped"];
 
 /** Tela do jogo em execução (menu rápido): dados, tempos do HLTB e adição rápida. */
 export default function GameDetail({ game }: { game: Game }) {

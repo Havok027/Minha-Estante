@@ -102,7 +102,7 @@ export default function RecapPage() {
   const hours = data ? Math.round(data.minutes / 60) : 0;
   const pct = tot ? goalPct(tot.finished, goal) : null;
   const byId = new Map(games.map((g) => [g.id, g]));
-  const ready = !!data && (tot!.finished > 0 || data.playing.length > 0 || data.minutes > 0);
+  const ready = !!data && (tot!.finished > 0 || data.playing.length > 0 || (data.live?.length ?? 0) > 0 || data.minutes > 0);
 
   const name = player.trim() || "Você";
   const pick = (id: MusicId) => {

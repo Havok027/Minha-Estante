@@ -3,12 +3,17 @@ import type { Status } from "./types";
 
 export const ACCENT = "#7c5cff";
 
+/** Identidade do Live service: ciano/teal, ícone infinito. */
+export const LIVE_COLOR = "#14b8a6";
+export const LIVE_ICON = "♾️";
+
 export const STATUS_COLORS: Record<Status, string> = {
   playing: "#3b82f6", // azul
   finished: "#22c55e", // verde
   platinum: "#dfe6ee", // platina
   queue: "#f59e0b",
   dropped: "#ef4444", // vermelho
+  live: LIVE_COLOR, // ciano
 };
 
 export const STATUS_ICONS: Record<Status, string> = {
@@ -17,10 +22,11 @@ export const STATUS_ICONS: Record<Status, string> = {
   platinum: "🏆",
   queue: "🎯",
   dropped: "🪦",
+  live: LIVE_ICON,
 };
 
 /** Cor do texto sobre o fundo do estado (a platina é clara). */
-export const statusFg = (s: Status): string => (s === "platinum" ? "#1b2430" : "#fff");
+export const statusFg = (s: Status): string => (s === "platinum" ? "#1b2430" : s === "live" ? "#04201c" : "#fff");
 
 
 /** Botão padrão do plugin: vidro discreto e neutro (o roxo fica por conta do tema do Steam). */
@@ -52,6 +58,3 @@ export const statusBtn = (color: string, on: boolean, fg: string): CSSProperties
   color: on ? fg : "#fff",
 });
 
-/** Etiqueta Live service (não é um estado: um jogo zerado também pode ser live service). */
-export const LIVE_COLOR = "#14b8a6";
-export const LIVE_ICON = "♾️";

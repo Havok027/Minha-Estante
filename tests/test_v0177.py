@@ -15,12 +15,12 @@ NOW = int(time.time())
 class DashboardScopeTest(unittest.TestCase):
     def games(self):
         return [
-            {"id": 1, "status": "playing", "is_live": 1},
-            {"id": 2, "status": "dropped", "is_live": 1},
+            {"id": 1, "status": "live"},
+            {"id": 2, "status": "dropped"},
             {"id": 3, "status": "finished", "finished_at": 1000},
             {"id": 4, "status": "platinum", "finished_at": 1000},
             {"id": 5, "status": "queue"},
-            {"id": 6, "status": None, "is_live": 1},
+            {"id": 6, "status": None},
         ]
 
     def test_shelf_and_live_exclude_dropped_and_no_state(self):

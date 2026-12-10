@@ -7,7 +7,7 @@ export const FILTERS: StatusFilter[] = [
 ];
 
 /** Estados que ficam na estante (Desisti e "sem estado" só aparecem na Biblioteca). */
-export const SHELF_STATUSES: Status[] = ["playing", "finished", "platinum", "queue"];
+export const SHELF_STATUSES: Status[] = ["playing", "finished", "platinum", "queue", "live"];
 export const SHELF_FILTERS: StatusFilter[] = ["all", "playing", "finished", "platinum", "queue", "live"];
 
 export type LibGroup = "shelf" | "dropped" | "decide" | "auto" | "ignored" | "low" | "never";
@@ -41,6 +41,12 @@ export function groupCounts(groups: Map<number, LibGroup>): Record<LibGroup, num
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
+/** Jogo com todas as conquistas. Em Live service o estado não muda, só ganha o selo de platinado. */
+export function isAchPlatinum(g: Game): boolean {
+  const total = g.ach_total ?? 0;
+  return total > 0 && (g.ach_unlocked ?? 0) >= total;
+}
+
 export function nextOf<T>(list: T[], current: T): T {
   return list[(list.indexOf(current) + 1) % list.length];
 }
@@ -58,8 +64,6 @@ export function applyView(
       (filter === "all" ||
         (filter.startsWith("g_")
           ? groups?.get(g.id) === filter.slice(2)
-          : filter === "live"
-          ? !!g.is_live
           : filter === "none"
           ? g.status === null
           : filter === "finished"

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { collectAchievements } from "./achievements";
 import {
   addManual, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
-  reorderGames, resetProgress, restoreDismissed, setCover, setLive, setPlatform, setSetting, setStatus, startHltb, syncSteam,
+  reorderGames, resetProgress, restoreDismissed, setCover, setPlatform, setSetting, setStatus, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
 import type { LangPref } from "./i18n";
@@ -85,11 +85,6 @@ export function applyGame(g: Game): void {
 
 export async function changeStatus(id: number, status: Status | null): Promise<void> {
   const g = await setStatus(id, status);
-  if (g) applyGame(g);
-}
-
-export async function changeLive(id: number, value: boolean | null): Promise<void> {
-  const g = await setLive(id, value);
   if (g) applyGame(g);
 }
 
@@ -252,17 +247,17 @@ export async function syncNow(): Promise<void> {
   toaster.toast({ title: t("synced"), body });
 }
 
-/** Reinicia o progresso e lê a biblioteca da Steam de novo. */
-export async function resetAll(): Promise<void> {
+/** Reinicia o progresso e lê a biblioteca da Steam de novo. Com wipeHours, os gráficos de horas também zeram. */
+export async function resetAll(wipeHours = false): Promise<void> {
   cancelSync();
   for (let i = 0; i < 50 && syncing; i++) await new Promise((r) => setTimeout(r, 200));
-  await resetProgress();
+  await resetProgress(wipeHours);
   games = [];
   emit();
   const r = await runSync();
   await refreshGames();
   toaster.toast({
-    title: t("reset_done"),
+    title: t(wipeHours ? "reset_hours_done" : "reset_done"),
     body: r === null ? t("sync_fail") : t("synced_body", { added: r.added, updated: r.updated }),
   });
 }
