@@ -72,3 +72,10 @@ test("seletor de MP3 ligado nas telas de vídeo e recap", () => {
   }
   assert.strictEqual(src("i18n.tsx").split("music_file_err: ").length - 1, 3);
 });
+
+test("recap: horas por categoria e selo nas capas (v0.17.17)", () => {
+  const recap = src("recap.ts");
+  assert.ok(recap.includes("recap_split") && recap.includes("data.hours?.platinum") && recap.includes("gameMin(c.g)"));
+  assert.strictEqual(src("i18n.tsx").split("recap_split: ").length - 1, 3);
+  assert.ok(src("RecapModal.tsx").includes("recap_split"));
+});

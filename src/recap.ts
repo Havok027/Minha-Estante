@@ -52,6 +52,9 @@ async function avatarImg(): Promise<HTMLImageElement | null> {
   return photoCache;
 }
 
+/** Minutos em horas inteiras (mínimo 1 quando houver tempo). */
+const hrs = (m: number): number => (m > 0 ? Math.max(1, Math.round(m / 60)) : 0);
+
 /** Cena do recap: a mesma função desenha o vídeo gravado e a prévia da tela. */
 export interface Scene {
   frame: (ctx: CanvasRenderingContext2D, time: number) => void;
@@ -90,21 +93,23 @@ export async function buildScene(data: Recap, games: Game[], player: string, the
   });
   text(player, 48, look.title);
   text(`RECAP ${year}`, 84, look.accent, 170);
-  text(t("recap_numbers", { p: tot.platinum, f: tot.finished, h: Math.round(data.minutes / 60) }), 32, look.body, 100);
+  text(t("recap_numbers", { p: tot.platinum, f: tot.finished, h: Math.round(data.minutes / 60) }), 32, look.body, 70);
+  if (data.hours) text(t("recap_split", { p: hrs(data.hours.platinum), f: hrs(data.hours.finished) }), 28, look.label, 70);
   const pct = goalPct(tot.finished, goal);
   if (pct !== null) text(t("recap_goal", { n: tot.finished, goal, pct }), 30, look.accent, 100);
   add(60, () => undefined);
 
-  const shelves: [string, number[]][] = [
-    [t("st_platinum"), data.platinum],
-    [t("st_finished"), data.finished],
-    [t("st_playing"), data.playing],
-    [t("st_live"), data.live ?? []],
+  const shelves: [string, number[], number | undefined][] = [
+    [t("st_platinum"), data.platinum, data.hours?.platinum],
+    [t("st_finished"), data.finished, data.hours?.finished],
+    [t("st_playing"), data.playing, data.hours?.playing],
+    [t("st_live"), data.live ?? [], data.hours?.live],
   ];
-  for (const [label, ids] of shelves) {
+  const gameMin = (g: Game): number => data.game_min?.[String(g.id)] ?? 0;
+  for (const [label, ids, mins] of shelves) {
     const list = ids.map((id) => byId.get(id)).filter((g): g is Game => !!g);
     if (!list.length) continue;
-    text(`${label} · ${list.length}`, 44, look.accent, 100);
+    text(mins ? `${label} · ${list.length} · ${hrs(mins)} h` : `${label} · ${list.length}`, 44, look.accent, 100);
     const imgs = await Promise.all(list.slice(0, MAX_PER_SHELF).map(async (g) => ({ g, img: await coverImg(g) })));
     for (let i = 0; i < imgs.length; i += 3) {
       const row = imgs.slice(i, i + 3);
@@ -119,6 +124,17 @@ export async function buildScene(data: Recap, games: Game[], player: string, the
             ctx.font = "600 20px sans-serif";
             ctx.fillText(c.g.name, x + 90, y + 135, 160);
           }
+        });
+        row.forEach((c, k) => {
+          const m = gameMin(c.g);
+          if (m < 60) return;
+          // selo com as horas do jogo na base da capa
+          const x = 60 + k * 210;
+          ctx.fillStyle = "rgba(0,0,0,.72)";
+          ctx.fillRect(x, y + 230, 180, 40);
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 24px sans-serif";
+          ctx.fillText(`${hrs(m)} h`, x + 90, y + 250, 170);
         });
         ctx.fillStyle = "#6b4a33"; // prateleira
         ctx.fillRect(30, y + 270, W - 60, 22);

@@ -39,7 +39,7 @@ class AnalyticsTest(unittest.TestCase):
 
     def test_recap_by_year(self):
         r = analytics.recap(GAMES, ROWS, 2026, NOW)
-        self.assertEqual((r["platinum"], r["finished"], r["playing"], r["minutes"]), ([1], [], [3], 90))
+        self.assertEqual((r["platinum"], r["finished"], r["playing"], r["minutes"]), ([1], [], [3], 600))  # v0.17.17: platinado conta o tempo total do jogo
         old = analytics.recap(GAMES, ROWS, 2025, NOW)
         self.assertEqual((old["finished"], old["minutes"]), ([4], 60))
         self.assertEqual(old["years"], [2025, 2026])

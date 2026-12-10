@@ -169,6 +169,11 @@ export default function RecapPage() {
               <small>{t("recap_played")}</small>
             </div>
           </div>
+          {data?.hours && (
+            <div className="ms-rc-sub">
+              {t("recap_split", { p: Math.round(data.hours.platinum / 60), f: Math.round(data.hours.finished / 60) })}
+            </div>
+          )}
           <div className="ms-rc-sub">{t("recap_top", { year })}</div>
           {data && data.top.length ? (
             <div className="ms-rc-covers">

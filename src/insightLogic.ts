@@ -36,6 +36,10 @@ export interface Recap {
   /** Jogos Live service ativos no ano (estado próprio, não contam como zerados). */
   live?: number[];
   minutes: number;
+  /** Minutos por prateleira: zerados e platinados usam o tempo total do jogo; os demais, as horas do ano. */
+  hours?: { platinum: number; finished: number; playing: number; live: number };
+  /** Minutos de cada jogo das prateleiras (chave = id). */
+  game_min?: Record<string, number>;
   top: GameMin[];
   genres: string[];
 }
