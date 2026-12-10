@@ -1,4 +1,4 @@
-# Para decidir
+# Sala de decisão
 
 [Português](README_decide.md) · [English](README_decide.en.md) · [Español](README_decide.es.md)
 

@@ -94,20 +94,17 @@ class Plugin:
             self._start_job([int(game_id)])
         return game
 
-    async def set_live(self, game_id, value=None):
-        return await self._run(db.set_live, int(game_id), value)
-
     async def set_platform(self, game_id, platform):
         return await self._run(db.set_platform, game_id, platform)
 
     async def reorder_games(self, ids):
         return await self._run(db.reorder, list(ids or []))
 
-    async def reset_progress(self):
+    async def reset_progress(self, wipe_hours=False):
         if self._job is not None and not self._job.done():
             self._job.cancel()
         self._queued = None
-        return await self._run(db.reset_all)
+        return await self._run(db.reset_all, bool(wipe_hours))
 
     async def delete_game(self, game_id):
         return await self._run(db.delete_game, game_id)
@@ -234,7 +231,8 @@ class Plugin:
     async def get_hours_detail(self, period="month", offset=0):
         return await self._with_data(
             lambda games, rows: analytics.hours_detail(
-                rows, period, time.time(), int(offset or 0), {g["id"] for g in games}))
+                rows, period, time.time(), int(offset or 0), {g["id"] for g in games},
+                {g["id"] for g in games if g.get("status") == "live"}))
 
     async def get_genres(self, period="all", offset=0):
         return await self._with_data(

@@ -13,8 +13,7 @@ URL = "https://store.steampowered.com/api/appdetails?appids={appid}&l=brazilian&
 # categorias úteis para filtrar (o resto, como cartas e nuvem, só faz barulho)
 KEEP_CATEGORIES = {1, 2, 9, 20, 24, 27, 36, 38, 49}
 GENRE_MMO = 20
-CAT_MMO, CAT_SINGLE, CAT_PVP_ONLINE = 20, 2, 36
-LIVE_TAG = "Live service"
+CAT_MMO, CAT_SINGLE, CAT_PVP_ONLINE, CAT_PVP = 20, 2, 36, 49
 
 
 class FetchError(Exception):
@@ -36,7 +35,10 @@ def default_fetch(appid: int) -> Optional[Dict[str, Any]]:
 
 
 def parse_tags(data: Optional[Dict[str, Any]]) -> Tuple[List[str], bool]:
-    """Nomes das tags e se o jogo parece live service (MMO, ou PvP online sem modo solo)."""
+    """Nomes das tags e se o jogo parece live service.
+    Parece quando é MMO, ou quando tem PvP (online ou não) e não tem modo para um jogador.
+    Jogo com campanha (tag "Um jogador"), mesmo com multiplayer ou co-op, e jogo só co-op sem PvP
+    não são live service: a decisão fica com o usuário."""
     if not data:
         return [], False
     genres = [g for g in data.get("genres") or [] if isinstance(g, dict)]
@@ -46,12 +48,10 @@ def parse_tags(data: Optional[Dict[str, Any]]) -> Tuple[List[str], bool]:
     live = (
         GENRE_MMO in genre_ids
         or CAT_MMO in cat_ids
-        or (CAT_PVP_ONLINE in cat_ids and CAT_SINGLE not in cat_ids)
+        or ((CAT_PVP_ONLINE in cat_ids or CAT_PVP in cat_ids) and CAT_SINGLE not in cat_ids)
     )
     names = [str(g.get("description") or "") for g in genres]
     names += [str(c.get("description") or "") for c in cats if int(c.get("id") or 0) in KEEP_CATEGORIES]
-    if live:
-        names.append(LIVE_TAG)
     seen: List[str] = []
     for n in names:
         if n and n not in seen:
@@ -82,6 +82,8 @@ async def enrich_tags(
             await emit("tags_progress", {"done": done, "total": len(targets)})
         if delay:
             await asyncio.sleep(delay)
+    if done:  # o filtro automático esperava as tags: decide agora
+        await asyncio.to_thread(db.run, db_path, db.apply_recent_playing)
     if emit:
         await emit("tags_done", {"done": done, "error": error})
     return {"done": done, "total": len(targets), "error": error}

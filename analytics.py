@@ -23,8 +23,8 @@ def genres_of(game: Dict[str, Any]) -> List[str]:
 
 
 def hours_detail(rows: List[Dict[str, Any]], period: str, now: float, offset: int = 0,
-                 known: Optional[set] = None) -> Dict[str, Any]:
-    series = stats.hours_series(rows, period, now, stats.ref_time(period, now, offset))
+                 known: Optional[set] = None, live_ids: Optional[set] = None) -> Dict[str, Any]:
+    series = stats.hours_series(rows, period, now, stats.ref_time(period, now, offset), live_ids)
     cut = 10 if series["unit"] == "day" else 7
     per: Dict[str, Dict[int, int]] = {p["k"]: {} for p in series["points"]}
     for r in rows:
@@ -36,7 +36,7 @@ def hours_detail(rows: List[Dict[str, Any]], period: str, now: float, offset: in
             bucket[gid] = bucket.get(gid, 0) + int(r.get("minutes") or 0)
     for p in series["points"]:
         p["games"] = [{"id": g, "min": m} for g, m in sorted(per[p["k"]].items(), key=lambda kv: -kv[1]) if m > 0]
-    return {"unit": series["unit"], "points": series["points"]}
+    return {"unit": series["unit"], "points": series["points"], "live_total": series["live_total"]}
 
 
 def _minutes(rows: List[Dict[str, Any]], prefix: str) -> Dict[int, int]:
@@ -66,7 +66,7 @@ def genre_stats(
         state: Optional[str] = None
         if status in stats.DONE and stats._in_period(g.get("finished_at"), period, ref):
             state = "finished"
-        elif status == "playing" and (m > 0 or stats._in_period(g.get("last_played") or None, period, ref)):
+        elif status in ("playing", "live") and (m > 0 or stats._in_period(g.get("last_played") or None, period, ref)):
             state = "playing"
         elif status == "dropped" and stats._in_period(g.get("dropped_at"), period, ref):
             state = "dropped"
@@ -109,8 +109,10 @@ def recap(games: List[Dict[str, Any]], rows: List[Dict[str, Any]], year: int, no
     mins = _minutes(rows, f"{year:04d}-")
     pick = lambda status: [g["id"] for g in games
                            if g.get("status") == status and stats._in_period(g.get("finished_at"), "year", ref)]
-    playing = [g["id"] for g in games if g.get("status") == "playing"
-               and (mins.get(g["id"]) or stats._in_period(g.get("last_played") or None, "year", ref))]
+    active = lambda status: [g["id"] for g in games if g.get("status") == status
+                             and (mins.get(g["id"]) or stats._in_period(g.get("last_played") or None, "year", ref))]
+    playing = active("playing")
+    live = active("live")
     years = {now_year}
     years.update(time.localtime(g["finished_at"]).tm_year for g in games if g.get("finished_at"))
     years.update(int(str(r["day"])[:4]) for r in rows if str(r.get("day") or "")[:4].isdigit())
@@ -122,6 +124,7 @@ def recap(games: List[Dict[str, Any]], rows: List[Dict[str, Any]], year: int, no
         "platinum": pick("platinum"),
         "finished": pick("finished"),
         "playing": playing,
+        "live": live,
         "minutes": sum(mins.values()),
         "top": [{"id": g, "min": m} for g, m in top if m > 0],
         "genres": genre_stats(games, rows, "year", now, offset)["top3"],

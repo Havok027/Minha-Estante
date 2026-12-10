@@ -4,7 +4,7 @@
 
 ## Página del juego
 
-- Estado, plataforma e interruptor **Live service**.
+- Estado (incluido **Live service**) y plataforma.
 - **Reseña:** plantilla estilo Steam con nota personal.
 - **Publicar:** copia la reseña y abre la página en Steam. Completa, desbloquea el vídeo.
 - **Corregir HLTB**, **Portada**, **Gestionar vídeos** y Cerrar.

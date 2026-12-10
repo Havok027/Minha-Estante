@@ -28,7 +28,7 @@ RULE_LIMITS = {
     "auto_play_h": (1, 24), "auto_play_days": (1, 30), "new_days": (1, 90), "decide_new_days": (1, 90),
     "min_min": (0, 600), "drop_days": (30, 1500), "drop_h": (1, 200),
 }
-_ORDER = {"finished": 0, "playing": 1, "dropped": 2, None: 3}
+_ORDER = {"finished": 0, "live": 1, "playing": 1, "dropped": 2, None: 3}
 
 _NOISE = re.compile(
     r"\b(the|goty|game of the year( edition)?|definitive edition|complete edition|"
@@ -130,7 +130,8 @@ def candidates(
     params: Optional[Dict[str, int]] = None,
 ) -> List[Dict[str, Any]]:
     """Cards "Para decidir": jogos mapeados e já jogados que ainda não estão na estante.
-    Cada card traz uma sugestão (zerei, jogando ou desisti), mas quem escolhe é o usuário."""
+    Cada card traz uma sugestão (zerei, jogando, live service ou desisti), mas quem escolhe é o usuário.
+    Jogos que já têm estado (inclusive os movidos pelo filtro automático) não entram: já foram decididos."""
     now = time.time() if now is None else now
     off = set(off)  # regras desligadas em "Configurar regras"
     p = {**RULE_DEFAULTS, **(params or {})}
@@ -138,8 +139,8 @@ def candidates(
     first = first_import(games)
     for g in games:
         status = g.get("status")
-        auto = bool(g.get("auto_status")) and status in ("playing", "queue", "dropped")
-        if g.get("hltb_dismissed") or (status is not None and not auto):
+        auto = False  # jogo com estado (até o que o filtro automático moveu) já foi decidido: fora da lista
+        if g.get("hltb_dismissed") or status is not None:
             continue
         played = int(g.get("playtime_min") or 0)
         bought = new_days_ago(g, first, now, p["decide_new_days"])
@@ -171,6 +172,10 @@ def candidates(
             suggestion = "dropped"
         elif idle_days is not None and idle_days <= PLAYING_DAYS:
             suggestion = "playing"
+        # tags da Steam (MMO, PvP sem modo solo): sugere Live service, a menos que esteja abandonado
+        live_hint = bool(g.get("live_hint")) and not auto
+        if live_hint and suggestion != "dropped":
+            suggestion = "live"
         rule: Optional[str] = status if auto else None
         if not auto:
             if idle_days is not None and idle_days < RECENT_OPEN_DAYS:
@@ -179,6 +184,8 @@ def candidates(
                 rule = "queue"
             elif suggestion == "dropped":
                 rule = "dropped"
+            if live_hint and suggestion == "live":
+                rule = "live"
         if unopened:
             rule = suggestion = "dropped"
         out.append({

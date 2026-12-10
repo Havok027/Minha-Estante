@@ -4,7 +4,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 DONE = ("finished", "platinum")
-SHELF = ("playing", "finished", "platinum", "queue")  # estados da Estante (Desisti só na Biblioteca)
+SHELF = ("playing", "finished", "platinum", "queue", "live")  # estados da Estante (Desisti só na Biblioteca)
 
 
 def _month_index(ts: float) -> int:
@@ -56,7 +56,8 @@ def _int(value: Any) -> int:
 
 
 def hours_series(
-    rows: List[Dict[str, Any]], period: str, now: float, ref: Optional[float] = None
+    rows: List[Dict[str, Any]], period: str, now: float, ref: Optional[float] = None,
+    live_ids: Optional[set] = None,
 ) -> Dict[str, Any]:
     """Horas jogadas por dia (mês atual) ou por mês (ano atual / últimos 12 meses) e os jogos mais jogados."""
     nl = time.localtime(now)  # hoje (marca a barra atual)
@@ -73,6 +74,7 @@ def hours_series(
         keys = [f"{(i // 12):04d}-{(i % 12) + 1:02d}" for i in range(idx - 11, idx + 1)]
         cur, cut, unit = keys[-1], 7, "month"
     per: Dict[str, int] = {k: 0 for k in keys}
+    per_live: Dict[str, int] = {k: 0 for k in keys}  # parte das horas que veio de jogos Live service
     per_game: Dict[int, int] = {}
     for r in rows:
         day = str(r.get("day") or "")
@@ -80,33 +82,38 @@ def hours_series(
         mins = int(r.get("minutes") or 0)
         if key in per:
             per[key] += mins
+            if live_ids and int(r["game_id"]) in live_ids:
+                per_live[key] += mins
         if key in per or period == "all":  # "Tudo": o ranking considera todo o histórico registrado
             gid = int(r["game_id"])
             per_game[gid] = per_game.get(gid, 0) + mins
-    points = [{"k": k, "min": per[k], "cur": k == cur} for k in keys]
+    points = [{"k": k, "min": per[k], "live": per_live[k], "cur": k == cur} for k in keys]
     top = sorted(per_game.items(), key=lambda kv: kv[1], reverse=True)[:5]
     return {
         "unit": unit,
         "points": points,
         "top": [{"id": gid, "min": m} for gid, m in top if m > 0],
         "total": sum(per.values()),
+        "live_total": sum(per_live.values()),
     }
 
 
 def ratio(games: List[Dict[str, Any]], period: str, now: float) -> Dict[str, int]:
-    """Relação Zerados / Jogando / Desisti no período.
+    """Relação Zerados / Jogando / Live service / Desisti no período.
     Zerados (inclui platinados) usa a data de conclusão; Desisti, a data em que foi para Desisti;
-    Jogando, o último dia jogado. Em "Tudo" entram todos, mesmo sem data."""
+    Jogando e Live service, o último dia jogado. Em "Tudo" entram todos, mesmo sem data."""
     def pick(status, field):
         return [g for g in games if g.get("status") in status and _in_period(g.get(field) or None, period, now)]
 
     done = pick(DONE, "finished_at")
     playing = pick(("playing",), "last_played")
     dropped = pick(("dropped",), "dropped_at")
+    live = pick(("live",), "last_played")
     return {
         "finished": len(done),
         "platinum": sum(1 for g in done if g.get("status") == "platinum"),
         "playing": len(playing),
+        "live": len(live),
         "dropped": len(dropped),
     }
 
@@ -133,7 +140,8 @@ def dashboard(
     goal = _int(settings.get("goal_month")) if period == "month" else (
         _int(settings.get("goal_year")) if period == "year" else 0
     )
-    series = hours_series(hours_log or [], period, real_now, now)
+    live_ids = {g["id"] for g in games if g.get("status") == "live"}
+    series = hours_series(hours_log or [], period, real_now, now, live_ids)
     known = {g["id"] for g in games}
     series["top"] = [x for x in series["top"] if x["id"] in known]
     played = sum(int(g.get("playtime_min") or 0) for g in games) if period == "all" else series["total"]
@@ -153,9 +161,10 @@ def dashboard(
             "playing": len(playing),
             "queue": sum(1 for g in games if g.get("status") == "queue"),
             "dropped": sum(1 for g in games if g.get("status") == "dropped"),
+            "live": len(live_ids),
         },
         "ratio": ratio(games, period, now),
-        "live": sum(1 for g in games if g.get("status") in SHELF and g.get("is_live")),
+        "live": len(live_ids),
         "current_id": current["id"] if current else None,
         "mapped": len(games),
         "shelf": sum(1 for g in games if g.get("status") in SHELF),

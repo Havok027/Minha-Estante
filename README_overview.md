@@ -1,4 +1,4 @@
-# Visão geral
+# Painel
 
 [Português](README_overview.md) · [English](README_overview.en.md) · [Español](README_overview.es.md)
 

@@ -4,7 +4,7 @@
 
 ## Game page
 
-- Status, platform and **Live service** switch.
+- Status (including **Live service**) and platform.
 - **Review:** Steam-style template with a personal note.
 - **Post:** copies the review and opens the Steam page. A complete review unlocks the video.
 - **Fix HLTB match**, **Cover**, **Manage videos** and Close.

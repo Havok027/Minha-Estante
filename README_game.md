@@ -4,7 +4,7 @@
 
 ## Página do jogo
 
-- Estado, plataforma e chave **Live service**.
+- Estado (incluindo **Live service**) e plataforma.
 - **Avaliação:** modelo da Steam com nota pessoal.
 - **Postar:** copia a avaliação e abre a página na Steam. Com ela completa, o vídeo é liberado.
 - **Corrigir HLTB**, **Capa**, **Gerenciar vídeos** e Fechar.

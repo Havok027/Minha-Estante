@@ -7,9 +7,11 @@ from typing import Any, Callable, Dict, List, Optional
 
 import estimate
 
-SCHEMA_VERSION = 9
-STATUSES = ("playing", "finished", "platinum", "queue", "dropped")
+SCHEMA_VERSION = 10
+STATUSES = ("playing", "finished", "platinum", "queue", "dropped", "live")
 DONE_STATUSES = ("finished", "platinum")
+# estados finais: o filtro automático e a platina automática nunca mexem neles
+FINAL_STATUSES = DONE_STATUSES + ("live",)
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
@@ -99,7 +101,8 @@ SELECT g.*, h.hltb_id AS hltb_id, h.name AS hltb_name,
        h.dismissed AS hltb_dismissed,
        a.total AS ach_total, a.unlocked AS ach_unlocked,
        tg.names AS tags_json, tg.live AS tag_live,
-       COALESCE(g.live_flag, tg.live, 0) AS is_live
+       CASE WHEN g.status = 'live' THEN 1 ELSE 0 END AS is_live,
+       COALESCE(tg.live, 0) AS live_hint, CASE WHEN tg.appid IS NULL THEN 0 ELSE 1 END AS tags_read
 FROM games g LEFT JOIN hltb h ON h.game_id = g.id
 LEFT JOIN ach a ON a.game_id = g.id
 LEFT JOIN tags tg ON tg.appid = g.appid
@@ -153,8 +156,21 @@ def _migrate(conn: sqlite3.Connection) -> None:
         "UPDATE games SET status = NULL, dropped_at = NULL, status_at = 0, auto_status = 0"
         " WHERE auto_status = 1 AND status = 'dropped'"
     )
-    # "Live service" virou etiqueta (um jogo zerado também pode ser live service)
-    conn.execute("UPDATE games SET live_flag = 1, status = 'playing' WHERE status = 'live'")
+    # v0.17.11: "Live service" voltou a ser um estado próprio (igual a zerado, mas sem fim).
+    # Quem estava Jogando ou Quero zerar e era live service (escolha do usuário ou tags) passa para o estado;
+    # Zerei, Platinado e Desisti ficam como estão (jogo zerado não é live service).
+    done = conn.execute("SELECT value FROM settings WHERE key='live_status_migrated'").fetchone()
+    if done is None:
+        conn.execute(
+            "UPDATE games SET status = 'live', finished_at = NULL, dropped_at = NULL, auto_status = 0,"
+            " status_at = ? WHERE status IN ('playing', 'queue')"
+            " AND COALESCE(live_flag, (SELECT t.live FROM tags t WHERE t.appid = games.appid), 0) = 1",
+            (int(time.time()),),
+        )
+        conn.execute("UPDATE games SET live_flag = NULL")
+        # as regras de tags mudaram (PvP, sem modo solo): as tags são lidas de novo, dos jogos mais jogados
+        conn.execute("UPDATE tags SET checked_at = 0")
+        conn.execute("INSERT INTO settings(key, value) VALUES('live_status_migrated', '1')")
 
 
 def run(path: str, fn: Callable[..., Any], *args: Any) -> Any:
@@ -286,7 +302,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
 def apply_recent_playing(
     conn: sqlite3.Connection, now: Optional[int] = None, days: Optional[int] = None
 ) -> List[int]:
-    """Filtro automático (só Steam; nunca mexe em Zerado ou Platinado). Devolve os que foram a Jogando.
+    """Filtro automático (só Steam; nunca mexe em Zerado, Platinado ou Live service). Devolve os que foram a Jogando.
     1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (contados após a última
        definição de estado); ou novo, nunca definido e já aberto.
     2) Quero zerar: novo, nunca definido e ainda não aberto.
@@ -301,7 +317,7 @@ def apply_recent_playing(
         int(r["id"])
         for r in conn.execute(
             "SELECT g.id FROM games g WHERE g.appid IS NOT NULL"
-            " AND (g.status IS NULL OR g.status NOT IN ('playing', 'finished', 'platinum'))"
+            " AND (g.status IS NULL OR g.status NOT IN ('playing', 'finished', 'platinum', 'live'))"
             " AND g.id NOT IN (SELECT game_id FROM hltb WHERE dismissed = 1)"
             " AND (SELECT COALESCE(SUM(p.minutes), 0) FROM play_log p"
             "      WHERE p.game_id = g.id AND p.ts >= MAX(?, g.status_at)) >= ?",
@@ -312,8 +328,10 @@ def apply_recent_playing(
     first = estimate.first_import(games)
     playing: List[int] = []
     for g in games:
-        if g["appid"] is None or g["status"] in DONE_STATUSES:
+        if g["appid"] is None or g["status"] in FINAL_STATUSES:
             continue
+        if not g["tags_read"] or g["live_hint"]:
+            continue  # tags ainda não lidas, ou parece live service: quem decide é o usuário
         target = None
         if g["id"] in recent:
             target = "playing"
@@ -391,20 +409,6 @@ def set_cover(conn: sqlite3.Connection, game_id: int, url: Optional[str]) -> Opt
     return get_game(conn, game_id)
 
 
-def set_live(conn: sqlite3.Connection, game_id: int, value: Optional[bool]) -> Optional[Dict[str, Any]]:
-    """Marca ou desmarca a etiqueta Live service (None volta ao automático, pelas tags da Steam)."""
-    flag = None if value is None else (1 if value else 0)
-    row = conn.execute(
-        "SELECT COALESCE(tg.live, 0) AS auto FROM games g LEFT JOIN tags tg ON tg.appid = g.appid WHERE g.id=?",
-        (game_id,),
-    ).fetchone()
-    if row is not None and flag is not None and flag == int(row["auto"]):
-        flag = None  # igual ao que as tags da Steam já indicam: volta ao automático
-    conn.execute("UPDATE games SET live_flag=? WHERE id=?", (flag, game_id))
-    conn.commit()
-    return get_game(conn, game_id)
-
-
 def reorder(conn: sqlite3.Connection, ids: List[int]) -> List[Dict[str, int]]:
     """Aplica a nova ordem aos jogos informados, reaproveitando as posições que eles já ocupavam
     (a posição relativa em relação aos demais jogos não muda)."""
@@ -436,14 +440,18 @@ def reorder(conn: sqlite3.Connection, ids: List[int]) -> List[Dict[str, int]]:
     return out
 
 
-def reset_all(conn: sqlite3.Connection) -> int:
+def reset_all(conn: sqlite3.Connection, wipe_hours: bool = False) -> int:
     """Reinicia o progresso: apaga jogos, estados, conquistas e vínculos do HLTB.
-    Metas, idioma, avaliações escritas e o cache de buscas do HLTB ficam."""
+    Metas, idioma, avaliações escritas e o cache de buscas do HLTB ficam.
+    Com wipe_hours, o histórico de horas (gráficos) também é apagado; sem ele, as horas ficam guardadas
+    pelo appid (negativo) até o jogo voltar na sincronização."""
     total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
-    # o histórico de horas fica guardado pelo appid (negativo) até o jogo voltar na sincronização
-    conn.execute("DELETE FROM hours_log WHERE game_id IN (SELECT id FROM games WHERE appid IS NULL)")
-    conn.execute("UPDATE hours_log SET game_id = -(SELECT appid FROM games WHERE games.id = hours_log.game_id)"
-                 " WHERE game_id IN (SELECT id FROM games)")
+    if wipe_hours:
+        conn.execute("DELETE FROM hours_log")
+    else:
+        conn.execute("DELETE FROM hours_log WHERE game_id IN (SELECT id FROM games WHERE appid IS NULL)")
+        conn.execute("UPDATE hours_log SET game_id = -(SELECT appid FROM games WHERE games.id = hours_log.game_id)"
+                     " WHERE game_id IN (SELECT id FROM games)")
     conn.execute("DELETE FROM play_log")
     conn.execute("DELETE FROM ach")
     conn.execute("DELETE FROM hltb")
