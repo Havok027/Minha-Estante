@@ -1,5 +1,5 @@
 /** Músicas dos créditos, sintetizadas na hora (sem arquivos de áudio, sem direitos autorais). */
-export type MusicId = "padrao" | "vitoria" | "calmaria" | "epico" | "synthwave" | "aventura" | "lofi" | "misterio" | "chefao" | "nostalgia" | "festa" | "zen" | "arcade" | "cinematico" | "jazz" | "chuva" | "tropical" | "eletro" | "folk" | "espacial" | "mudo";
+export type MusicId = "padrao" | "vitoria" | "calmaria" | "epico" | "synthwave" | "aventura" | "lofi" | "misterio" | "chefao" | "nostalgia" | "festa" | "zen" | "arcade" | "cinematico" | "jazz" | "chuva" | "tropical" | "eletro" | "folk" | "espacial" | "faroeste" | "pradaria" | "costaoeste" | "noiteneon" | "trap" | "perseguicao" | "mundoaberto" | "arquivo" | "mudo";
 
 export const MUSICS: { id: MusicId; label: string }[] = [
   { id: "padrao", label: "Padrão" },
@@ -22,6 +22,14 @@ export const MUSICS: { id: MusicId; label: string }[] = [
   { id: "eletro", label: "⚡ Eletrônica" },
   { id: "folk", label: "🪕 Folk" },
   { id: "espacial", label: "🚀 Espacial" },
+  { id: "faroeste", label: "🤠 Faroeste" },
+  { id: "pradaria", label: "🔥 Fogueira na pradaria" },
+  { id: "costaoeste", label: "🌴 Costa oeste 90" },
+  { id: "noiteneon", label: "🌃 Noite neon" },
+  { id: "trap", label: "🚗 Trap urbano" },
+  { id: "perseguicao", label: "🚨 Perseguição" },
+  { id: "mundoaberto", label: "🏔️ Mundo aberto" },
+  { id: "arquivo", label: "📁 Meu arquivo (MP3)" },
   { id: "mudo", label: "🔇 Sem música" },
 ];
 
@@ -74,12 +82,81 @@ function hat(ac: AudioContext, out: AudioNode, at: number, vol: number, len = 0.
   src.start(at);
 }
 
+/** Caixa: ruído com faixa média e queda curta. */
+function snare(ac: AudioContext, out: AudioNode, at: number, vol: number): void {
+  const len = 0.16;
+  const n = Math.max(1, Math.floor(ac.sampleRate * len));
+  const buf = ac.createBuffer(1, n, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const f = ac.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = 1900;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  src.connect(f).connect(g).connect(out);
+  src.start(at);
+  tone(ac, out, 50, at, 0.08, "triangle", vol * 0.5, 0.002, 0.06);
+}
+
+/** Nota que desliza de uma altura a outra (sintetizador "chorando", baixo 808). */
+function glide(
+  ac: AudioContext, out: AudioNode, from: number, to: number, at: number, len: number,
+  type: OscillatorType, vol: number, slide = 0.12
+): void {
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(hz(from), at);
+  o.frequency.exponentialRampToValueAtTime(hz(to), at + Math.min(len, slide));
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.02);
+  g.gain.setValueAtTime(vol, at + Math.max(0.02, len - 0.1));
+  g.gain.linearRampToValueAtTime(0.0001, at + len);
+  o.connect(g).connect(out);
+  o.start(at);
+  o.stop(at + len + 0.05);
+}
+
+/** Arquivo de música escolhido pelo usuário (MP3): bytes vêm do backend e são decodificados uma vez. */
+let customLoader: (() => Promise<ArrayBuffer | null>) | null = null;
+let customBuffer: AudioBuffer | null = null;
+let customTried = false;
+
+export function setCustomMusicLoader(fn: () => Promise<ArrayBuffer | null>): void {
+  customLoader = fn;
+}
+
+/** Esquece o arquivo decodificado (depois de trocar o MP3). */
+export function clearCustomMusic(): void {
+  customBuffer = null;
+  customTried = false;
+}
+
+/** Antes de agendar: carrega e decodifica o MP3 do usuário. Sem arquivo, cai na música Padrão. */
+export async function prepareMusic(ac: AudioContext, id: MusicId): Promise<void> {
+  if (id !== "arquivo" || customBuffer || customTried || !customLoader) return;
+  customTried = true;
+  try {
+    const bytes = await customLoader();
+    if (bytes && bytes.byteLength) customBuffer = await ac.decodeAudioData(bytes.slice(0));
+  } catch (e) {
+    console.warn("[Minha Estante] não foi possível ler o arquivo de música", e);
+    customBuffer = null;
+  }
+}
+
+export const hasCustomMusic = (): boolean => !!customBuffer;
+
 const CHORDS_C = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]]; // C, Am, F, G (relativos)
 
 /** Eco nas músicas: mais longo nas calmas, curto nas agitadas. */
 function addEcho(ac: AudioContext, src: AudioNode, dest: AudioNode, id: MusicId): void {
   if (!ac.createDelay) return;
-  const slow = ["calmaria", "zen", "misterio", "chuva", "cinematico", "nostalgia", "espacial"].includes(id);
+  const slow = ["calmaria", "zen", "misterio", "chuva", "cinematico", "nostalgia", "espacial", "pradaria"].includes(id);
   const delay = ac.createDelay(1);
   delay.delayTime.value = slow ? 0.45 : 0.18;
   const back = ac.createGain();
@@ -96,12 +173,23 @@ function addEcho(ac: AudioContext, src: AudioNode, dest: AudioNode, id: MusicId)
 /** Agenda a música inteira no AudioContext, com fade-out nos últimos 2 s. */
 export function scheduleMusic(ac: AudioContext, dest: AudioNode, id: MusicId, seconds: number): void {
   if (id === "mudo") return;
+  if (id === "arquivo" && !customBuffer) id = "padrao"; // sem arquivo escolhido: Padrão
   const t0 = ac.currentTime + 0.1;
   const master = ac.createGain();
   master.gain.setValueAtTime(0.9, t0);
   master.gain.setValueAtTime(0.9, t0 + Math.max(0, seconds - 2));
   master.gain.linearRampToValueAtTime(0.0001, t0 + seconds);
   master.connect(dest);
+  if (id === "arquivo" && customBuffer) {
+    // MP3 do usuário: toca do início, repete se o vídeo for mais longo e some no fim
+    const src = ac.createBufferSource();
+    src.buffer = customBuffer;
+    src.loop = true;
+    src.connect(master);
+    src.start(t0);
+    src.stop(t0 + seconds + 0.1);
+    return;
+  }
   addEcho(ac, master, dest, id);
 
   if (id === "padrao") {
@@ -316,6 +404,136 @@ export function scheduleMusic(ac: AudioContext, dest: AudioNode, id: MusicId, se
       for (const m of prog[c % 4]) tone(ac, master, m, at, 7, "sawtooth", 0.025, 2, 2);
       for (let k = 0; k < 6; k++) tone(ac, master, prog[c % 4][k % 3] + 36, at + k, 1.6, "sine", 0.035, 0.05, 1.2);
     }
+  } else if (id === "faroeste") {
+    // violão dedilhado, assobio, cascos e sino: Am, G, F, E
+    const beat = 60 / 88;
+    const prog = [[45, 52, 57, 60], [43, 50, 55, 59], [41, 48, 53, 57], [40, 47, 52, 56]];
+    const whistle = [76, 79, 81, 79, 76, 74, 72, 74, 76, 0, 72, 71, 69, 71, 72, 71];
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const ch = prog[c % 4];
+      tone(ac, master, ch[0] - 12, at, beat * 1.9, "triangle", 0.2, 0.005, 0.4);
+      tone(ac, master, ch[1] - 12, at + beat * 2, beat * 1.9, "triangle", 0.16, 0.005, 0.4);
+      [1, 2, 3, 2, 1, 2, 3, 2].forEach((k, i) => tone(ac, master, ch[k], at + i * beat * 0.5, beat * 0.7, "triangle", 0.07, 0.003, 0.3));
+      for (let k = 0; k < 4; k++) {
+        hat(ac, master, at + k * beat, 0.05, 0.05);
+        hat(ac, master, at + (k + 0.33) * beat, 0.03, 0.04);
+      }
+      kick(ac, master, at, 0.25);
+      if (c % 2 === 1) {
+        for (let k = 0; k < 4; k++) {
+          const m = whistle[((c >> 1) * 4 + k) % whistle.length];
+          if (m) tone(ac, master, m, at + k * beat, beat * 0.95, "sine", 0.09, 0.06, 0.3);
+        }
+      }
+      if (c % 4 === 3) tone(ac, master, 84, at + beat * 3.5, beat * 2, "sine", 0.04, 0.002, 1.6);
+    }
+  } else if (id === "pradaria") {
+    // balada de fogueira: violão lento, gaita suave e grilos
+    const beat = 60 / 70;
+    const prog = [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]]; // D, Bm, G, A
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const ch = prog[c % 4];
+      tone(ac, master, ch[0] - 12, at, beat * 3.8, "sine", 0.18, 0.01, 1);
+      ch.forEach((m, i) => tone(ac, master, m, at + i * 0.05, beat * 3.6, "triangle", 0.05, 0.003, 1.2));
+      [1, 2, 3, 2].forEach((k, i) => tone(ac, master, ch[k] + 12, at + (i + 0.5) * beat, beat * 0.9, "triangle", 0.05, 0.003, 0.6));
+      if (c % 2 === 0) tone(ac, master, ch[2] + 12, at + beat, beat * 2.5, "sawtooth", 0.018, 0.4, 0.8);
+      for (let k = 0; k < 6; k++) hat(ac, master, at + k * beat * 0.66 + 0.1, 0.008, 0.03);
+    }
+  } else if (id === "costaoeste") {
+    // groove da costa oeste anos 90: baixo redondo, sintetizador agudo que desliza, palmas e chimbal balançado
+    const beat = 60 / 92;
+    const prog = [[48, 51, 55, 58], [53, 56, 60, 63], [46, 50, 53, 57], [53, 56, 60, 63]]; // Cm7, Fm7, Bb7, Fm7
+    const lead = [[79, 82], [82, 80], [80, 77], [77, 75]];
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const ch = prog[c % 4];
+      kick(ac, master, at, 0.45);
+      kick(ac, master, at + beat * 1.75, 0.3);
+      kick(ac, master, at + beat * 2.5, 0.4);
+      snare(ac, master, at + beat, 0.16);
+      snare(ac, master, at + beat * 3, 0.16);
+      for (let k = 0; k < 8; k++) hat(ac, master, at + k * beat * 0.5 + (k % 2 ? beat * 0.08 : 0), k % 2 ? 0.025 : 0.045, 0.04);
+      glide(ac, master, ch[0] - 22, ch[0] - 24, at, beat * 1.5, "sine", 0.28, 0.05);
+      tone(ac, master, ch[0] - 24, at + beat * 2.5, beat * 0.9, "sine", 0.24, 0.01, 0.2);
+      tone(ac, master, ch[0] - 12, at + beat * 3.5, beat * 0.45, "sine", 0.18, 0.01, 0.1);
+      for (const m of ch) tone(ac, master, m + 12, at + beat * 0.5, beat * 0.3, "triangle", 0.03, 0.005, 0.15);
+      const [a, b] = lead[c % 4];
+      glide(ac, master, a - 2, a, at + beat * 0.5, beat * 1.4, "sine", 0.06, 0.15);
+      glide(ac, master, a, b, at + beat * 2, beat * 1.8, "sine", 0.06, 0.4);
+    }
+  } else if (id === "noiteneon") {
+    // synthpop noturno anos 80: acordes cortados, arpejo e solo de "sax"
+    const beat = 60 / 112;
+    const prog = [[52, 55, 59], [48, 52, 55], [50, 53, 57], [47, 50, 55]]; // Em, C, Dm, G/B
+    const sax = [71, 74, 76, 79, 76, 74, 71, 69];
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const ch = prog[c % 4];
+      for (let k = 0; k < 4; k++) {
+        kick(ac, master, at + k * beat, 0.34);
+        if (k % 2 === 1) snare(ac, master, at + k * beat, 0.14);
+        for (const m of ch) tone(ac, master, m + 12, at + k * beat + beat * 0.5, beat * 0.3, "sawtooth", 0.02, 0.005, 0.08);
+      }
+      for (let k = 0; k < 8; k++) {
+        tone(ac, master, ch[0] - 12 + (k % 2 ? 12 : 0), at + k * beat * 0.5, beat * 0.4, "sawtooth", 0.06, 0.005, 0.05);
+        tone(ac, master, ch[k % 3] + 24, at + k * beat * 0.5, beat * 0.3, "square", 0.018, 0.005, 0.1);
+      }
+      if (c % 2 === 1) [0, 1, 2, 3].forEach((k) => tone(ac, master, sax[(c * 2 + k) % 8], at + k * beat, beat * 0.9, "square", 0.035, 0.04, 0.2));
+    }
+  } else if (id === "trap") {
+    // trap urbano: 808 que desliza, chimbal em rajadas e sinos escuros
+    const beat = 60 / 140;
+    const roots = [41, 41, 44, 39];
+    const bell = [77, 80, 75, 77, 80, 82, 80, 75];
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const r = roots[c % 4];
+      kick(ac, master, at, 0.45);
+      kick(ac, master, at + beat * 2.75, 0.35);
+      snare(ac, master, at + beat * 2, 0.2);
+      glide(ac, master, r + 5, r, at, beat * 1.6, "sine", 0.32, 0.12);
+      glide(ac, master, r, r + 3, at + beat * 2.75, beat * 1.2, "sine", 0.28, 0.2);
+      for (let k = 0; k < 8; k++) hat(ac, master, at + k * beat * 0.5, 0.04, 0.03);
+      if (c % 2 === 1) for (let k = 0; k < 6; k++) hat(ac, master, at + beat * 3 + k * (beat / 6), 0.03, 0.02);
+      for (let k = 0; k < 4; k++) tone(ac, master, bell[(c * 4 + k) % 8], at + k * beat, beat * 0.8, "sine", 0.05, 0.002, 0.6);
+    }
+  } else if (id === "perseguicao") {
+    // perseguição: baixo em semicolcheias, cordas curtas e subida de tensão
+    const beat = 60 / 150;
+    const roots = [40, 40, 43, 38];
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const r = roots[c % 4];
+      for (let k = 0; k < 16; k++) tone(ac, master, r + (k % 4 === 3 ? 12 : 0), at + k * beat * 0.25, beat * 0.2, "sawtooth", 0.06, 0.003, 0.04);
+      for (let k = 0; k < 4; k++) {
+        kick(ac, master, at + k * beat, 0.38);
+        hat(ac, master, at + k * beat + beat / 2, 0.05, 0.04);
+      }
+      snare(ac, master, at + beat, 0.15);
+      snare(ac, master, at + beat * 3, 0.15);
+      [0, 0.75, 1.5, 2.5, 3].forEach((p) => tone(ac, master, r + 24 + (c % 2 ? 3 : 0), at + p * beat, beat * 0.22, "sawtooth", 0.035, 0.003, 0.05));
+      if (c % 4 === 3) glide(ac, master, r + 24, r + 36, at, beat * 4, "sawtooth", 0.025, beat * 4);
+    }
+  } else if (id === "mundoaberto") {
+    // mundo aberto: trompas largas, tímpano e cordas que crescem
+    const beat = 60 / 96;
+    const prog = [[50, 57, 62, 65], [46, 53, 58, 62], [41, 48, 53, 57], [48, 55, 60, 64]]; // Dm, Bb, F, C
+    const horn = [62, 65, 69, 67, 65, 62, 60, 62];
+    for (let c = 0, n = Math.ceil(seconds / (beat * 4)); c < n; c++) {
+      const at = t0 + c * beat * 4;
+      const ch = prog[c % 4];
+      const grow = Math.min(1, 0.5 + c * 0.08);
+      for (const m of ch) tone(ac, master, m, at, beat * 4.2, "sawtooth", 0.022 * grow, beat, beat);
+      tone(ac, master, ch[0] - 24, at, beat * 4, "sine", 0.24, 0.05, 0.5);
+      kick(ac, master, at, 0.4 * grow);
+      kick(ac, master, at + beat * 2, 0.25 * grow);
+      kick(ac, master, at + beat * 3.5, 0.2 * grow);
+      tone(ac, master, horn[(c * 2) % 8], at, beat * 1.9, "sawtooth", 0.04 * grow, 0.15, 0.4);
+      tone(ac, master, horn[(c * 2 + 1) % 8], at + beat * 2, beat * 1.9, "sawtooth", 0.04 * grow, 0.15, 0.4);
+      for (let k = 0; k < 8; k++) tone(ac, master, ch[k % 4] + 12, at + k * beat * 0.5, beat * 0.45, "triangle", 0.03 * grow, 0.005, 0.1);
+    }
   } else {
     const beat = 60 / 84;
     const prog = [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]]; // Dm, Bb, F, C
@@ -350,7 +568,9 @@ export function previewMusic(id: MusicId, seconds = 12): void {
     const Ctor = (window as any).AudioContext ?? (window as any).webkitAudioContext;
     const ac = new Ctor() as AudioContext;
     previewCtx = ac;
-    scheduleMusic(ac, ac.destination, id, seconds);
+    void prepareMusic(ac, id).then(() => {
+      if (previewCtx === ac) scheduleMusic(ac, ac.destination, id, seconds);
+    });
     setTimeout(() => {
       if (previewCtx === ac) stopPreview();
     }, seconds * 1000 + 300);

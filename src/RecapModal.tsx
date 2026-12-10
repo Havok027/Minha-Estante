@@ -9,6 +9,9 @@ import InlineDropdown from "./dropdown";
 import { goalPct, recapTotals } from "./insightLogic";
 import type { Recap } from "./insightLogic";
 import { MUSICS, previewMusic, stopPreview } from "./music";
+import { chooseMusicFile, getMusicFile } from "./customMusic";
+import type { MusicFile } from "./customMusic";
+import { toaster } from "@decky/api";
 import type { MusicId } from "./music";
 import { buildScene, playScene, startRecap } from "./recap";
 import type { Scene } from "./recap";
@@ -105,9 +108,25 @@ export default function RecapPage() {
   const ready = !!data && (tot!.finished > 0 || data.playing.length > 0 || (data.live?.length ?? 0) > 0 || data.minutes > 0);
 
   const name = player.trim() || "Você";
+  const [musicFile, setMusicFile] = useState<MusicFile | null>(null);
+  useEffect(() => {
+    void getMusicFile().then(setMusicFile);
+  }, []);
   const pick = (id: MusicId) => {
     setMusic(id);
     previewMusic(id);
+  };
+  const choose = () => {
+    stopPreview();
+    chooseMusicFile()
+      .then((f) => {
+        setMusicFile(f);
+        pick("arquivo");
+      })
+      .catch((e) => {
+        console.warn("[Minha Estante] música própria", e);
+        toaster.toast({ title: t("video_music"), body: t("music_file_err") });
+      });
   };
   const preview = () => {
     if (!data) return;
@@ -176,7 +195,16 @@ export default function RecapPage() {
           <div className="ms-modal-label">{t("video_theme")}</div>
           <Stepper options={THEMES.map((id) => ({ data: id, label: t(`th_${id}`) }))} value={theme} onChange={setTheme} />
           <div className="ms-modal-label">{t("video_music")}</div>
-          <Stepper options={MUSICS.map((m) => ({ data: m.id, label: m.label }))} value={music} onChange={pick} />
+          <Stepper
+            options={MUSICS.map((m) => ({ data: m.id, label: m.id === "arquivo" ? `📁 ${musicFile ? musicFile.name : t("music_file_pick")}` : m.label }))}
+            value={music}
+            onChange={pick}
+          />
+          {music === "arquivo" && (
+            <DialogButton className="ms-own ms-glow" style={BTN} onClick={choose}>
+              {t(musicFile ? "music_file_change" : "music_file_pick")}
+            </DialogButton>
+          )}
           <Focusable className="ms-rc-act" {...({ "flow-children": "horizontal" } as any)}>
             <DialogButton className="ms-own ms-glow ms-on ms-rc-main" style={{ ...BTN_ON, opacity: ready ? 1 : 0.5 }} onClick={make}>
               {progress !== null ? t("recap_making", { pct: progress }) : ready ? `🎬 ${t("recap_create")}` : t("recap_empty")}

@@ -12,6 +12,9 @@ import { THEMES, previewTheme } from "./credits";
 import type { ThemeId } from "./credits";
 import VideosModal from "./VideosModal";
 import { startVideoJob, steamName } from "./videoJob";
+import { chooseMusicFile, getMusicFile } from "./customMusic";
+import type { MusicFile } from "./customMusic";
+import { toaster } from "@decky/api";
 
 interface Props {
   game: Game;
@@ -45,10 +48,29 @@ export default function VideoModal({ game, review, closeModal }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [musicFile, setMusicFile] = useState<MusicFile | null>(null);
+  useEffect(() => {
+    void getMusicFile().then(setMusicFile);
+  }, []);
+  const choose = () => {
+    stopPreview();
+    chooseMusicFile()
+      .then((f) => {
+        setMusicFile(f);
+        setMusic("arquivo");
+        previewMusic("arquivo");
+      })
+      .catch((e) => {
+        console.warn("[Minha Estante] música própria", e);
+        toaster.toast({ title: t("video_music"), body: t("music_file_err") });
+      });
+  };
   const pick = (id: MusicId) => {
+    if (id === "arquivo" && !musicFile) return choose();
     setMusic(id);
     previewMusic(id);
   };
+  const label = (m: { id: MusicId; label: string }) => (m.id === "arquivo" ? `📁 ${musicFile ? musicFile.name : t("music_file_pick")}` : m.label);
 
   const make = () => {
     stopPreview();
@@ -90,10 +112,15 @@ export default function VideoModal({ game, review, closeModal }: Props) {
               onClick={() => pick(m.id)}
             >
               {music === m.id ? "■ " : "□ "}
-              {m.label}
+              {label(m)}
               {music === m.id && m.id !== "mudo" ? ` · ♪ ${t("video_preview")}` : ""}
             </DialogButton>
           ))}
+          {music === "arquivo" && (
+            <DialogButton className="ms-own" style={{ ...BTN, width: "100%" }} onClick={choose}>
+              {t(musicFile ? "music_file_change" : "music_file_pick")}
+            </DialogButton>
+          )}
         </Focusable>
         <Focusable className="ms-win-row" style={{ marginTop: 14 }} {...({ "flow-children": "horizontal" } as any)}>
           <DialogButton className="ms-own" style={{ ...BTN_ON, flex: 1 }} onClick={make}>

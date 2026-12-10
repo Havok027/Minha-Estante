@@ -1,13 +1,14 @@
-import { scheduleMusic } from "./music";
+import { prepareMusic, scheduleMusic } from "./music";
 import type { MusicId } from "./music";
+import { drawGameFx } from "./fxGames";
 
 export interface CreditBlock {
   label: string;
   value: string;
 }
 
-export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas" | "neve" | "vagalumes" | "hiper" | "confete" | "sakura" | "chuva" | "bolhas" | "pulso" | "cometas" | "fogos" | "relampago" | "grade";
-export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete", "sakura", "chuva", "bolhas", "pulso", "cometas", "fogos", "relampago", "grade"];
+export type ThemeId = "classico" | "espaco" | "neon" | "matrix" | "aurora" | "pixels" | "brasas" | "ondas" | "neve" | "vagalumes" | "hiper" | "confete" | "sakura" | "chuva" | "bolhas" | "pulso" | "cometas" | "fogos" | "relampago" | "grade" | "galaxia" | "fundo" | "faroeste" | "tropneon" | "costa" | "noir" | "tatico" | "sombrio" | "glitch";
+export const THEMES: ThemeId[] = ["classico", "espaco", "neon", "matrix", "aurora", "pixels", "brasas", "ondas", "neve", "vagalumes", "hiper", "confete", "sakura", "chuva", "bolhas", "pulso", "cometas", "fogos", "relampago", "grade", "galaxia", "fundo", "faroeste", "tropneon", "costa", "noir", "tatico", "sombrio", "glitch"];
 
 export interface CreditsData {
   theme?: ThemeId;
@@ -97,6 +98,8 @@ interface Look {
   accent: string;
   shadow: boolean;
   crawl: boolean;
+  /** Crawl profundo: o texto some num ponto de fuga, em perspectiva forte. */
+  deep?: boolean;
 }
 
 export const LOOKS: Record<ThemeId, Look> = {
@@ -120,6 +123,15 @@ export const LOOKS: Record<ThemeId, Look> = {
   fogos: { title: "#fff", body: "#fff6ee", label: "#e6b48a", accent: "#ff8c5a", shadow: true, crawl: false },
   relampago: { title: "#fff", body: "#eef4ff", label: "#9bb4e6", accent: "#a9c8ff", shadow: true, crawl: false },
   grade: { title: "#fff", body: "#fff0fb", label: "#d99be0", accent: "#ff4fd8", shadow: true, crawl: false },
+  galaxia: { title: "#ffd84a", body: "#ffd84a", label: "#c9a93a", accent: "#ffd84a", shadow: true, crawl: true, deep: true },
+  fundo: { title: "#fff", body: "#fff", label: "#9aa3b5", accent: "#e8c46a", shadow: true, crawl: false },
+  faroeste: { title: "#fff3dc", body: "#fff0d6", label: "#d9a066", accent: "#f0a64a", shadow: true, crawl: false },
+  tropneon: { title: "#fff", body: "#fff0fa", label: "#ff9ad5", accent: "#ff6ec7", shadow: true, crawl: false },
+  costa: { title: "#fff", body: "#f4ffe8", label: "#b7d98a", accent: "#9ae66e", shadow: true, crawl: false },
+  noir: { title: "#fff", body: "#ececec", label: "#9a9a9a", accent: "#d8d8d8", shadow: true, crawl: false },
+  tatico: { title: "#fff", body: "#f1fff4", label: "#8fd6a4", accent: "#ffb84d", shadow: true, crawl: false },
+  sombrio: { title: "#fff6df", body: "#f6ecd2", label: "#b89c62", accent: "#e6c36a", shadow: true, crawl: false },
+  glitch: { title: "#fff", body: "#f2f6ff", label: "#8fe9ff", accent: "#ff3b6b", shadow: true, crawl: false },
 };
 
 /** Número pseudo-aleatório fixo (0..1), para o fundo ser o mesmo a cada quadro. */
@@ -344,6 +356,7 @@ function drawFx(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): boole
   return false;
 }
 function drawBackgroundNew(ctx: CanvasRenderingContext2D, theme: ThemeId, t: number): boolean {
+  if (drawGameFx(ctx, theme, t, W, H)) return true;
   if (drawFx(ctx, theme, t)) return true;
   if (theme === "aurora") {
     ctx.fillStyle = "#030812";
@@ -584,10 +597,13 @@ function draw(
     const y = it.y - scroll;
     if (y < -300 || y > H + 300) continue;
     // "crawl": quanto mais alto na tela, menor (efeito de perspectiva, sem perder a leitura)
-    const s = look.crawl ? 0.6 + 0.4 * Math.max(0, Math.min(1, y / H)) : 1;
+    const f = Math.max(0, Math.min(1, y / H));
+    const s = look.deep ? 0.18 + 0.82 * Math.pow(f, 1.25) : look.crawl ? 0.6 + 0.4 * f : 1;
     ctx.save();
+    if (look.deep) ctx.globalAlpha = Math.max(0, Math.min(1, (f - 0.06) / 0.3));
     ctx.translate(cx, y);
-    ctx.scale(s, s);
+    // crawl profundo: além de diminuir, achata na vertical (o texto "deita" rumo ao horizonte)
+    ctx.scale(s, look.deep ? s * (0.55 + 0.45 * f) : s);
     ctx.translate(-cx, -y);
     ctx.shadowColor = look.shadow ? "rgba(0,0,0,.85)" : "transparent";
     ctx.shadowBlur = look.shadow ? 8 : 0;
@@ -693,6 +709,7 @@ export async function recordCanvas(
       const Ctor = (window as any).AudioContext ?? (window as any).webkitAudioContext;
       ac = new Ctor() as AudioContext;
       const dest = ac.createMediaStreamDestination();
+      await prepareMusic(ac, music);
       scheduleMusic(ac, dest, music, seconds);
       dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
     } catch (e) {
