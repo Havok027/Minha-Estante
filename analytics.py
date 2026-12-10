@@ -117,15 +117,32 @@ def recap(games: List[Dict[str, Any]], rows: List[Dict[str, Any]], year: int, no
     years.update(time.localtime(g["finished_at"]).tm_year for g in games if g.get("finished_at"))
     years.update(int(str(r["day"])[:4]) for r in rows if str(r.get("day") or "")[:4].isdigit())
     known = {g["id"] for g in games}
-    top = sorted(((g, m) for g, m in mins.items() if g in known), key=lambda kv: -kv[1])[:5]
+    platinum = pick("platinum")
+    finished = pick("finished")
+    # Zerados e platinados do ano contam o tempo total do jogo na Steam (não somem ao reiniciar o
+    # progresso); os demais usam as horas anotadas no ano.
+    by_id = {g["id"]: g for g in games}
+    done = set(platinum) | set(finished)
+    game_min: Dict[int, int] = {}
+    for gid in done:
+        game_min[gid] = max(int(by_id[gid].get("playtime_min") or 0), int(mins.get(gid, 0)))
+    for gid, m in mins.items():
+        if gid in known and gid not in done:
+            game_min[gid] = int(m)
+    part = lambda ids: sum(game_min.get(i, 0) for i in ids)
+    hours = {"platinum": part(platinum), "finished": part(finished), "playing": part(playing), "live": part(live)}
+    top = sorted(((g, m) for g, m in game_min.items() if m > 0), key=lambda kv: -kv[1])[:5]
+    shown = done | set(playing) | set(live)
     return {
         "year": year,
         "years": sorted(years),
-        "platinum": pick("platinum"),
-        "finished": pick("finished"),
+        "platinum": platinum,
+        "finished": finished,
         "playing": playing,
         "live": live,
-        "minutes": sum(mins.values()),
-        "top": [{"id": g, "min": m} for g, m in top if m > 0],
+        "minutes": sum(game_min.values()),
+        "hours": hours,
+        "game_min": {str(g): m for g, m in game_min.items() if g in shown},
+        "top": [{"id": g, "min": m} for g, m in top],
         "genres": genre_stats(games, rows, "year", now, offset)["top3"],
     }

@@ -1,4 +1,4 @@
-## v0.17.16
-- Vídeos: 9 temas novos de fundo. **Crawl galáctico** (texto em perspectiva sumindo no horizonte), **Créditos ao fundo** (colunas de créditos correndo atrás do texto), **Faroeste**, **Neon tropical**, **Costa oeste**, **Noir**, **Tático**, **Sombrio** e **Glitch**. Valem nos créditos dos jogos e no Recap anual.
-- Músicas: 7 composições novas com pegada gamer, criadas no próprio plugin. São elas Faroeste, Fogueira na pradaria, Costa oeste 90, Noite neon, Trap urbano, Perseguição e Mundo aberto.
-- Música própria: opção "📁 Meu arquivo (MP3)" abre o seletor de arquivos (MP3, OGG, WAV ou M4A, até 40 MB). O arquivo é copiado para a pasta do plugin e toca na prévia e no vídeo, repetindo se o vídeo for mais longo. "Trocar MP3" escolhe outro. Sem arquivo, toca a Padrão.
+## v0.17.17
+- Recap anual: as horas não somem mais depois de reiniciar o progresso. Platinados e zerados do ano contam o tempo total do jogo na Steam; Jogando e Live service seguem as horas anotadas no ano.
+- Horas por categoria: "Platinados X h · Zerados Y h" no vídeo e na tela do Recap, horas no título de cada prateleira e selo de horas na base de cada capa.
+- "Principais jogos" e o total de horas usam a mesma conta.
