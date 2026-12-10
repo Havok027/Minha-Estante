@@ -1,8 +1,8 @@
 import { DialogButton, Focusable, ModalRoot, TextField, showModal } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import { t, useLang } from "./i18n";
-import { MUSICS, previewMusic, stopPreview } from "./music";
-import type { MusicId } from "./music";
+import { TRACKS, canMake, effectiveMusic, initialSrc, isTrack, previewMusic, stopPreview } from "./music";
+import type { MusicId, MusicSrc } from "./music";
 import type { Review } from "./review";
 import { saveSetting, useSettings } from "./store";
 import { CSS_ALL } from "./styles";
@@ -26,7 +26,8 @@ interface Props {
 export default function VideoModal({ game, review, closeModal }: Props) {
   useLang();
   const settings = useSettings();
-  const [music, setMusic] = useState<MusicId>((settings.video_music as MusicId) || "padrao");
+  const [src, setSrc] = useState<MusicSrc>(initialSrc(settings.video_music_src, settings.video_music));
+  const [track, setTrack] = useState<MusicId>(isTrack(settings.video_music) ? settings.video_music : "padrao");
 
   const [theme, setTheme] = useState<ThemeId>(THEMES.includes(settings.video_theme as ThemeId) ? (settings.video_theme as ThemeId) : "classico");
   const [player, setPlayer] = useState(settings.video_name ?? "");
@@ -54,24 +55,22 @@ export default function VideoModal({ game, review, closeModal }: Props) {
   }, []);
   const [found, setFound] = useState<FoundMusic[] | null>(null);
   useEffect(() => {
-    if (music === "arquivo" && found === null) void listMusicFiles().then(setFound);
-  }, [music, found]);
-  const applyFound = (f: FoundMusic) => {
+    if (src === "mp3" && found === null) void listMusicFiles().then(setFound);
+  }, [src, found]);
+  const music = effectiveMusic(src, track);
+  const ok = canMake(src, !!musicFile);
+
+  /** Troca a fonte: a outra fica escondida e não entra no vídeo. */
+  const switchSrc = (next: MusicSrc) => {
+    if (next === src) return;
     stopPreview();
-    pickMusicPath(f.path)
+    setSrc(next);
+  };
+  const applyFile = (job: Promise<MusicFile>) => {
+    stopPreview();
+    job
       .then((file) => {
         setMusicFile(file);
-        setMusic("arquivo");
-        previewMusic("arquivo");
-      })
-      .catch(() => toaster.toast({ title: t("video_music"), body: t("music_file_err") }));
-  };
-  const choose = () => {
-    stopPreview();
-    chooseMusicFile()
-      .then((f) => {
-        setMusicFile(f);
-        setMusic("arquivo");
         previewMusic("arquivo");
       })
       .catch((e) => {
@@ -79,19 +78,19 @@ export default function VideoModal({ game, review, closeModal }: Props) {
         toaster.toast({ title: t("video_music"), body: t("music_file_err") });
       });
   };
-  const pick = (id: MusicId) => {
-    if (id === "arquivo" && !musicFile) {
-      setMusic(id); // mostra a lista de MP3 achados; o seletor fica no botão abaixo
-      return;
-    }
-    setMusic(id);
+  const pickTrack = (id: MusicId) => {
+    setTrack(id);
     previewMusic(id);
   };
-  const label = (m: { id: MusicId; label: string }) => (m.id === "arquivo" ? `📁 ${musicFile ? musicFile.name : t("music_file_pick")}` : m.label);
 
   const make = () => {
+    if (!ok) {
+      toaster.toast({ title: t("music_need_file"), body: t("music_need_file_body") });
+      return;
+    }
     stopPreview();
-    void saveSetting("video_music", music);
+    void saveSetting("video_music", track);
+    void saveSetting("video_music_src", src);
     if (player.trim()) void saveSetting("video_name", player.trim());
     void saveSetting("video_theme", theme);
     void startVideoJob(game, review, music, player.trim() || "Você", theme);
@@ -120,42 +119,50 @@ export default function VideoModal({ game, review, closeModal }: Props) {
         <canvas ref={screen} aria-label={t("video_preview")} />
         </div>
         <div className="ms-rv-sh">{t("video_music")}</div>
-        <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
-          {MUSICS.map((m) => (
-            <DialogButton
-              key={m.id}
-              className="ms-own"
-              style={{ ...(music === m.id ? BTN_ON : BTN), width: "100%", textAlign: "left", justifyContent: "flex-start" }}
-              onClick={() => pick(m.id)}
-            >
-              {music === m.id ? "■ " : "□ "}
-              {label(m)}
-              {music === m.id && m.id !== "mudo" ? ` · ♪ ${t("video_preview")}` : ""}
+        <Focusable className="ms-btnrow g2" {...({ "flow-children": "horizontal" } as any)}>
+          {(["plugin", "mp3"] as MusicSrc[]).map((k) => (
+            <DialogButton key={k} className="ms-own" style={src === k ? BTN_ON : BTN} onClick={() => switchSrc(k)}>
+              {t(k === "plugin" ? "music_src_plugin" : "music_src_mp3")}
             </DialogButton>
           ))}
-          {music === "arquivo" && (
-            <>
-              <div className="ms-rv-sh">{t("music_files")}</div>
-              {found && !found.length && <div className="ms-chart-empty">{t("music_files_empty")}</div>}
-              {(found ?? []).map((f) => (
-                <DialogButton
-                  key={f.path}
-                  className="ms-own"
-                  style={{ ...(musicFile?.name === f.name ? BTN_ON : BTN), width: "100%", textAlign: "left", justifyContent: "flex-start" }}
-                  onClick={() => applyFound(f)}
-                >
-                  {musicFile?.name === f.name ? "■ " : "□ "}🎵 {f.name} <small style={{ opacity: 0.6, marginLeft: 6 }}>{f.folder}</small>
-                </DialogButton>
-              ))}
-              <DialogButton className="ms-own" style={{ ...BTN, width: "100%" }} onClick={choose}>
-                {t(musicFile ? "music_file_change" : "music_file_pick")}
-              </DialogButton>
-            </>
-          )}
         </Focusable>
+        {src === "plugin" ? (
+          <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
+            {TRACKS.map((m) => (
+              <DialogButton
+                key={m.id}
+                className="ms-own"
+                style={{ ...(track === m.id ? BTN_ON : BTN), width: "100%", textAlign: "left", justifyContent: "flex-start" }}
+                onClick={() => pickTrack(m.id)}
+              >
+                {track === m.id ? "■ " : "□ "}
+                {m.label}
+                {track === m.id && m.id !== "mudo" ? ` · ♪ ${t("video_preview")}` : ""}
+              </DialogButton>
+            ))}
+          </Focusable>
+        ) : (
+          <Focusable className="ms-opts" {...({ "flow-children": "vertical" } as any)}>
+            <div className="ms-rv-sh">{musicFile ? t("music_current", { name: musicFile.name }) : t("music_files")}</div>
+            {found && !found.length && <div className="ms-chart-empty">{t("music_files_empty")}</div>}
+            {(found ?? []).map((f) => (
+              <DialogButton
+                key={f.path}
+                className="ms-own"
+                style={{ ...(musicFile?.name === f.name ? BTN_ON : BTN), width: "100%", textAlign: "left", justifyContent: "flex-start" }}
+                onClick={() => applyFile(pickMusicPath(f.path))}
+              >
+                {musicFile?.name === f.name ? "■ " : "□ "}🎵 {f.name} <small style={{ opacity: 0.6, marginLeft: 6 }}>{f.folder}</small>
+              </DialogButton>
+            ))}
+            <DialogButton className="ms-own" style={{ ...BTN, width: "100%" }} onClick={() => applyFile(chooseMusicFile())}>
+              {t("music_browse")}
+            </DialogButton>
+          </Focusable>
+        )}
         <Focusable className="ms-win-row" style={{ marginTop: 14 }} {...({ "flow-children": "horizontal" } as any)}>
-          <DialogButton className="ms-own" style={{ ...BTN_ON, flex: 1 }} onClick={make}>
-            {t("video_make")}
+          <DialogButton className="ms-own" style={{ ...BTN_ON, flex: 1, opacity: ok ? 1 : 0.5 }} onClick={make}>
+            {ok ? t("video_make") : `🔒 ${t("music_need_file")}`}
           </DialogButton>
           <DialogButton className="ms-own" style={{ ...BTN, flex: 1 }} onClick={() => showModal(<VideosModal game={game} />)}>
             {t("videos_manage")}

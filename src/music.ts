@@ -33,6 +33,24 @@ export const MUSICS: { id: MusicId; label: string }[] = [
   { id: "mudo", label: "🔇 Sem música" },
 ];
 
+/** Fonte da música: trilhas do plugin ou o MP3 do usuário (uma de cada vez). */
+export type MusicSrc = "plugin" | "mp3";
+
+/** Trilhas do plugin (sem a opção de arquivo próprio). */
+export const TRACKS = MUSICS.filter((m) => m.id !== "arquivo");
+
+export const isTrack = (id: string | undefined): id is MusicId => !!id && TRACKS.some((m) => m.id === id);
+
+/** Fonte salva; sem ela, segue a última música (arquivo = MP3). */
+export const initialSrc = (saved: string | undefined, music: string | undefined): MusicSrc =>
+  saved === "mp3" || saved === "plugin" ? saved : music === "arquivo" ? "mp3" : "plugin";
+
+/** Música que entra no vídeo: só a da fonte ativa. */
+export const effectiveMusic = (src: MusicSrc, track: MusicId): MusicId => (src === "mp3" ? "arquivo" : isTrack(track) ? track : "padrao");
+
+/** Em MP3 sem arquivo escolhido não dá para criar o vídeo (nada de trocar pela Padrão sem avisar). */
+export const canMake = (src: MusicSrc, hasFile: boolean): boolean => src === "plugin" || hasFile;
+
 const hz = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
 
 function tone(

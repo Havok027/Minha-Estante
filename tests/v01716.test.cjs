@@ -68,7 +68,7 @@ test("seletor de MP3 ligado nas telas de vídeo e recap", () => {
   assert.ok(src("customMusic.ts").includes("openFilePicker"));
   for (const f of ["VideoModal.tsx", "RecapModal.tsx"]) {
     const s = src(f);
-    assert.ok(s.includes("chooseMusicFile") && s.includes("music_file_pick"), f);
+    assert.ok(s.includes("chooseMusicFile") && s.includes("music_browse"), f);
   }
   assert.strictEqual(src("i18n.tsx").split("music_file_err: ").length - 1, 3);
 });

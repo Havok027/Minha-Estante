@@ -46,7 +46,7 @@ test("telas novas usam as chaves de texto nos 3 idiomas", () => {
 
 test("telas: Recap com preview e botões, Estilos com 3 destaques, Horas com dica; widgets seguem o período", () => {
   const recap = src("RecapModal.tsx") + src("RecapPreview.tsx");
-  for (const k of ["recap_create", "videos_manage", "win_close", "playScene", "THEMES.map", "MUSICS.map", "onSecondaryButton", "Navigation.NavigateBack", "ms-full", "ms-rc-pv"]) assert.ok(recap.includes(k), k);
+  for (const k of ["recap_create", "videos_manage", "win_close", "playScene", "THEMES.map", "TRACKS.map", "onSecondaryButton", "Navigation.NavigateBack", "ms-full", "ms-rc-pv"]) assert.ok(recap.includes(k), k);
   const styles = src("StylesPage.tsx");
   for (const k of ["hl_played", "hl_done", "hl_drop", "advice(", "risk(", "styles_interest", "STATES.map"]) assert.ok(styles.includes(k), k);
   const hours = src("HoursPage.tsx");
