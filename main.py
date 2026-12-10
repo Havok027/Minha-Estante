@@ -195,6 +195,10 @@ class Plugin:
         info = await asyncio.to_thread(media.music_info, self._music_folder())
         return {"file": info, "start": media.music_start_dir(home)}
 
+    async def list_music_files(self):
+        home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+        return await asyncio.to_thread(media.list_music_files, home)
+
     async def read_music_chunk(self, offset):
         return await asyncio.to_thread(media.read_music_chunk, self._music_folder(), int(offset))
 

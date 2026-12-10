@@ -119,10 +119,10 @@ def recap(games: List[Dict[str, Any]], rows: List[Dict[str, Any]], year: int, no
     known = {g["id"] for g in games}
     platinum = pick("platinum")
     finished = pick("finished")
-    # Zerados e platinados do ano contam o tempo total do jogo na Steam (não somem ao reiniciar o
-    # progresso); os demais usam as horas anotadas no ano.
+    # Zerados, platinados e Live service do ano contam o tempo total do jogo na Steam (não somem ao
+    # reiniciar o progresso); Jogando e os demais usam as horas anotadas no ano.
     by_id = {g["id"]: g for g in games}
-    done = set(platinum) | set(finished)
+    done = set(platinum) | set(finished) | set(live)
     game_min: Dict[int, int] = {}
     for gid in done:
         game_min[gid] = max(int(by_id[gid].get("playtime_min") or 0), int(mins.get(gid, 0)))

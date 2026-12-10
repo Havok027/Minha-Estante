@@ -1,4 +1,5 @@
-## v0.17.17
-- Recap anual: as horas não somem mais depois de reiniciar o progresso. Platinados e zerados do ano contam o tempo total do jogo na Steam; Jogando e Live service seguem as horas anotadas no ano.
-- Horas por categoria: "Platinados X h · Zerados Y h" no vídeo e na tela do Recap, horas no título de cada prateleira e selo de horas na base de cada capa.
-- "Principais jogos" e o total de horas usam a mesma conta.
+## v0.17.18
+- Recap anual: Live service ganhou horas no título da prateleira e selo de horas em cada capa (tempo total do jogo na Steam, como platinados e zerados).
+- Ordem das prateleiras: Platinados, Zerados, Live service e Jogando por último.
+- "Mais jogados": jogos com menos de 1 h aparecem como 1 h em vez de 0 h.
+- Música própria: ao escolher "📁 Meu arquivo (MP3)", aparece a lista de MP3 encontrados em Músicas, Downloads e Área de trabalho. Basta tocar em um para usar (no Recap, em lista suspensa). O botão "Escolher MP3" continua para buscar em outras pastas.

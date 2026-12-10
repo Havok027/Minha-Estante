@@ -229,3 +229,35 @@ def music_start_dir(home: str) -> str:
         if os.path.isdir(p):
             return p
     return home
+
+
+MUSIC_DIRS = ("Music", "Músicas", "Musicas", "Downloads", "Desktop", "Área de trabalho")
+MAX_LISTED = 80
+
+
+def list_music_files(home: str, depth: int = 3) -> list:
+    """Arquivos de áudio nas pastas comuns do usuário (Músicas, Downloads, Área de trabalho), por nome."""
+    out = []
+    seen = set()
+    for d in MUSIC_DIRS:
+        root = os.path.join(home, d)
+        if not os.path.isdir(root):
+            continue
+        base = root.rstrip(os.sep).count(os.sep)
+        for cur, dirs, files in os.walk(root):
+            if cur.count(os.sep) - base >= depth:
+                dirs[:] = []
+            dirs[:] = [x for x in dirs if not x.startswith(".")]
+            for fn in files:
+                if os.path.splitext(fn)[1].lower() not in MUSIC_EXTS:
+                    continue
+                p = os.path.join(cur, fn)
+                real = os.path.realpath(p)
+                if real in seen or not os.path.isfile(real):
+                    continue
+                seen.add(real)
+                out.append({"path": p, "name": fn, "folder": os.path.relpath(cur, home), "size": os.path.getsize(real)})
+                if len(out) >= MAX_LISTED * 3:
+                    break
+    out.sort(key=lambda f: f["name"].lower())
+    return out[:MAX_LISTED]
