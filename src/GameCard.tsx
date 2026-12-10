@@ -4,6 +4,7 @@ import { useCover } from "./cover";
 import { formatHours, isAchPlatinum } from "./logic";
 import { t } from "./i18n";
 import { STATUS_COLORS, statusFg } from "./theme";
+import type { FooterKeys } from "./shelfKeys";
 import { SPINE_STYLE, platformColor } from "./types";
 import type { Game, ShelfView } from "./types";
 
@@ -18,10 +19,11 @@ interface Props {
   g: Game;
   view: ShelfView;
   onOpen: OpenFn;
+  footer?: FooterKeys;
 }
 
 /** Card da estante: capa da Steam com a fita da plataforma por cima (ou a lombada, no modo Lombadas). */
-function GameCardBase({ g, view, onOpen }: Props) {
+function GameCardBase({ g, view, onOpen, footer }: Props) {
   const { src, onError } = useCover(g);
   const cell = useRef<HTMLDivElement>(null);
   const color = platformColor(g.platform);
@@ -39,6 +41,7 @@ function GameCardBase({ g, view, onOpen }: Props) {
           style={{ ["--sp-bg" as any]: sp.bg, ["--sp-fg" as any]: sp.fg }}
           onActivate={open}
           onOKActionDescription={t("actions")}
+          {...(footer ?? {})}
         >
           <div className="ms-rib" style={{ background: color, fontSize: ribSize(t(`rib_${g.platform}`)), letterSpacing: 0 }}>
             {t(`rib_${g.platform}`)}
@@ -54,7 +57,7 @@ function GameCardBase({ g, view, onOpen }: Props) {
 
   return (
     <div className="ms-cell" data-gid={g.id} ref={cell}>
-      <Focusable className={g.is_live && isAchPlatinum(g) ? "ms-card plat" : "ms-card"} onActivate={open} onOKActionDescription={t("actions")}>
+      <Focusable className={g.is_live && isAchPlatinum(g) ? "ms-card plat" : "ms-card"} onActivate={open} onOKActionDescription={t("actions")} {...(footer ?? {})}>
         <div className="ms-rib" style={{ background: color }}>
           {t(`rib_${g.platform}`)}
         </div>

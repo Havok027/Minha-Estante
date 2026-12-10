@@ -106,22 +106,15 @@ export default function EstantePage() {
   const nextSort = () => setSort((s) => nextOf(SORTS, s));
   const nextFilter = () => setFilter(nextOf(filters, effFilter));
 
-  // O rodapé só mostra a legenda (X e Y valem na aba). Quem age é useShelfKeys, com o foco em qualquer ponto da página.
-  const footer = useMemo(
-    () => ({
-      onSecondaryButton: () => undefined,
-      onSecondaryActionDescription: sortLabel,
-      onOptionsButton: () => undefined,
-      onOptionsActionDescription: filterLabel,
-    }),
-    [sortLabel, filterLabel]
-  );
+  // X (ordem), Y (filtro) e R2 (capas/lombadas) valem com o foco em qualquer ponto da página
   const pageRef = useRef<HTMLDivElement>(null);
-  useShelfKeys(pageRef, {
+  const footer = useShelfKeys(pageRef, {
     enabled: active === "all" || active === "library",
     sort: nextSort,
     filter: nextFilter,
     view: () => void saveSetting("shelf_view", shelfView === "covers" ? "spines" : "covers"),
+    sortLabel,
+    filterLabel,
   });
 
   const titleOf = (id: string): string => {
@@ -157,6 +150,7 @@ export default function EstantePage() {
         query={query}
         onQuery={setQuery}
         gauge={gauge}
+        footer={footer}
       />
     );
   };
