@@ -15,7 +15,7 @@ FINAL_STATUSES = DONE_STATUSES + ("live",)
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
-                    "rule_auto_play_h", "rule_auto_play_days", "rule_ignored_h", "rule_new_days", "rule_min_min", "rule_drop_days",
+                    "rule_auto_play_h", "rule_auto_play_days", "rule_ignored_h", "rule_auto_drop_play_days", "rule_auto_drop_queue_days", "rule_new_days", "rule_min_min", "rule_drop_days",
                     "rule_drop_h", "rule_decide_new_days", "video_music_src", "tab_order")
 TAB_IDS = ("overview", "decide", "all", "library")  # ordem padrão das abas
 RECENT_DAYS = 7
@@ -158,6 +158,19 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE hltb ADD COLUMN dismissed_at INTEGER NOT NULL DEFAULT 0")
         # quem já estava ignorado começa a contar agora: nada muda sozinho na atualização
         conn.execute("UPDATE hltb SET dismissed_at = ? WHERE dismissed = 1", (int(time.time()),))
+    # v0.17.25: Desisti automático por abandono. Os dias contam a partir daqui, para jogos que já estavam
+    # em Jogando ou Quero zerar não irem todos a Desisti na atualização.
+    conn.execute("INSERT OR IGNORE INTO settings(key, value) VALUES('auto_drop_since', ?)", (str(int(time.time())),))
+    # a regra "Jogando" valia também para jogo novo já aberto; agora são duas chaves (playing e newopen)
+    if conn.execute("SELECT 1 FROM settings WHERE key='auto_split_migrated'").fetchone() is None:
+        row = conn.execute("SELECT value FROM settings WHERE key='auto_off'").fetchone()
+        parts = [x for x in (row["value"] if row else "").split(",") if x]
+        if "playing" in parts and "newopen" not in parts:
+            conn.execute(
+                "INSERT INTO settings(key, value) VALUES('auto_off', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (",".join(parts + ["newopen"]),),
+            )
+        conn.execute("INSERT INTO settings(key, value) VALUES('auto_split_migrated', '1')")
     # "Desisti" automático (v0.11/0.12) volta a ficar sem estado, para o usuário escolher
     conn.execute(
         "UPDATE games SET status = NULL, dropped_at = NULL, status_at = 0, auto_status = 0"
@@ -313,7 +326,7 @@ def apply_recent_playing(
     1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (jogo ignorado: rule_ignored_h) (contados após a última
        definição de estado); ou novo, nunca definido e já aberto.
     2) Quero zerar: novo, nunca definido e ainda não aberto.
-    "Desisti" nunca é automático: só é sugerido em "Para decidir"."""
+    3) Desisti: Jogando sem abrir há 30 dias, ou Quero zerar sem abrir há 60 (jogo ignorado fica de fora)."""
     now = int(now if now is not None else time.time())
     settings = get_settings(conn)
     off = set(settings.get("auto_off", "").split(","))
@@ -336,6 +349,8 @@ def apply_recent_playing(
     }
     games = list_games(conn)
     first = estimate.first_import(games)
+    row = conn.execute("SELECT value FROM settings WHERE key='auto_drop_since'").fetchone()
+    drop_since = int(row["value"]) if row and str(row["value"]).isdigit() else now
     playing: List[int] = []
     for g in games:
         if g["appid"] is None or g["status"] in FINAL_STATUSES:
@@ -343,15 +358,23 @@ def apply_recent_playing(
         if not g["tags_read"] or g["live_hint"]:
             continue  # tags ainda não lidas, ou parece live service: quem decide é o usuário
         target = None
+        rule = ""  # chave da regra em "auto_off"
         if g["id"] in recent:
-            if g["hltb_dismissed"] and "ignored" in off:
-                continue  # regra "sair de Ignorados" desligada
             target = "playing"
+            rule = "ignored" if g["hltb_dismissed"] else "playing"
         elif g["status"] is None and not g["hltb_dismissed"]:
             opened = g["playtime_min"] > 0 or g["last_played"] > 0
             if not g["status_at"] and estimate.new_days_ago(g, first, now, p["new_days"]) is not None:
                 target = "playing" if opened else "queue"
-        if target is None or target in off:
+                rule = "newopen" if opened else "queue"
+        elif g["status"] in ("playing", "queue") and not g["hltb_dismissed"]:
+            # abandono: sem abrir por N dias (a contagem parte da última abertura, da escolha do estado ou da atualização)
+            limit = p["auto_drop_play_days"] if g["status"] == "playing" else p["auto_drop_queue_days"]
+            ref = max(int(g["last_played"] or 0), int(g["status_at"] or 0), drop_since)
+            if now - ref >= limit * 86400:
+                target = "dropped"
+                rule = "drop_play" if g["status"] == "playing" else "drop_queue"
+        if target is None or rule in off:
             continue
         set_status(conn, g["id"], target)
         conn.execute("UPDATE games SET auto_status = 1 WHERE id = ?", (g["id"],))

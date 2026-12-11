@@ -1,5 +1,6 @@
-## v0.17.24
-- Jogo ignorado agora segue o filtro automático: ao somar o mínimo de horas na janela do Jogando (padrão 2 h em 7 dias, contadas só depois de ignorar), ele sai de Ignorados e vai para Jogando sozinho.
-- Nova regra em Configurar regras › Classificação automática: liga/desliga "Ignorado → Jogando" e valor próprio de horas (1 a 24 h), com explicação no guia prático.
-- Notificação da Steam quando o filtro muda o estado de um jogo (Jogando ou Quero zerar): uma notificação por jogo, ou um resumo quando forem mais de 3. Jogos que saíram de Ignorados têm aviso próprio.
-- Quem já estava ignorado começa a contar as horas a partir desta atualização, então nada muda sozinho de imediato.
+## v0.17.25
+- Desisti automático por abandono: Jogando sem abrir há 30 dias e Quero zerar sem abrir há 60 dias vão para Desisti sozinhos, com notificação da Steam. Os dias contam da última vez que o jogo foi aberto, de quando você definiu o estado ou da atualização, o que for mais recente; jogos que já estavam na estante não vão todos de uma vez.
+- Voltou a jogar 2 h (valor da regra do Jogando) depois de ir para Desisti: o jogo volta para Jogando.
+- Jogos ignorados, Zerado, Platinado, Live service e jogos manuais não vão para Desisti sozinhos.
+- Configurar regras reorganizado: "Filtro automático" separado de "Sugestões da Sala de decisão" e dividido em tópicos (Jogando, Quero zerar, Desisti), cada regra com liga/desliga e seus valores. Todos os valores são ajustáveis; guia prático e textos atualizados.
+- "Jogo novo já aberto" ganhou liga/desliga próprio, separado de "Jogou X h em Y dias".

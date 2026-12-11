@@ -18,6 +18,8 @@ RECENT_OPEN_DAYS = 10  # aberto há menos de 10 dias: selo "Jogando" em Para dec
 RULE_DEFAULTS = {
     "auto_play_h": 2,  # horas jogadas na janela para ir sozinho a Jogando
     "auto_play_days": 7,  # tamanho da janela, em dias
+    "auto_drop_play_days": 30,  # Jogando sem abrir por tantos dias vai a Desisti
+    "auto_drop_queue_days": 60,  # Quero zerar sem abrir por tantos dias vai a Desisti
     "ignored_h": 2,  # horas na janela (depois de ignorar) para o jogo sair de Ignorados e ir a Jogando
     "new_days": NEW_DAYS,  # filtro automático (muda o estado)
     "decide_new_days": NEW_DAYS,  # Para decidir (entrada com o selo Novo)
@@ -26,7 +28,7 @@ RULE_DEFAULTS = {
     "drop_h": DROPPED_MAX_MIN // 60,
 }
 RULE_LIMITS = {
-    "auto_play_h": (1, 24), "auto_play_days": (1, 30), "ignored_h": (1, 24), "new_days": (1, 90), "decide_new_days": (1, 90),
+    "auto_play_h": (1, 24), "auto_play_days": (1, 30), "ignored_h": (1, 24), "auto_drop_play_days": (10, 365), "auto_drop_queue_days": (15, 730), "new_days": (1, 90), "decide_new_days": (1, 90),
     "min_min": (0, 600), "drop_days": (30, 1500), "drop_h": (1, 200),
 }
 _ORDER = {"finished": 0, "live": 1, "playing": 1, "dropped": 2, None: 3}
