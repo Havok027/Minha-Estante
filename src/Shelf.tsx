@@ -1,7 +1,7 @@
 import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent, RefObject } from "react";
-import { FaFilter, FaGripLinesVertical, FaSearch, FaSortAmountDown, FaThLarge } from "react-icons/fa";
+import { FaFilter, FaGripLinesVertical, FaSearch, FaSlidersH, FaSortAmountDown, FaThLarge } from "react-icons/fa";
 import { useActions } from "./Actions";
 import { BATCH_HOLD_MS, DRAG_ARM_MS } from "./batchLogic";
 import { BatchBar, BatchPanel, cancelKeys } from "./BatchPanel";
@@ -36,37 +36,34 @@ interface Props {
   footer?: FooterKeys;
 }
 
-/** Medidor em arco (270°), estilo potência: zerados da estante / total da estante. */
+/** Medidor em anel (layout aprovado): zerados da estante / total, com a linha da meta ao lado. */
 function Gauge({ done, total }: { done: number; total: number }) {
   const t = useT();
   const p = total > 0 ? Math.min(1, done / total) : 0;
-  const R = 80;
+  const R = 40;
   const C = 2 * Math.PI * R;
-  const arc = 0.75 * C;
   return (
-    <div className="ms-gauge-big">
-      <svg viewBox="0 0 200 200" aria-hidden="true">
+    <div className="ms-gring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
         <defs>
           <linearGradient id="msgrad" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0%" stopColor="#3b6cff" />
-            <stop offset="100%" stopColor="#7fd0ff" />
+            <stop offset="100%" stopColor="#5fe0ff" />
           </linearGradient>
         </defs>
-        <g transform="rotate(135 100 100)" fill="none" strokeWidth="18" strokeLinecap="round">
-          <circle cx="100" cy="100" r={R} stroke="rgba(80,90,200,.28)" strokeDasharray={`${arc} ${C}`} />
-          {p > 0 ? <circle cx="100" cy="100" r={R} stroke="url(#msgrad)" strokeDasharray={`${arc * p} ${C}`} /> : null}
+        <g transform="rotate(-90 50 50)" fill="none" strokeWidth="9" strokeLinecap="round">
+          <circle cx="50" cy="50" r={R} stroke="rgba(80,110,200,.25)" />
+          {p > 0 ? <circle cx="50" cy="50" r={R} stroke="url(#msgrad)" strokeDasharray={`${C * p} ${C}`} /> : null}
         </g>
-        <text x="100" y="108" textAnchor="middle" fill="#fff">
-          <tspan fontSize="48" fontWeight="800">{done}</tspan>
-          <tspan fontSize="24" dx="6" opacity=".8">/ {total}</tspan>
-        </text>
-        <text x="100" y="148" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" opacity=".85" letterSpacing="1">
-          {t("games_word").toUpperCase()}
-        </text>
-        <text x="100" y="166" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" opacity=".85" letterSpacing="1">
-          {t("done_label").toUpperCase()}
-        </text>
       </svg>
+      <div className="ms-gring-txt">
+        <div className="ms-gring-n">
+          <b>{done}</b>
+          <span>/ {total}</span>
+        </div>
+        <div className="ms-gring-l">{`${t("games_word")} ${t("done_label")}`.toUpperCase()}</div>
+        <div className="ms-gring-m">{t("gauge_meta", { d: done, t: total })}</div>
+      </div>
     </div>
   );
 }
@@ -95,6 +92,8 @@ function ShelfBase({
 }: Props) {
   const actions = useActions();
   const [searching, setSearching] = useState(query !== "");
+  // Filtrar / Ordenar fica no painel lateral (layout aprovado); abre sozinho com uma busca ativa
+  const [tools, setTools] = useState(query !== "");
   const lang = useLang();
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -140,6 +139,15 @@ function ShelfBase({
     },
     []
   );
+
+  // rolou a lista (dedo ou controle): não é toque longo, o gesto segue livre
+  const onScroll = () => {
+    if (!start.current || drag.current) return;
+    clearTimeout(hold.current);
+    clearTimeout(selHold.current);
+    armed.current = false;
+    start.current = null;
+  };
 
   const blockNextClick = () => {
     blockClick.current = true;
@@ -232,29 +240,8 @@ function ShelfBase({
 
   return (
     <div className={batch.active ? "ms-split ms-batch" : "ms-split"}>
-      <div className="ms-main" ref={main}>
-      {batch.active ? (
-        <BatchBar batch={batch} visible={ids} />
-      ) : (
-      <div className="ms-filterbar">
-        <InlineDropdown options={sortOptions} selected={sort} onChange={onSortChange} icon={<FaSortAmountDown />} footer={footer} />
-        <InlineDropdown options={filterOptions} selected={filter} onChange={onFilterChange} icon={<FaFilter />} footer={footer} />
-        <DialogButton
-          className="ms-own ms-glow"
-          style={searching || query ? BTN_ON : BTN}
-          aria-label={t("search")}
-          onClick={() => setSearching((v) => !v)}
-          {...(footer ?? {})}
-        >
-          <FaSearch />
-        </DialogButton>
-      </div>
-      )}
-      {!batch.active && (searching || query) ? (
-        <div className="ms-searchrow">
-          <TextField value={query} placeholder={t("search_game")} onChange={(e: { target: { value: string } }) => onQuery(e.target.value)} />
-        </div>
-      ) : null}
+      <div className="ms-main" ref={main} onScroll={onScroll}>
+      {batch.active ? <BatchBar batch={batch} visible={ids} /> : null}
       {!batch.active && games.length > 0 ? (
         <div className="ms-drag-hint">{reorder ? `${t("drag_hint")} ${t("batch_hint")}` : t("batch_hint")}</div>
       ) : null}
@@ -270,6 +257,7 @@ function ShelfBase({
           onPointerMove={onMove}
           onPointerUp={() => finish(true)}
           onPointerCancel={() => finish(false)}
+          onContextMenu={(e: { preventDefault: () => void }) => e.preventDefault()}
           onClickCapture={(e) => {
             if (blockClick.current) {
               e.stopPropagation();
@@ -293,14 +281,18 @@ function ShelfBase({
       )}
       <DropMarker id={dropId} root={grid} />
       </div>
-      <aside className="ms-side">
+      <aside className="ms-side ms-sidecard">
         {batch.active ? (
           <BatchPanel batch={batch} />
         ) : (
         <>
         {gauge ? <Gauge done={gauge.done} total={gauge.total} /> : null}
+        <div className="ms-side-rule" />
         <div className="ms-side-row">
-          <b>{t("view_mode")}</b>
+          <div className="ms-side-col">
+            <b>{t("view_mode")}</b>
+            <span className="ms-side-cap">{t("view_now", { v: view === "covers" ? t("view_covers") : t("view_spines") })}</span>
+          </div>
           <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)} {...(footer ?? {})}>
             <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")} {...(footer ?? {})}>
               <FaThLarge />
@@ -310,8 +302,28 @@ function ShelfBase({
             </DialogButton>
           </Focusable>
         </div>
-        <div className="ms-side-cap">{t("view_now", { v: view === "covers" ? t("view_covers") : t("view_spines") })}</div>
-        <div className="ms-topic">{t("actions_title")}</div>
+        <GButton icon={<FaSlidersH />} on={tools} onClick={() => setTools((v) => !v)} footer={footer}>
+          {t("filter_sort")}
+        </GButton>
+        {tools ? (
+          <div className="ms-tools">
+            <InlineDropdown options={sortOptions} selected={sort} onChange={onSortChange} icon={<FaSortAmountDown />} footer={footer} />
+            <InlineDropdown options={filterOptions} selected={filter} onChange={onFilterChange} icon={<FaFilter />} footer={footer} />
+            <DialogButton
+              className="ms-own ms-glow"
+              style={searching || query ? BTN_ON : BTN}
+              aria-label={t("search")}
+              onClick={() => setSearching((v) => !v)}
+              {...(footer ?? {})}
+            >
+              <FaSearch /> {t("search_game")}
+            </DialogButton>
+            {searching || query ? (
+              <TextField value={query} placeholder={t("search_game")} onChange={(e: { target: { value: string } }) => onQuery(e.target.value)} />
+            ) : null}
+          </div>
+        ) : null}
+        <div className="ms-side-rule" />
         {actions.map((a) => (
           <GButton key={a.id} icon={a.icon} onClick={a.run} footer={footer}>
             {a.label}

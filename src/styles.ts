@@ -912,4 +912,31 @@ export const CSS_BATCH = `
 .ms-bpanel-rule { height: 1px; background: rgba(255,255,255,.12); margin: 2px 0; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH;
+/* v0.17.28: layout aprovado da estante (Minha coleção e Baú) */
+export const CSS_SHELF_LOOK = `
+.ms-sidecard { margin: 2px 4px 12px 0; padding: 14px !important; border-radius: 16px; background: rgba(22,26,38,.78);
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 22px rgba(0,0,0,.35); align-self: flex-start; max-height: calc(100% - 14px); box-sizing: border-box; }
+.ms-sidecard .ms-bpanel { padding: 0; background: transparent; border: none; }
+.ms-gring { display: flex; align-items: center; gap: 14px; }
+.ms-gring svg { width: 92px; height: 92px; flex: none; filter: drop-shadow(0 0 8px rgba(59,108,255,.4)); }
+.ms-gring-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ms-gring-n b { font-size: 34px; font-weight: 800; line-height: 1; }
+.ms-gring-n span { font-size: 18px; opacity: .7; margin-left: 4px; }
+.ms-gring-l { font-size: 12px; font-weight: 700; letter-spacing: .6px; opacity: .85; }
+.ms-gring-m { font-size: 12px; opacity: .6; }
+.ms-side-rule { height: 1px; background: rgba(255,255,255,.12); margin: 2px 0; flex: none; }
+.ms-side-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ms-side-col .ms-side-cap { margin-top: 0; }
+.ms-tools { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.ms-tools .ms-own { width: 100% !important; justify-content: center; gap: 8px; }
+.ms-card { border-radius: 12px; overflow: hidden; }
+.ms-card .ms-cover { top: 0; border-radius: 12px; }
+.ms-card .ms-rib { position: absolute; top: 8px; left: 8px; z-index: 3; height: 20px; line-height: 20px; padding: 0 7px;
+  border-radius: 5px; font-size: 10px; max-width: 60px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.ms-card .ms-status { top: 8px; right: 8px; z-index: 3; padding: 2px 7px; border-radius: 5px; max-width: 78px; }
+.ms-card .ms-livebadge { top: 34px; left: 8px; z-index: 3; }
+.ms-card .ms-info { left: 8px; right: 8px; bottom: 8px; padding: 5px 9px; border-radius: 8px; background: rgba(16,18,26,.82);
+  border: 1px solid rgba(255,255,255,.1); z-index: 3; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK;
