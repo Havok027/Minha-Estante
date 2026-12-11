@@ -24,12 +24,15 @@ export interface DreamList {
   has_key: boolean;
   region: string;
   busy: boolean;
+  last_ok: number; // hora da última resposta sem erro do GG.deals (0 = nunca)
 }
 export const dreamList = callable<[], DreamList>("dream_list");
 export const dreamAdd = callable<[appid: number, name: string], DreamItem>("dream_add");
 export const dreamRemove = callable<[appid: number], boolean>("dream_remove");
 export const dreamHistory = callable<[appid: number], PricePoint[]>("dream_history");
 export const dreamSearch = callable<[term: string], { items: { appid: number; name: string }[]; error: string | null }>("dream_search");
+export const dreamTest = callable<[key: string, region: string], { ok: boolean; error: string | null; found?: boolean }>("dream_test");
+export const dreamImport = callable<[steamid: string, manual: boolean], { added: number; total: number; error: string | null }>("dream_import");
 export const dreamRefresh = callable<[force: boolean], { started: boolean }>("dream_refresh");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
 export const resetProgress = callable<[wipeHours: boolean], number>("reset_progress");

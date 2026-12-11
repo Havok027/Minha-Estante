@@ -1035,6 +1035,22 @@ export const CSS_DREAM = `
 .ms-dw-prices .key { color: #4ade80; }
 .ms-dw-prices i { font-style: normal; font-size: 10px; opacity: .5; padding-bottom: 2px; }
 .ms-dw-prices em { font-style: normal; font-size: 10px; margin-left: 4px; padding: 0 4px; border-radius: 4px; background: rgba(74,222,128,.18); }
+
+/* v0.17.30: filtros do painel lateral com o visual do botão "Filtrar / Ordenar" (neutro, sem borda roxa) */
+.ms-sidecard .ms-tools { padding: 0; background: transparent; gap: 8px; }
+.ms-sidecard .ms-tools .ms-idd-head, .ms-sidecard .ms-tools .ms-own.ms-glow {
+  width: 100% !important; height: 44px !important; min-height: 44px !important; box-sizing: border-box !important; border-radius: 10px !important;
+  background: rgba(255,255,255,.04) !important; border: 1px solid rgba(255,255,255,.16) !important; box-shadow: none !important;
+  color: #e8edf5 !important; font-weight: 600 !important; }
+.ms-sidecard .ms-tools .ms-own.ms-glow.ms-on { background: rgba(255,255,255,.10) !important; border-color: rgba(255,255,255,.32) !important; }
+.ms-sidecard .ms-tools .ms-idd-head.gpfocus, .ms-sidecard .ms-tools .ms-own.ms-glow.gpfocus,
+.ms-sidecard .ms-tools .ms-idd-item.gpfocus { box-shadow: 0 0 0 2px #5fd0ff, 0 0 14px rgba(95,208,255,.55) !important; }
+.ms-sidecard .ms-tools .ms-idd-list { background: rgba(22,26,38,.96); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; }
+.ms-sidecard .ms-tools .ms-idd-item { border-radius: 8px; }
+.ms-dstatus { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.35; }
+.ms-dstatus .ok, .ms-dtest.ok { color: #6fe8a0; }
+.ms-dstatus .warn, .ms-dtest.warn { color: #f1c27a; }
+.ms-dtest { font-size: 13px; padding: 2px 6px; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK + CSS_DREAM;

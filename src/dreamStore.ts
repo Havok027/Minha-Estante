@@ -1,11 +1,20 @@
 import { addEventListener, removeEventListener } from "@decky/api";
 import { useEffect, useState } from "react";
-import { dreamAdd, dreamHistory, dreamList, dreamRefresh, dreamRemove } from "./api";
+import { dreamAdd, dreamHistory, dreamImport, dreamList, dreamRefresh, dreamRemove } from "./api";
 import type { DreamList } from "./api";
 import type { DreamItem, PricePoint } from "./dreamLogic";
 
 /** Estado do Meu Sonho, compartilhado entre a aba, o widget do Painel e a janela de preços. */
-let state: DreamList = { items: [], has_key: false, region: "br", busy: false };
+let state: DreamList = { items: [], has_key: false, region: "br", busy: false, last_ok: 0 };
+/** Resultado da última importação da lista de desejos da Steam (a sessão inteira). */
+export interface WishlistState {
+  added: number;
+  total: number;
+  error: string | null;
+  running: boolean;
+}
+let wishlist: WishlistState | null = null;
+let autoImported = false;
 let loaded = false;
 let loading: Promise<void> | null = null;
 let lastError: string | null = null;
@@ -48,18 +57,45 @@ export async function reloadDream(): Promise<void> {
 }
 
 /** Lista e estado; na primeira vez carrega e pede os preços vencidos (TTL no backend, nada bloqueia a tela). */
-export function useDream(): DreamList & { loaded: boolean; error: string | null } {
+export function useDream(): DreamList & { loaded: boolean; error: string | null; wishlist: WishlistState | null } {
   const [, bump] = useState(0);
   useEffect(() => {
     const f = () => bump((n) => n + 1);
     subs.add(f);
     listen();
     if (!loaded) void reloadDream().then(() => void refreshDream(false));
+    if (!autoImported) {
+      autoImported = true; // uma vez por sessão: traz o que entrou na lista de desejos desde a última vez
+      void importWishlist(false);
+    }
     return () => {
       subs.delete(f);
     };
   }, []);
-  return { ...state, loaded, error: lastError ?? state.items.find((i) => i.error)?.error ?? null };
+  return { ...state, loaded, wishlist, error: lastError ?? state.items.find((i) => i.error)?.error ?? null };
+}
+
+/** SteamID64 do perfil aberto no Steam (o backend usa o do último login se vier vazio). */
+function mySteamId(): string {
+  return String((window as any).App?.m_CurrentUser?.strSteamID ?? "");
+}
+
+/**
+ * Importa a lista de desejos pública da Steam para o Meu Sonho. Automática: só o que falta e que você não removeu;
+ * manual: também traz de volta os removidos. Lista privada ou vazia vira aviso, nunca erro na tela.
+ */
+export async function importWishlist(manual: boolean): Promise<WishlistState> {
+  wishlist = { added: 0, total: 0, error: null, running: true };
+  emit();
+  try {
+    const r = await dreamImport(mySteamId(), manual);
+    wishlist = { ...r, running: false };
+  } catch {
+    wishlist = { added: 0, total: 0, error: "network", running: false };
+  }
+  emit();
+  if (wishlist.added > 0) await reloadDream();
+  return wishlist;
 }
 
 /** Busca os preços em segundo plano; o evento dream_updated recarrega a lista. */

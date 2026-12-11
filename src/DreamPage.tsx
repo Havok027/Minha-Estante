@@ -1,12 +1,12 @@
 import { DialogButton, Focusable, ModalRoot, Navigation, TextField, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
-import { FaCog, FaHeart, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
-import { dreamSearch } from "./api";
+import { FaCog, FaDownload, FaHeart, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
+import { dreamSearch, dreamTest } from "./api";
 import { coverUrls, wideUrls } from "./cover";
 import InlineDropdown from "./dropdown";
 import { DREAM_FILTERS, applyDreamFilter, atLow, filledMonths, formatMoney, keyshopCut, lowOf, monthlySeries, onSale, summary } from "./dreamLogic";
 import type { DreamFilter, DreamItem } from "./dreamLogic";
-import { addDream, dreamItem, refreshDream, removeDream, useDream, useDreamHistory } from "./dreamStore";
+import { addDream, dreamItem, importWishlist, refreshDream, removeDream, useDream, useDreamHistory } from "./dreamStore";
 import { localeTag, t, useLang } from "./i18n";
 import PriceChart from "./PriceChart";
 import { saveSetting, useSettings } from "./store";
@@ -16,9 +16,12 @@ const REGIONS = ["br", "us", "eu", "gb", "de", "fr", "es", "it", "pl", "ca", "au
 const GG_HOME = "https://gg.deals/";
 const GG_API_PAGE = "https://gg.deals/api/";
 
-const KNOWN_ERRORS = ["bad_key", "rate_limit", "network"];
+const KNOWN_ERRORS = ["bad_key", "rate_limit", "network", "no_key"];
 /** Aviso discreto: a lista segue com o último preço guardado. */
 export const errText = (e: string): string => t(`dream_err_${KNOWN_ERRORS.includes(e) ? e : "network"}`);
+
+const WL_ERRORS = ["wishlist_empty", "no_steamid", "network"];
+const clock = (ts: number) => new Date(ts * 1000).toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" });
 
 const money = (v: number | null, cur: string | null) => formatMoney(v, cur, localeTag());
 const openWeb = (url: string) => {
@@ -65,6 +68,28 @@ export default function DreamPage() {
   };
   const R = 40;
   const C = 2 * Math.PI * R;
+  // confirmação de que a API responde: chave, última atualização com sucesso e a importação da lista de desejos
+  const ggOk = d.has_key && !d.error && d.last_ok > 0;
+  const ggLine = !d.has_key
+    ? t("dream_st_nokey")
+    : d.error
+    ? `⚠ ${errText(d.error)}`
+    : d.last_ok
+    ? t("dream_st_ok", { time: clock(d.last_ok) })
+    : d.busy
+    ? t("dream_updating")
+    : t("dream_st_wait");
+  const wl = d.wishlist;
+  const wlWarn = !!wl && !wl.running && !!wl.error;
+  const wlLine = !wl
+    ? ""
+    : wl.running
+    ? t("dream_wl_running")
+    : wl.error
+    ? t(`dream_wl_${WL_ERRORS.includes(wl.error) ? wl.error : "network"}`)
+    : wl.added > 0
+    ? t("dream_wl_added", { n: wl.added })
+    : t("dream_wl_synced", { n: wl.total });
 
   return (
     <div className="ms-split">
@@ -132,9 +157,16 @@ export default function DreamPage() {
             </DialogButton>
           ))}
         </Focusable>
+        <div className="ms-dstatus">
+          <span className={ggOk ? "ok" : d.has_key && !d.error ? "" : "warn"}>{ggLine}</span>
+          {wlLine ? <span className={wlWarn ? "warn" : "ok"}>{wlLine}</span> : null}
+        </div>
         <div className="ms-side-rule" />
         <GButton tone="primary" icon={<FaPlus />} onClick={() => showModal(<DreamAddModal />)}>
           {t("dream_add")}
+        </GButton>
+        <GButton icon={<FaDownload />} disabled={!!wl?.running} onClick={() => void importWishlist(true)}>
+          {wl?.running ? t("dream_wl_running") : t("dream_import")}
         </GButton>
         <GButton tone="blue" icon={<FaSyncAlt />} disabled={d.busy} onClick={() => void refreshDream(true)}>
           {d.busy ? t("dream_updating") : t("dream_refresh")}
@@ -282,6 +314,21 @@ function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
   const settings = useSettings();
   const [key, setKey] = useState(settings.gg_key ?? "");
   const [region, setRegion] = useState(settings.gg_region || "br");
+  const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+  const runTest = async () => {
+    if (!key.trim()) return setTest({ ok: false, text: t("dream_test_no_key") });
+    setTesting(true);
+    setTest(null);
+    try {
+      const r = await dreamTest(key.trim(), region);
+      setTest(r.ok ? { ok: true, text: t("dream_test_ok") } : { ok: false, text: errText(r.error ?? "network") });
+    } catch {
+      setTest({ ok: false, text: errText("network") });
+    } finally {
+      setTesting(false);
+    }
+  };
   const save = async () => {
     await saveSetting("gg_key", key.trim());
     await saveSetting("gg_region", region);
@@ -301,6 +348,10 @@ function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
           selected={region}
           onChange={setRegion}
         />
+        <GButton disabled={testing} onClick={() => void runTest()}>
+          {testing ? t("dream_testing") : t("dream_test")}
+        </GButton>
+        {test ? <div className={test.ok ? "ms-dtest ok" : "ms-dtest warn"}>{test.ok ? "✓ " : "⚠ "}{test.text}</div> : null}
         <GButton tone="primary" onClick={() => void save()}>
           {t("save")}
         </GButton>
