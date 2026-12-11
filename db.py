@@ -15,7 +15,7 @@ FINAL_STATUSES = DONE_STATUSES + ("live",)
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
-                    "rule_auto_play_h", "rule_auto_play_days", "rule_new_days", "rule_min_min", "rule_drop_days",
+                    "rule_auto_play_h", "rule_auto_play_days", "rule_ignored_h", "rule_new_days", "rule_min_min", "rule_drop_days",
                     "rule_drop_h", "rule_decide_new_days", "video_music_src", "tab_order")
 TAB_IDS = ("overview", "decide", "all", "library")  # ordem padrão das abas
 RECENT_DAYS = 7
@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS hltb (
     score REAL NOT NULL DEFAULT 0,
     source TEXT NOT NULL DEFAULT 'auto',
     dismissed INTEGER NOT NULL DEFAULT 0,
+    dismissed_at INTEGER NOT NULL DEFAULT 0,
     checked_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS ach (
@@ -152,6 +153,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games ADD COLUMN status_at INTEGER NOT NULL DEFAULT 0")
     if "auto_status" not in cols:  # 1 = estado definido pelo filtro automático
         conn.execute("ALTER TABLE games ADD COLUMN auto_status INTEGER NOT NULL DEFAULT 0")
+    hcols = {r["name"] for r in conn.execute("PRAGMA table_info(hltb)")}
+    if "dismissed_at" not in hcols:  # quando o jogo foi ignorado (as horas só contam depois disso)
+        conn.execute("ALTER TABLE hltb ADD COLUMN dismissed_at INTEGER NOT NULL DEFAULT 0")
+        # quem já estava ignorado começa a contar agora: nada muda sozinho na atualização
+        conn.execute("UPDATE hltb SET dismissed_at = ? WHERE dismissed = 1", (int(time.time()),))
     # "Desisti" automático (v0.11/0.12) volta a ficar sem estado, para o usuário escolher
     conn.execute(
         "UPDATE games SET status = NULL, dropped_at = NULL, status_at = 0, auto_status = 0"
@@ -304,7 +310,7 @@ def apply_recent_playing(
     conn: sqlite3.Connection, now: Optional[int] = None, days: Optional[int] = None
 ) -> List[int]:
     """Filtro automático (só Steam; nunca mexe em Zerado, Platinado ou Live service). Devolve os que foram a Jogando.
-    1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (contados após a última
+    1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (jogo ignorado: rule_ignored_h) (contados após a última
        definição de estado); ou novo, nunca definido e já aberto.
     2) Quero zerar: novo, nunca definido e ainda não aberto.
     "Desisti" nunca é automático: só é sugerido em "Para decidir"."""
@@ -314,15 +320,18 @@ def apply_recent_playing(
     p = estimate.rule_params(settings)
     days = p["auto_play_days"] if days is None else days
     conn.execute("DELETE FROM play_log WHERE ts < ?", (now - 30 * 86400,))
+    # Jogando por horas. Jogo ignorado segue a mesma regra, com o próprio mínimo de horas (rule_ignored_h)
+    # contadas só depois que foi ignorado; ao passar, sai de Ignorados e vai a Jogando.
     recent = {
         int(r["id"])
         for r in conn.execute(
-            "SELECT g.id FROM games g WHERE g.appid IS NOT NULL"
+            "SELECT g.id FROM games g LEFT JOIN hltb h ON h.game_id = g.id WHERE g.appid IS NOT NULL"
             " AND (g.status IS NULL OR g.status NOT IN ('playing', 'finished', 'platinum', 'live'))"
-            " AND g.id NOT IN (SELECT game_id FROM hltb WHERE dismissed = 1)"
             " AND (SELECT COALESCE(SUM(p.minutes), 0) FROM play_log p"
-            "      WHERE p.game_id = g.id AND p.ts >= MAX(?, g.status_at)) >= ?",
-            (now - days * 86400, p["auto_play_h"] * 60),
+            "      WHERE p.game_id = g.id AND p.ts >= MAX(?, COALESCE(g.status_at, 0),"
+            "        CASE WHEN COALESCE(h.dismissed, 0) = 1 THEN h.dismissed_at ELSE 0 END))"
+            "     >= CASE WHEN COALESCE(h.dismissed, 0) = 1 THEN ? ELSE ? END",
+            (now - days * 86400, p["ignored_h"] * 60, p["auto_play_h"] * 60),
         )
     }
     games = list_games(conn)
@@ -335,6 +344,8 @@ def apply_recent_playing(
             continue  # tags ainda não lidas, ou parece live service: quem decide é o usuário
         target = None
         if g["id"] in recent:
+            if g["hltb_dismissed"] and "ignored" in off:
+                continue  # regra "sair de Ignorados" desligada
             target = "playing"
         elif g["status"] is None and not g["hltb_dismissed"]:
             opened = g["playtime_min"] > 0 or g["last_played"] > 0
@@ -344,6 +355,8 @@ def apply_recent_playing(
             continue
         set_status(conn, g["id"], target)
         conn.execute("UPDATE games SET auto_status = 1 WHERE id = ?", (g["id"],))
+        if g["hltb_dismissed"]:  # saiu de Ignorados
+            conn.execute("UPDATE hltb SET dismissed = 0 WHERE game_id = ?", (g["id"],))
         if target == "playing":
             playing.append(int(g["id"]))
     conn.commit()
@@ -558,9 +571,9 @@ def dismiss_candidate(conn: sqlite3.Connection, game_id: int) -> Optional[Dict[s
             "UPDATE games SET status=NULL, finished_at=NULL, dropped_at=NULL, auto_status=0 WHERE id=?", (game_id,)
         )
     conn.execute(
-        "INSERT INTO hltb(game_id, source, dismissed, checked_at) VALUES(?, 'none', 1, 0)"
-        " ON CONFLICT(game_id) DO UPDATE SET dismissed=1",
-        (game_id,),
+        "INSERT INTO hltb(game_id, source, dismissed, dismissed_at, checked_at) VALUES(?, 'none', 1, ?, 0)"
+        " ON CONFLICT(game_id) DO UPDATE SET dismissed=1, dismissed_at=excluded.dismissed_at",
+        (game_id, int(time.time())),
     )
     conn.commit()
     return get_game(conn, game_id)
