@@ -56,7 +56,8 @@ test("o foco é reconhecido pela marca gpfocus do Steam, e janelas ficam de fora
 test("a estante liga o rodapé nos cards, na grade, na busca, nas visualizações e nas ações", () => {
   const shelf = src("Shelf.tsx");
   assert.ok(shelf.includes("footer={footer}"));
-  assert.ok(shelf.includes('"flow-children": "grid" } as any)} {...(footer ?? {})}'));
+  // v0.17.26: a grade recebe o rodapé com o B da seleção em lote (keys = footer + cancelar)
+  assert.ok(shelf.includes('"flow-children": "grid" } as any)} {...(keys ?? {})}'));
   assert.ok(shelf.includes('"flow-children": "horizontal" } as any)} {...(footer ?? {})}'));
   assert.ok(shelf.includes("onClick={a.run} footer={footer}"));
   assert.ok(src("GameCard.tsx").includes("{...(footer ?? {})}"));

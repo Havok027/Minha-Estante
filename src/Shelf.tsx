@@ -1,8 +1,11 @@
 import { DialogButton, Focusable, TextField } from "@decky/ui";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent, RefObject } from "react";
 import { FaFilter, FaGripLinesVertical, FaSearch, FaSortAmountDown, FaThLarge } from "react-icons/fa";
 import { useActions } from "./Actions";
+import { BATCH_HOLD_MS, DRAG_ARM_MS } from "./batchLogic";
+import { BatchBar, BatchPanel, cancelKeys } from "./BatchPanel";
+import { useBatch, usePadHold } from "./batchPress";
 import InlineDropdown from "./dropdown";
 import GameCard from "./GameCard";
 import type { OpenFn } from "./GameCard";
@@ -68,7 +71,6 @@ function Gauge({ done, total }: { done: number; total: number }) {
   );
 }
 
-const HOLD_MS = 380;
 const MOVE_TOL = 10;
 
 interface Drag {
@@ -100,31 +102,66 @@ function ShelfBase({
   const start = useRef<{ id: number; el: HTMLElement; x: number; y: number; pid: number } | null>(null);
   const blockClick = useRef(false);
   const [dropId, setDropId] = useState<number | null>(null);
+  const main = useRef<HTMLDivElement>(null);
+  const selHold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const armed = useRef(false); // segurou o bastante para arrastar (ordem manual)
+  const heldSel = useRef(false); // o toque longo acabou de ligar a seleção
+
+  // seleção em lote: a mesma lógica nas duas abas (Minha coleção e Baú)
+  const ids = useMemo(() => games.map((g) => g.id), [games]);
+  const batch = useBatch(ids);
+  const selected = useMemo(() => new Set(batch.sel), [batch.sel]);
+  const reorder = batch.active ? undefined : onReorder;
+  const gate = usePadHold(main, !batch.active, batch.start);
+  const act = useRef<OpenFn>(onOpen);
+  act.current = (g, from) => (batch.active ? batch.toggle(g.id) : gate(() => onOpen(g, from)));
+  const onCard = useCallback<OpenFn>((g, from) => act.current(g, from), []);
+  // com a seleção ligada, B cancela em qualquer card ou botão da estante
+  const keys = useMemo(
+    () => (batch.active ? ({ ...(footer ?? {}), ...cancelKeys(batch) } as FooterKeys) : footer),
+    [batch.active, batch.cancel, footer] // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   // Durante o arrasto o navegador não pode rolar a tela.
   useEffect(() => {
     const el = grid.current;
     if (!el) return;
     const stop = (e: TouchEvent) => {
-      if (drag.current && e.cancelable) e.preventDefault();
+      if ((drag.current || armed.current) && e.cancelable) e.preventDefault();
     };
     el.addEventListener("touchmove", stop, { passive: false });
     return () => el.removeEventListener("touchmove", stop);
   }, []);
 
-  useEffect(() => () => clearTimeout(hold.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(hold.current);
+      clearTimeout(selHold.current);
+    },
+    []
+  );
+
+  const blockNextClick = () => {
+    blockClick.current = true;
+    setTimeout(() => (blockClick.current = false), 350);
+  };
 
   const finish = (commit: boolean) => {
     clearTimeout(hold.current);
+    clearTimeout(selHold.current);
+    armed.current = false;
     start.current = null;
+    if (heldSel.current) {
+      heldSel.current = false;
+      blockNextClick(); // o soltar do toque longo não abre o jogo
+    }
     const d = drag.current;
     drag.current = null;
     if (!d) return;
     d.el.classList.remove("ms-dragging");
     d.el.style.transform = "";
     setDropId(null);
-    blockClick.current = true;
-    setTimeout(() => (blockClick.current = false), 350);
+    blockNextClick();
     if (commit && d.over !== null && d.over !== d.id && onReorder) {
       const ids = games.map((g) => g.id);
       const from = ids.indexOf(d.id);
@@ -136,28 +173,43 @@ function ShelfBase({
     }
   };
 
+  const beginDrag = (st: { id: number; el: HTMLElement; x: number; y: number; pid: number }) => {
+    clearTimeout(selHold.current);
+    drag.current = { id: st.id, el: st.el, x0: st.x, y0: st.y, over: null };
+    st.el.classList.add("ms-dragging");
+    try {
+      grid.current?.setPointerCapture(st.pid);
+    } catch {
+      /* sem captura: o arrasto continua dentro da grade */
+    }
+  };
+
+  /**
+   * Toque na capa: rápido abre o jogo; segurar parado liga a seleção em lote (BATCH_HOLD_MS);
+   * na ordem manual, segurar e depois mover arrasta (DRAG_ARM_MS). Com a seleção ligada, o toque só marca.
+   */
   const onDown = (e: RPointerEvent) => {
-    if (!onReorder || e.button > 0) return;
+    if (e.button > 0 || batch.active) return;
     const el = (e.target as HTMLElement).closest?.("[data-gid]") as HTMLElement | null;
     if (!el) return;
     const id = Number(el.dataset.gid);
     start.current = { id, el, x: e.clientX, y: e.clientY, pid: e.pointerId };
+    armed.current = false;
     clearTimeout(hold.current);
-    hold.current = setTimeout(() => {
-      const s = start.current;
-      if (!s) return;
-      drag.current = { id: s.id, el: s.el, x0: s.x, y0: s.y, over: null };
-      s.el.classList.add("ms-dragging");
-      try {
-        grid.current?.setPointerCapture(s.pid);
-      } catch {
-        /* sem captura: o arrasto continua dentro da grade */
-      }
-    }, HOLD_MS);
+    clearTimeout(selHold.current);
+    if (reorder) hold.current = setTimeout(() => (armed.current = !!start.current), DRAG_ARM_MS);
+    selHold.current = setTimeout(() => {
+      const st = start.current;
+      if (!st || drag.current) return;
+      armed.current = false;
+      start.current = null;
+      heldSel.current = true;
+      batch.start(st.id);
+    }, BATCH_HOLD_MS);
   };
 
   const onMove = (e: RPointerEvent) => {
-    const s = start.current;
+    const st = start.current;
     const d = drag.current;
     if (d) {
       d.el.style.transform = `translate(${e.clientX - d.x0}px, ${e.clientY - d.y0}px) scale(1.08)`;
@@ -167,15 +219,23 @@ function ShelfBase({
         d.over = over;
         setDropId(over !== null && over !== d.id ? over : null);
       }
-    } else if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > MOVE_TOL) {
-      clearTimeout(hold.current); // era rolagem, não arrasto
+    } else if (st && Math.hypot(e.clientX - st.x, e.clientY - st.y) > MOVE_TOL) {
+      if (armed.current && reorder) {
+        beginDrag(st); // segurou e moveu: arrasta
+        return;
+      }
+      clearTimeout(hold.current); // era rolagem, não toque longo
+      clearTimeout(selHold.current);
       start.current = null;
     }
   };
 
   return (
-    <div className="ms-split">
-      <div className="ms-main">
+    <div className={batch.active ? "ms-split ms-batch" : "ms-split"}>
+      <div className="ms-main" ref={main}>
+      {batch.active ? (
+        <BatchBar batch={batch} visible={ids} />
+      ) : (
       <div className="ms-filterbar">
         <InlineDropdown options={sortOptions} selected={sort} onChange={onSortChange} icon={<FaSortAmountDown />} footer={footer} />
         <InlineDropdown options={filterOptions} selected={filter} onChange={onFilterChange} icon={<FaFilter />} footer={footer} />
@@ -189,16 +249,19 @@ function ShelfBase({
           <FaSearch />
         </DialogButton>
       </div>
-      {searching || query ? (
+      )}
+      {!batch.active && (searching || query) ? (
         <div className="ms-searchrow">
           <TextField value={query} placeholder={t("search_game")} onChange={(e: { target: { value: string } }) => onQuery(e.target.value)} />
         </div>
       ) : null}
-      {onReorder ? <div className="ms-drag-hint">{t("drag_hint")}</div> : null}
+      {!batch.active && games.length > 0 ? (
+        <div className="ms-drag-hint">{reorder ? `${t("drag_hint")} ${t("batch_hint")}` : t("batch_hint")}</div>
+      ) : null}
       {games.length === 0 ? (
         <div className="ms-empty">{t("no_games")}</div>
       ) : (
-        <Focusable style={{ display: "contents" }} {...({ "flow-children": "grid" } as any)} {...(footer ?? {})}>
+        <Focusable style={{ display: "contents" }} {...({ "flow-children": "grid" } as any)} {...(keys ?? {})}>
         <div
           className="ms-grid"
           key={`${lang}-${view}`}
@@ -215,7 +278,15 @@ function ShelfBase({
           }}
         >
           {games.map((g) => (
-            <GameCard key={`${g.id}-${g.cover_url ?? ""}`} g={g} view={view} onOpen={onOpen} footer={footer} />
+            <GameCard
+              key={`${g.id}-${g.cover_url ?? ""}`}
+              g={g}
+              view={view}
+              onOpen={onCard}
+              footer={keys}
+              selecting={batch.active}
+              selected={selected.has(g.id)}
+            />
           ))}
         </div>
         </Focusable>
@@ -223,6 +294,10 @@ function ShelfBase({
       <DropMarker id={dropId} root={grid} />
       </div>
       <aside className="ms-side">
+        {batch.active ? (
+          <BatchPanel batch={batch} />
+        ) : (
+        <>
         {gauge ? <Gauge done={gauge.done} total={gauge.total} /> : null}
         <div className="ms-side-row">
           <b>{t("view_mode")}</b>
@@ -242,6 +317,8 @@ function ShelfBase({
             {a.label}
           </GButton>
         ))}
+        </>
+        )}
       </aside>
     </div>
   );

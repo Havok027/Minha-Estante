@@ -883,4 +883,33 @@ const CSS_V01711 = `
 .ms-topic-rule:first-of-type { border-top: none; padding-top: 0; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711;
+export const CSS_BATCH = `
+.ms-bbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; margin: 0 6px 10px; padding: 8px 12px;
+  border-radius: 12px; background: linear-gradient(135deg, rgba(30,70,110,.92), rgba(16,30,52,.94)); border: 1px solid rgba(90,180,255,.45);
+  box-shadow: 0 0 12px rgba(56,166,255,.18), 0 6px 16px rgba(0,0,0,.4); }
+.ms-bbar-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-bbar-t svg, .ms-bpanel-h svg { color: #5ab4ff; flex: none; }
+.ms-bbar .ms-own { flex: none; height: 32px !important; min-height: 32px !important; padding: 0 12px !important; font-size: 13px !important; }
+.ms-bcheck { position: absolute; top: 8px; right: 8px; z-index: 4; width: 24px; height: 24px; border-radius: 6px; box-sizing: border-box;
+  border: 2px solid rgba(255,255,255,.75); background: rgba(20,24,32,.55); color: #fff; font-size: 15px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ms-bcheck.on { border-color: #4fb3ff; background: #2a8cff; box-shadow: 0 0 8px rgba(56,166,255,.6); }
+.ms-selmode .ms-card .ms-rib, .ms-selmode .ms-card .ms-status, .ms-selmode .ms-card .ms-info { display: none; }
+.ms-selmode .ms-spine .ms-bcheck { top: 6px; right: 50%; transform: translateX(50%); width: 20px; height: 20px; font-size: 13px; }
+.ms-cell.ms-sel .ms-card, .ms-cell.ms-sel .ms-spine { outline: 3px solid #38a6ff; outline-offset: 2px; box-shadow: 0 0 16px rgba(56,166,255,.55); }
+.ms-cell.ms-selmode:not(.ms-sel) .ms-card img { filter: saturate(.75) brightness(.85); }
+.ms-bpanel { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(20,24,34,.72);
+  border: 1px solid rgba(255,255,255,.12); }
+.ms-bpanel-h { display: flex; align-items: center; gap: 8px; font-size: 14px; letter-spacing: .5px; padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255,255,255,.12); }
+.ms-bpanel-h span { color: #5ab4ff; font-weight: 700; }
+.ms-bpanel-sub { font-size: 13px; opacity: .75; }
+.ms-bgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ms-bgrid .ms-own { width: 100% !important; min-width: 0 !important; height: 38px !important; min-height: 38px !important; padding: 0 6px !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-bpanel .ms-glow { justify-content: center; }
+.ms-bpanel-rule { height: 1px; background: rgba(255,255,255,.12); margin: 2px 0; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH;

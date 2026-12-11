@@ -1,3 +1,4 @@
+import type { BatchOp } from "./batchLogic";
 import type { ApiStatus, Grid } from "./coverLogic";
 import type { GenreStats, HoursDetail, Recap } from "./insightLogic";
 import { callable } from "@decky/api";
@@ -14,6 +15,8 @@ export const addManual = callable<
 >("add_manual");
 export const setStatus = callable<[id: number, status: Status | null], Game | null>("set_status");
 export const setPlatform = callable<[id: number, platform: Platform], Game | null>("set_platform");
+/** Seleção em lote: estado, plataforma ou tirar da estante de vários jogos numa chamada (devolve os alterados). */
+export const batchUpdate = callable<[ids: number[], op: BatchOp], Game[]>("batch_update");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
 export const resetProgress = callable<[wipeHours: boolean], number>("reset_progress");
 export const getHardware = callable<[], string>("get_hardware");

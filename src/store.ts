@@ -1,8 +1,10 @@
 import { addEventListener, removeEventListener, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
 import { collectAchievements } from "./achievements";
+import { cleanIds } from "./batchLogic";
+import type { BatchOp } from "./batchLogic";
 import {
-  addManual, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
+  addManual, batchUpdate, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
   reorderGames, resetProgress, restoreDismissed, setCover, setPlatform, setSetting, setStatus, setTabOrder, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
@@ -125,6 +127,19 @@ export async function changeCover(id: number, url: string | null): Promise<void>
 export async function changePlatform(id: number, platform: Platform): Promise<void> {
   const g = await setPlatform(id, platform);
   if (g) applyGame(g);
+}
+
+/** Aplica a mesma mudança a vários jogos (uma chamada ao backend) e atualiza só os que mudaram. */
+export async function applyBatch(ids: number[], op: BatchOp): Promise<number> {
+  const list = cleanIds(ids);
+  if (!list.length) return 0;
+  const rows = await batchUpdate(list, op);
+  if (rows.length) {
+    const byId = new Map(rows.map((g) => [g.id, g]));
+    games = games.map((g) => byId.get(g.id) ?? g);
+    emit();
+  }
+  return rows.length;
 }
 
 /** Aplica a nova ordem (ids na ordem em que aparecem na tela) e guarda no backend. */

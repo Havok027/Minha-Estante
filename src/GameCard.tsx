@@ -20,10 +20,18 @@ interface Props {
   view: ShelfView;
   onOpen: OpenFn;
   footer?: FooterKeys;
+  /** Seleção em lote ligada: o toque marca/desmarca em vez de abrir o jogo. */
+  selecting?: boolean;
+  selected?: boolean;
+}
+
+/** Caixa de marcação da seleção em lote (canto superior direito). */
+function Check({ on }: { on: boolean }) {
+  return <span className={on ? "ms-bcheck on" : "ms-bcheck"}>{on ? "✓" : ""}</span>;
 }
 
 /** Card da estante: capa da Steam com a fita da plataforma por cima (ou a lombada, no modo Lombadas). */
-function GameCardBase({ g, view, onOpen, footer }: Props) {
+function GameCardBase({ g, view, onOpen, footer, selecting = false, selected = false }: Props) {
   const { src, onError } = useCover(g);
   const cell = useRef<HTMLDivElement>(null);
   const color = platformColor(g.platform);
@@ -32,17 +40,21 @@ function GameCardBase({ g, view, onOpen, footer }: Props) {
     onOpen(g, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
   };
 
+  const cellCls = `ms-cell${selecting ? " ms-selmode" : ""}${selected ? " ms-sel" : ""}`;
+  const okLabel = selecting ? t("batch_toggle") : t("actions");
+
   if (view === "spines") {
     const sp = SPINE_STYLE[g.platform];
     return (
-      <div className="ms-cell ms-spine-cell" data-gid={g.id} ref={cell}>
+      <div className={`${cellCls} ms-spine-cell`} data-gid={g.id} ref={cell}>
         <Focusable
           className="ms-spine"
           style={{ ["--sp-bg" as any]: sp.bg, ["--sp-fg" as any]: sp.fg }}
           onActivate={open}
-          onOKActionDescription={t("actions")}
+          onOKActionDescription={okLabel}
           {...(footer ?? {})}
         >
+          {selecting ? <Check on={selected} /> : null}
           <div className="ms-rib" style={{ background: color, fontSize: ribSize(t(`rib_${g.platform}`)), letterSpacing: 0 }}>
             {t(`rib_${g.platform}`)}
           </div>
@@ -56,8 +68,9 @@ function GameCardBase({ g, view, onOpen, footer }: Props) {
   }
 
   return (
-    <div className="ms-cell" data-gid={g.id} ref={cell}>
-      <Focusable className={g.is_live && isAchPlatinum(g) ? "ms-card plat" : "ms-card"} onActivate={open} onOKActionDescription={t("actions")} {...(footer ?? {})}>
+    <div className={cellCls} data-gid={g.id} ref={cell}>
+      <Focusable className={g.is_live && isAchPlatinum(g) ? "ms-card plat" : "ms-card"} onActivate={open} onOKActionDescription={okLabel} {...(footer ?? {})}>
+        {selecting ? <Check on={selected} /> : null}
         <div className="ms-rib" style={{ background: color }}>
           {t(`rib_${g.platform}`)}
         </div>
@@ -88,6 +101,9 @@ const GameCard = memo(
   (a, b) =>
     a.onOpen === b.onOpen &&
     a.view === b.view &&
+    a.footer === b.footer &&
+    a.selecting === b.selecting &&
+    a.selected === b.selected &&
     (a.g === b.g ||
       (a.g.id === b.g.id &&
         a.g.name === b.g.name &&
