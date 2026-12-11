@@ -99,6 +99,17 @@ class Plugin:
     async def set_platform(self, game_id, platform):
         return await self._run(db.set_platform, game_id, platform)
 
+    async def batch_update(self, ids, op=None):
+        # seleção em lote: roda fora do loop (executor), a UI segue livre
+        games = await self._run(db.batch_update, list(ids or []), dict(op or {}))
+        need = [
+            int(g["id"]) for g in games
+            if g.get("status") and g.get("appid") is not None and g.get("hltb_source") is None
+        ]
+        if need and (op or {}).get("status"):
+            self._start_job(need)  # quem entrou na estante já busca o HLTB, como no set_status
+        return games
+
     async def reorder_games(self, ids):
         return await self._run(db.reorder, list(ids or []))
 

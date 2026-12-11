@@ -439,6 +439,59 @@ def set_platform(conn: sqlite3.Connection, game_id: int, platform: str) -> Optio
     return get_game(conn, game_id)
 
 
+BATCH_MAX = 1000
+
+
+def _batch_ids(ids: Any) -> List[int]:
+    """Ids únicos e positivos, na ordem recebida, até BATCH_MAX."""
+    out: List[int] = []
+    seen = set()
+    for raw in ids or []:
+        try:
+            n = int(raw)
+        except (TypeError, ValueError):
+            continue
+        if n > 0 and n not in seen:
+            seen.add(n)
+            out.append(n)
+        if len(out) >= BATCH_MAX:
+            break
+    return out
+
+
+def batch_update(conn: sqlite3.Connection, ids: Any, op: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Seleção em lote (Minha coleção e Baú): estado, plataforma ou "Tirar da estante" para vários jogos.
+
+    op = {"status": str} e/ou {"platform": str}, ou {"off_shelf": True}. Tudo é validado antes de gravar:
+    um valor inválido não muda nenhum jogo. Zerei não rebaixa um Platinado. Devolve os jogos alterados.
+    """
+    op = dict(op or {})
+    game_ids = _batch_ids(ids)
+    off = bool(op.get("off_shelf"))
+    status = _norm_status(op.get("status")) if op.get("status") else None
+    platform = op.get("platform") or None
+    if platform is not None and platform not in PLATFORMS:
+        raise ValueError(f"plataforma inválida: {platform}")
+    if not game_ids or not (off or status or platform):
+        return []
+    out: List[Dict[str, Any]] = []
+    for gid in game_ids:
+        game = get_game(conn, gid)
+        if game is None:
+            continue
+        if off:
+            set_status(conn, gid, None)
+            game = dismiss_candidate(conn, gid)  # igual ao "Tirar da estante" de um jogo só
+        else:
+            if status and not (status == "finished" and game.get("status") == "platinum"):
+                game = set_status(conn, gid, status)
+            if platform and game is not None and game.get("platform") != platform:
+                game = set_platform(conn, gid, platform)
+        if game is not None:
+            out.append(game)
+    return out
+
+
 def set_cover(conn: sqlite3.Connection, game_id: int, url: Optional[str]) -> Optional[Dict[str, Any]]:
     """Guarda (ou remove, com None) o endereço da capa personalizada."""
     conn.execute("UPDATE games SET cover_url=? WHERE id=?", (url or None, game_id))

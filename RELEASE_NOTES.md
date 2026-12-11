@@ -1,6 +1,6 @@
-## v0.17.25
-- Desisti automático por abandono: Jogando sem abrir há 30 dias e Quero zerar sem abrir há 60 dias vão para Desisti sozinhos, com notificação da Steam. Os dias contam da última vez que o jogo foi aberto, de quando você definiu o estado ou da atualização, o que for mais recente; jogos que já estavam na estante não vão todos de uma vez.
-- Voltou a jogar 2 h (valor da regra do Jogando) depois de ir para Desisti: o jogo volta para Jogando.
-- Jogos ignorados, Zerado, Platinado, Live service e jogos manuais não vão para Desisti sozinhos.
-- Configurar regras reorganizado: "Filtro automático" separado de "Sugestões da Sala de decisão" e dividido em tópicos (Jogando, Quero zerar, Desisti), cada regra com liga/desliga e seus valores. Todos os valores são ajustáveis; guia prático e textos atualizados.
-- "Jogo novo já aberto" ganhou liga/desliga próprio, separado de "Jogou X h em Y dias".
+## v0.17.26
+- Seleção em lote em Minha coleção e no Baú: segure uma capa (dedo ou botão A) para ligar a seleção e marcar o jogo. Toque rápido continua abrindo o jogo; com a seleção ligada, cada toque marca ou desmarca.
+- Barra no topo com o número de jogos selecionados, "Selecionar todos" e "Desmarcar todos".
+- Painel "Ações em lote" no lugar do painel lateral: estados (Jogando, Zerei, Platinado, Quero zerar, Live service, Desisti), Plataforma, "Tirar da estante" (pede confirmação no segundo toque), "Aplicar em lote" e "Cancelar seleção". B também cancela.
+- As mudanças são salvas de uma vez, sem travar a tela. Zerei não rebaixa jogos platinados, e quem entra na estante já busca o tempo do HLTB.
+- Na ordem manual, segurar e arrastar continua mudando a posição das capas.
