@@ -1,6 +1,7 @@
 import { addEventListener, removeEventListener, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
 import { collectAchievements } from "./achievements";
+import { disposeDream } from "./dreamStore";
 import { cleanIds } from "./batchLogic";
 import type { BatchOp } from "./batchLogic";
 import {
@@ -345,5 +346,6 @@ export function disposeStore(): void {
   removeEventListener("hltb_progress", onProgress);
   removeEventListener("hltb_done", onDone);
   removeEventListener("tags_done", onDone);
+  disposeDream();
   cancelSync();
 }

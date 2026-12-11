@@ -18,13 +18,15 @@ interface BtnProps {
   icon?: ReactNode;
   /** X/Y do rodapé da estante também com o foco neste botão. */
   footer?: FooterKeys;
+  /** Tom do botão no painel lateral: ação principal (ciano), alerta (âmbar escuro) ou destaque azul. */
+  tone?: "primary" | "warn" | "blue";
 }
 
 /** Botão padrão (vidro + foco luminoso) para QAM e modais: no lugar do ButtonItem, que não recebe o estilo de foco. */
-export function GButton({ children, onClick, disabled, on, autoFocus, style, label, wide, icon, footer }: BtnProps) {
+export function GButton({ children, onClick, disabled, on, autoFocus, style, label, wide, icon, footer, tone }: BtnProps) {
   return (
     <DialogButton
-      className={`ms-own ms-glow${wide ? " ms-opt" : ""}${on ? " ms-on" : ""}`}
+      className={`ms-own ms-glow${wide ? " ms-opt" : ""}${on ? " ms-on" : ""}${tone ? ` ms-tone-${tone}` : ""}`}
       {...(autoFocus ? ({ autoFocus: true } as any) : {})}
       disabled={disabled}
       aria-label={label}

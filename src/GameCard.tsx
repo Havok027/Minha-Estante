@@ -43,6 +43,31 @@ function GameCardBase({ g, view, onOpen, footer, selecting = false, selected = f
   const cellCls = `ms-cell${selecting ? " ms-selmode" : ""}${selected ? " ms-sel" : ""}`;
   const okLabel = selecting ? t("batch_toggle") : t("actions");
 
+  if (view === "list") {
+    return (
+      <div className={`${cellCls} ms-list-cell`} data-gid={g.id} ref={cell}>
+        <Focusable className="ms-lrow" onActivate={open} onOKActionDescription={okLabel} {...(footer ?? {})}>
+          {selecting ? <Check on={selected} /> : null}
+          <div className="ms-lcover" style={{ background: `linear-gradient(160deg, ${color}, #14181f)` }}>
+            {src ? <img src={src} loading="lazy" decoding="async" alt="" onError={onError} /> : null}
+          </div>
+          <div className="ms-ltxt">
+            <b>{g.name}</b>
+            <span>
+              <i className="ms-lrib" style={{ background: color }}>{t(`rib_${g.platform}`)}</i>
+              {g.is_live ? " ♾️" : ""} {formatHours(g.playtime_min)}
+            </span>
+          </div>
+          {g.status ? (
+            <span className="ms-lstatus" style={{ background: STATUS_COLORS[g.status], color: statusFg(g.status) }}>
+              {t(`st_${g.status}`)}
+            </span>
+          ) : null}
+        </Focusable>
+      </div>
+    );
+  }
+
   if (view === "spines") {
     const sp = SPINE_STYLE[g.platform];
     return (

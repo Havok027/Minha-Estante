@@ -1,5 +1,5 @@
 /** Abas do plugin e a ordem padrão (a mesma lista vale no backend, em db.TAB_IDS). */
-export const DEFAULT_TABS = ["overview", "decide", "all", "library"];
+export const DEFAULT_TABS = ["overview", "decide", "all", "library", "dream"];
 
 /** Lê a ordem salva (JSON); ignora ids inválidos e repetidos e põe no fim os que faltam. Qualquer erro volta ao padrão. */
 export function normalizeTabOrder(raw: unknown): string[] {

@@ -59,10 +59,10 @@ test("a estante liga o rodapé nos cards, na grade, na busca, nas visualizaçõe
   // v0.17.26: a grade recebe o rodapé com o B da seleção em lote (keys = footer + cancelar)
   assert.ok(shelf.includes('"flow-children": "grid" } as any)} {...(keys ?? {})}'));
   assert.ok(shelf.includes('"flow-children": "horizontal" } as any)} {...(footer ?? {})}'));
-  assert.ok(shelf.includes("onClick={a.run} footer={footer}"));
+  assert.ok(shelf.includes("onClick={a.run} footer={footer}")); // v0.17.29: seguido de tone (ação principal e alerta)
   assert.ok(src("GameCard.tsx").includes("{...(footer ?? {})}"));
   const e = src("EstantePage.tsx");
   assert.ok(e.includes('enabled: active === "all" || active === "library"'));
-  assert.ok(e.includes('saveSetting("shelf_view", shelfView === "covers" ? "spines" : "covers")'));
+  assert.ok(e.includes('saveSetting("shelf_view", nextOf(SHELF_VIEWS, shelfView))')); // v0.17.29: Capas, Lista e Lombadas
   assert.ok(e.includes("footer={footer}"));
 });

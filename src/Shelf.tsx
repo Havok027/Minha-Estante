@@ -1,7 +1,7 @@
 import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as RPointerEvent, RefObject } from "react";
-import { FaFilter, FaGripLinesVertical, FaSearch, FaSlidersH, FaSortAmountDown, FaThLarge } from "react-icons/fa";
+import type { PointerEvent as RPointerEvent, ReactNode, RefObject } from "react";
+import { FaFilter, FaGripLinesVertical, FaList, FaSearch, FaSortAmountDown, FaThLarge } from "react-icons/fa";
 import { useActions } from "./Actions";
 import { BATCH_HOLD_MS, DRAG_ARM_MS } from "./batchLogic";
 import { BatchBar, BatchPanel, cancelKeys } from "./BatchPanel";
@@ -69,6 +69,13 @@ function Gauge({ done, total }: { done: number; total: number }) {
 }
 
 const MOVE_TOL = 10;
+
+/** Modos da estante (layout aprovado): Capas, Lista e Lombadas. */
+const VIEW_BTNS: [ShelfView, ReactNode][] = [
+  ["covers", <FaThLarge key="c" />],
+  ["list", <FaList key="l" />],
+  ["spines", <FaGripLinesVertical key="s" />],
+];
 
 interface Drag {
   id: number;
@@ -250,7 +257,7 @@ function ShelfBase({
       ) : (
         <Focusable style={{ display: "contents" }} {...({ "flow-children": "grid" } as any)} {...(keys ?? {})}>
         <div
-          className="ms-grid"
+          className={view === "list" ? "ms-grid ms-grid-list" : "ms-grid"}
           key={`${lang}-${view}`}
           ref={grid}
           onPointerDown={onDown}
@@ -291,18 +298,24 @@ function ShelfBase({
         <div className="ms-side-row">
           <div className="ms-side-col">
             <b>{t("view_mode")}</b>
-            <span className="ms-side-cap">{t("view_now", { v: view === "covers" ? t("view_covers") : t("view_spines") })}</span>
+            <span className="ms-side-cap">{t("view_now", { v: t(`view_${view}`) })}</span>
           </div>
-          <Focusable className="ms-seg" {...({ "flow-children": "horizontal" } as any)} {...(footer ?? {})}>
-            <DialogButton className="ms-own" style={view === "covers" ? BTN_ON : BTN} aria-label={t("view_covers")} onClick={() => onView("covers")} {...(footer ?? {})}>
-              <FaThLarge />
-            </DialogButton>
-            <DialogButton className="ms-own" style={view === "spines" ? BTN_ON : BTN} aria-label={t("view_spines")} onClick={() => onView("spines")} {...(footer ?? {})}>
-              <FaGripLinesVertical />
-            </DialogButton>
+          <Focusable className="ms-seg ms-seg3" {...({ "flow-children": "horizontal" } as any)} {...(footer ?? {})}>
+            {VIEW_BTNS.map(([v, icon]) => (
+              <DialogButton
+                key={v}
+                className={view === v ? "ms-own ms-on" : "ms-own"}
+                style={view === v ? BTN_ON : BTN}
+                aria-label={t(`view_${v}`)}
+                onClick={() => onView(v)}
+                {...(footer ?? {})}
+              >
+                {icon}
+              </DialogButton>
+            ))}
           </Focusable>
         </div>
-        <GButton icon={<FaSlidersH />} on={tools} onClick={() => setTools((v) => !v)} footer={footer}>
+        <GButton icon={<FaSearch />} on={tools} onClick={() => setTools((v) => !v)} footer={footer}>
           {t("filter_sort")}
         </GButton>
         {tools ? (
@@ -325,7 +338,7 @@ function ShelfBase({
         ) : null}
         <div className="ms-side-rule" />
         {actions.map((a) => (
-          <GButton key={a.id} icon={a.icon} onClick={a.run} footer={footer}>
+          <GButton key={a.id} icon={a.icon} onClick={a.run} footer={footer} tone={a.id === "sync" ? "primary" : a.id === "reset_hours" ? "warn" : undefined}>
             {a.label}
           </GButton>
         ))}

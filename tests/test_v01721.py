@@ -14,9 +14,9 @@ class TabOrderTest(unittest.TestCase):
         self.assertEqual(db.normalize_tab_order(None), d)
         self.assertEqual(db.normalize_tab_order("lixo{"), d)
         self.assertEqual(db.normalize_tab_order([]), d)
-        self.assertEqual(db.normalize_tab_order(["library", "overview"]), ["library", "overview", "decide", "all"])
-        self.assertEqual(db.normalize_tab_order(["all", "all", "x", 3, "decide"]), ["all", "decide", "overview", "library"])
-        self.assertEqual(db.normalize_tab_order(json.dumps(["library", "all", "decide", "overview"])), ["library", "all", "decide", "overview"])
+        self.assertEqual(db.normalize_tab_order(["library", "overview"]), ["library", "overview", "decide", "all", "dream"])
+        self.assertEqual(db.normalize_tab_order(["all", "all", "x", 3, "decide"]), ["all", "decide", "overview", "library", "dream"])
+        self.assertEqual(db.normalize_tab_order(json.dumps(["library", "all", "decide", "overview"])), ["library", "all", "decide", "overview", "dream"])
 
     def test_persistencia(self):
         self.assertIn("tab_order", db.ALLOWED_SETTINGS)
@@ -24,8 +24,8 @@ class TabOrderTest(unittest.TestCase):
             path = os.path.join(tmp, "t.db")
             db.init_db(path)
             conn = db.connect(path)
-            self.assertEqual(db.set_tab_order(conn, ["library", "bad", "overview"]), ["library", "overview", "decide", "all"])
-            self.assertEqual(json.loads(db.get_settings(conn)["tab_order"]), ["library", "overview", "decide", "all"])
+            self.assertEqual(db.set_tab_order(conn, ["library", "bad", "overview"]), ["library", "overview", "decide", "all", "dream"])
+            self.assertEqual(json.loads(db.get_settings(conn)["tab_order"]), ["library", "overview", "decide", "all", "dream"])
             db.set_setting(conn, "tab_order", "corrompido")  # valor inválido cai no padrão
             self.assertEqual(json.loads(db.get_settings(conn)["tab_order"]), list(db.TAB_IDS))
             conn.execute("UPDATE settings SET value='x' WHERE key='tab_order'")

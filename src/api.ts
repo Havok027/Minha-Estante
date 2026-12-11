@@ -1,4 +1,5 @@
 import type { BatchOp } from "./batchLogic";
+import type { DreamItem, PricePoint } from "./dreamLogic";
 import type { ApiStatus, Grid } from "./coverLogic";
 import type { GenreStats, HoursDetail, Recap } from "./insightLogic";
 import { callable } from "@decky/api";
@@ -17,6 +18,19 @@ export const setStatus = callable<[id: number, status: Status | null], Game | nu
 export const setPlatform = callable<[id: number, platform: Platform], Game | null>("set_platform");
 /** Seleção em lote: estado, plataforma ou tirar da estante de vários jogos numa chamada (devolve os alterados). */
 export const batchUpdate = callable<[ids: number[], op: BatchOp], Game[]>("batch_update");
+/** Meu Sonho (preços do GG.deals e da Steam, com cache em disco no backend). */
+export interface DreamList {
+  items: DreamItem[];
+  has_key: boolean;
+  region: string;
+  busy: boolean;
+}
+export const dreamList = callable<[], DreamList>("dream_list");
+export const dreamAdd = callable<[appid: number, name: string], DreamItem>("dream_add");
+export const dreamRemove = callable<[appid: number], boolean>("dream_remove");
+export const dreamHistory = callable<[appid: number], PricePoint[]>("dream_history");
+export const dreamSearch = callable<[term: string], { items: { appid: number; name: string }[]; error: string | null }>("dream_search");
+export const dreamRefresh = callable<[force: boolean], { started: boolean }>("dream_refresh");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
 export const resetProgress = callable<[wipeHours: boolean], number>("reset_progress");
 export const getHardware = callable<[], string>("get_hardware");

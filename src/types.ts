@@ -148,7 +148,8 @@ export const PLATFORMS: { id: Platform; color: string }[] = [
 export const platformColor = (id: Platform): string =>
   PLATFORMS.find((p) => p.id === id)?.color ?? "#666d78";
 
-export type ShelfView = "covers" | "spines";
+export type ShelfView = "covers" | "list" | "spines";
+export const SHELF_VIEWS: ShelfView[] = ["covers", "list", "spines"];
 
 /** Código curto da plataforma, usado na fita da lombada. */
 export const PLATFORM_CODES: Record<Platform, string> = {

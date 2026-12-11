@@ -8,10 +8,10 @@ const src = (f) => fs.readFileSync(path.join(__dirname, "../src", f), "utf8");
 test("ordem das abas: validação e movimento", () => {
   assert.deepStrictEqual(normalizeTabOrder(undefined), DEFAULT_TABS);
   assert.deepStrictEqual(normalizeTabOrder("x{"), DEFAULT_TABS);
-  assert.deepStrictEqual(normalizeTabOrder('["library","library","zz","overview"]'), ["library", "overview", "decide", "all"]);
-  assert.deepStrictEqual(moveTab(DEFAULT_TABS, 0, 1), ["decide", "overview", "all", "library"]);
+  assert.deepStrictEqual(normalizeTabOrder('["library","library","zz","overview"]'), ["library", "overview", "decide", "all", "dream"]);
+  assert.deepStrictEqual(moveTab(DEFAULT_TABS, 0, 1), ["decide", "overview", "all", "library", "dream"]);
   assert.deepStrictEqual(moveTab(DEFAULT_TABS, 0, -1), DEFAULT_TABS);
-  assert.deepStrictEqual(moveTab(DEFAULT_TABS, 3, 1), DEFAULT_TABS);
+  assert.deepStrictEqual(moveTab(DEFAULT_TABS, 4, 1), DEFAULT_TABS);
 });
 
 test("ordem das abas ligada na página, no QAM e no backend", () => {

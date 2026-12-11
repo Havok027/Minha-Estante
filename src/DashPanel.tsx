@@ -14,6 +14,7 @@ import { formatHours } from "./logic";
 import NextGame from "./NextGame";
 import RatioChart from "./RatioChart";
 import VideosWidget from "./VideosWidget";
+import DreamWidget from "./DreamWidget";
 import Ring from "./Ring";
 import { saveSetting, useGames, useSettings } from "./store";
 import { ACCENT, BTN, BTN_ON, LIVE_COLOR, LIVE_ICON, STATUS_COLORS, STATUS_ICONS } from "./theme";
@@ -22,7 +23,7 @@ import type { Dashboard, Game, Period } from "./types";
 import type { PickKey } from "./Dashboard";
 import { GButton, Skin } from "./ui";
 
-type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip" | "videos" | "styles";
+type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip" | "videos" | "styles" | "dream";
 interface Item {
   id: WId;
   size: string; // "colunas x linhas"
@@ -42,12 +43,14 @@ const SIZES: Record<WId, string[]> = {
   strip: ["4x3", "4x2"],
   videos: ["4x2", "2x2", "2x3"],
   styles: ["4x2", "2x2", "2x3"],
+  dream: ["4x2", "4x3", "2x3"],
 };
 
 /** Ordem pensada para leitura: metas e relação no topo, depois horas, números rápidos, listas e vídeos. */
 const DEFAULT_LAYOUT: Item[] = [
   { id: "goal", size: "2x2" },
   { id: "ratio", size: "2x2" },
+  { id: "dream", size: "4x2" },
   { id: "styles", size: "4x2" },
   { id: "chart", size: "4x2" },
   { id: "hours", size: "1x1" },
@@ -76,6 +79,7 @@ const wName = (id: WId): string =>
     strip: t("strip_title"),
     videos: t("videos_widget"),
     styles: t("styles_title"),
+    dream: t("dream_widget"),
   })[id];
 
 /** Lê o layout salvo; sem nada salvo usa o padrão. Ignora widgets e tamanhos desconhecidos.
@@ -100,6 +104,12 @@ function loadLayout(raw: string | undefined): Item[] {
       const at = out.findIndex((x) => x.id === "chart");
       out.splice(at < 0 ? out.length : at, 0, { id: "styles", size: "4x2" });
       seen.add("styles");
+    }
+    if (!seen.has("dream") && !(parsed?.v >= 4)) {
+      // v0.17.29: Meu Sonho entra uma vez, logo abaixo da meta e da relação
+      const at = out.findIndex((x) => x.id === "ratio");
+      out.splice(at < 0 ? 0 : at + 1, 0, { id: "dream", size: "4x2" });
+      seen.add("dream");
     }
     if (legacy) {
       for (const id of ["ratio", "videos"] as WId[]) if (!seen.has(id)) out.push({ id, size: SIZES[id][0] });
@@ -152,6 +162,7 @@ interface Ctx {
 
 function renderWidget(id: WId, c: Ctx): ReactNode {
   const { d, games, period, size, refDate } = c;
+  if (id === "dream") return <DreamWidget size={size} />;
   if (id === "goal") {
     const now = new Date(refDate.year, refDate.month - 1, 1);
     const title =
@@ -324,7 +335,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
   const d = useDashboard(period, offset);
   const layout = useMemo(() => loadLayout(settings.dash_layout), [settings.dash_layout]);
 
-  const save = (next: Item[]) => void saveSetting("dash_layout", JSON.stringify({ v: 3, items: next }));
+  const save = (next: Item[]) => void saveSetting("dash_layout", JSON.stringify({ v: 4, items: next }));
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= layout.length) return;

@@ -17,6 +17,8 @@ import { toaster } from "@decky/api";
 import { openCover } from "./GameMenu";
 import { useCover } from "./cover";
 import VideosModal from "./VideosModal";
+import { DreamDetail } from "./DreamPage";
+import { dreamItem, useDream } from "./dreamStore";
 import { changePlatform, removeGame, takeOffShelf, useGames } from "./store";
 import { CSS_ALL } from "./styles";
 import { BTN, STATUS_COLORS, statusBtn } from "./theme";
@@ -191,6 +193,7 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
             selected={game.platform}
             onChange={(p) => void changePlatform(game.id, p)}
           />
+          <DreamButton appid={game.appid} />
         </div>
         <Focusable className="ms-col" {...({ "flow-children": "vertical" } as any)}>
           <Focusable className="ms-win-row post" {...({ "flow-children": "horizontal" } as any)}>
@@ -274,5 +277,17 @@ export default function GameWindow({ id, from, closeModal: closeProp }: Props) {
         </Focusable>
       </div>
     </div>
+  );
+}
+
+/** Jogo também no Meu Sonho: abre os preços e o gráfico de 6 meses (Loja Oficial x Keyshop). */
+function DreamButton({ appid }: { appid: number | null }) {
+  useDream();
+  const it = dreamItem(appid);
+  if (!it) return null;
+  return (
+    <DialogButton className="ms-own" style={BTN} onClick={() => showModal(<DreamDetail appid={it.appid} />)}>
+      {t("dream_prices")} · {t("tab_dream")}
+    </DialogButton>
   );
 }

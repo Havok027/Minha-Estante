@@ -6,7 +6,7 @@ import { CSS_ALL } from "./styles";
 import { DEFAULT_TABS, moveTab, normalizeTabOrder } from "./tabOrder";
 import { BTN, BTN_ON } from "./theme";
 
-const NAME: Record<string, string> = { overview: "overview", decide: "to_decide", all: "tab_shelf", library: "tab_library" };
+const NAME: Record<string, string> = { overview: "overview", decide: "to_decide", all: "tab_shelf", library: "tab_library", dream: "tab_dream" };
 
 /** Ordem das abas: ▲ ▼ move a aba; a ordem é salva no backend e vale na tela e em L1/R1. */
 export default function TabOrderModal({ closeModal }: { closeModal?: () => void }) {
