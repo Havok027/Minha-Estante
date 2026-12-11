@@ -83,7 +83,7 @@ export default function GameDetail({ game }: { game: Game }) {
           <i style={{ transform: `scaleX(${achPct})`, background: "#dfe6ee" }} />
         </div>
       ) : null}
-      <StatusButtons game={game} list={list} />
+      <StatusButtons game={game} list={list} grid2 />
       <DialogButton
         className="ms-own"
         style={BTN}

@@ -17,14 +17,16 @@ interface Props {
   game: Game;
   list: Status[];
   wrap?: boolean;
+  /** 2 colunas x 2 linhas (menu rápido), para o nome não ser cortado */
+  grid2?: boolean;
   autoFocus?: boolean;
 }
 
 /** Botões de estado, no mesmo formato em todas as telas. Platinado também conta como Zerei. */
-export default function StatusButtons({ game, list, wrap, autoFocus }: Props) {
+export default function StatusButtons({ game, list, wrap, grid2, autoFocus }: Props) {
   useLang();
   return (
-    <Focusable className={wrap ? "ms-btnrow wrap" : "ms-btnrow"} {...({ "flow-children": "horizontal" } as any)}>
+    <Focusable className={grid2 ? "ms-btnrow g2" : wrap ? "ms-btnrow wrap" : "ms-btnrow"} {...({ "flow-children": grid2 ? "grid" : "horizontal" } as any)}>
       {list.map((s, i) => {
         const active = game.status === s || (s === "finished" && game.status === "platinum");
         const color = STATUS_COLORS[s];

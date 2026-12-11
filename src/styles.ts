@@ -868,6 +868,8 @@ const CSS_V01711 = `
 .ms-rvm .ms-rvb-reset.ms-armed { background: linear-gradient(135deg, #c2410c, #9a2f0a) !important; border-color: #fdba74 !important; color: #fff !important; box-shadow: 0 0 14px rgba(251,146,60,.65) !important; }
 .ms-rvm .ms-rvb-close { background: linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.04)) !important; border-color: rgba(255,255,255,.22) !important; color: #e6e9f2 !important; }
 .ms-rvm .ms-rvb.gpfocus, .ms-rvm .ms-rvb:focus-visible, .ms-rvm .ms-rvo.gpfocus, .ms-rvm .ms-rvo:focus-visible { border-color: #5fd4ff !important; box-shadow: 0 0 0 2px #5fd4ff, 0 0 18px rgba(95,212,255,.75) !important; filter: brightness(1.15); }
+/* menu rápido: estados do jogo em 2x2, sem cortar o nome (v0.17.23) */
+.ms-detail .ms-btnrow.g2 .ms-own { font-size: 14px !important; padding: 0 8px !important; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711;
