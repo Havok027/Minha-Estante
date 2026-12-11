@@ -9,7 +9,7 @@ import { GButton, Skin } from "./ui";
 /** auto = filtro automático (muda o estado); decide = sugestões de Para decidir; all = os dois (Visão geral). */
 export type RulesScope = "auto" | "decide" | "all";
 
-const AUTO_RULES = ["playing", "queue"];
+const AUTO_RULES = ["playing", "ignored", "queue"];
 const DECIDE_RULES = ["finished", "ach", "dropped", "quick"];
 
 interface Param {
@@ -27,6 +27,7 @@ interface Param {
 export const AUTO_PARAMS: Param[] = [
   { key: "rule_auto_play_h", label: "rule_p_play_h", desc: "rule_d_play_h", unit: "h", min: 1, max: 24, step: 1, def: 2 },
   { key: "rule_auto_play_days", label: "rule_p_play_days", desc: "rule_d_play_days", unit: "d", min: 1, max: 30, step: 1, def: 7 },
+  { key: "rule_ignored_h", label: "rule_p_ign_h", desc: "rule_d_ign_h", unit: "h", min: 1, max: 24, step: 1, def: 2 },
   { key: "rule_new_days", label: "rule_p_new_days", desc: "rule_d_new_days", unit: "d", min: 1, max: 90, step: 1, def: 15 },
 ];
 
@@ -83,7 +84,7 @@ function Section({ kind, rules, params }: SectionProps) {
     void saveSetting("auto_off", (off.includes(r) ? off.filter((x) => x !== r) : [...off, r]).join(","));
   const val = (key: string) => paramValue(PARAMS.find((p) => p.key === key) ?? PARAMS[0], settings[key]);
   const vars = {
-    h: val("rule_auto_play_h"), d: val("rule_auto_play_days"), n: val("rule_new_days"),
+    h: val("rule_auto_play_h"), ih: val("rule_ignored_h"), d: val("rule_auto_play_days"), n: val("rule_new_days"),
     dn: val("rule_decide_new_days"), m: val("rule_min_min"), dd: val("rule_drop_days"), dh: val("rule_drop_h"),
   };
   // título da regra no guia; "(desligada)" quando todas as chaves dela estão desligadas
@@ -97,6 +98,7 @@ function Section({ kind, rules, params }: SectionProps) {
           kind === "auto"
             ? [
                 head("g_a_playing_h", ["playing"]), t("g_a_playing_w", vars), t("g_a_playing_r"),
+                head("g_a_ign_h", ["ignored"]), t("g_a_ign_w", vars), t("g_a_ign_r"),
                 head("g_a_queue_h", ["queue"]), t("g_a_queue_w", vars), t("g_a_queue_r"),
                 `## ${t("g_a_never_h")}`, t("g_a_never_w"), t("g_a_never_r"),
               ]

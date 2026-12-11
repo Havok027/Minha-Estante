@@ -15,7 +15,7 @@ test("Configurar regras: seções separadas e escopo por tela", () => {
 
 test("cada regra liga/desliga em uma seção só", () => {
   const r = src("RulesModal.tsx");
-  assert.ok(r.includes('AUTO_RULES = ["playing", "queue"]'));
+  assert.ok(r.includes('AUTO_RULES = ["playing", "ignored", "queue"]'));
   assert.ok(r.includes('DECIDE_RULES = ["finished", "ach", "dropped", "quick"]'));
 });
 
