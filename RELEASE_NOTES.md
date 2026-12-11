@@ -1,4 +1,5 @@
-## v0.17.27
-- Horas jogadas e Mais jogados (Mês, Ano e Tudo): saltos do tempo total da Steam deixam de entrar como se fossem jogados hoje. Só conta o que cabe nas horas das últimas duas semanas informadas pela Steam; o resto é tempo antigo e fica fora dos gráficos.
-- Horas a mais já gravadas nos últimos dias são corrigidas sozinhas na próxima sincronização (só diminui, nunca soma). A regra do Jogando automático usa a mesma correção.
-- Se o aparelho não informar as horas das duas semanas, nada muda.
+## v0.17.28
+- Minha coleção e Baú no layout aprovado: painel lateral em cartão com anel de zerados ("2 / 11 jogos zerados" e a linha da meta), modo de visualização, botão "Filtrar / Ordenar" (abre ordem, filtro e busca no próprio painel) e as ações abaixo.
+- Capas com selo da plataforma e do estado em pílulas no topo e nome com horas na base.
+- Seleção em lote: rolar a lista com o dedo cancela o toque longo, então arrastar para rolar nunca marca um jogo. O menu de toque longo do sistema não aparece mais sobre as capas.
+- A seleção em lote, o painel "Ações em lote" e a troca de estado dos jogos seguem como antes.
