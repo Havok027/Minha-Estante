@@ -30,5 +30,5 @@ test("textos novos completos nos 3 idiomas", () => {
 
 test("cada valor da tela tem descrição", () => {
   const r = src("RulesModal.tsx");
-  assert.strictEqual((r.match(/desc: "rule_d_/g) || []).length, 8);
+  assert.strictEqual((r.match(/desc: "rule_d_/g) || []).length, 10);
 });

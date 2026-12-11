@@ -85,7 +85,7 @@ function notifyAutoMoves(before: Game[], after: Game[]): void {
   const prev = new Map(before.map((g) => [g.id, g]));
   const moved = after.filter((g) => {
     const old = prev.get(g.id);
-    return !!old && !!g.auto_status && old.status !== g.status && (g.status === "playing" || g.status === "queue");
+    return !!old && !!g.auto_status && old.status !== g.status && (g.status === "playing" || g.status === "queue" || g.status === "dropped");
   });
   if (moved.length === 0) return;
   const title = t("auto_moved_title");
@@ -93,7 +93,15 @@ function notifyAutoMoves(before: Game[], after: Game[]): void {
     toaster.toast({ title, body: t("auto_moved_many", { n: moved.length }) });
     return;
   }
+  const dropDays = (from: string | null | undefined): number =>
+    from === "playing"
+      ? parseInt(settings.rule_auto_drop_play_days ?? "", 10) || 30
+      : parseInt(settings.rule_auto_drop_queue_days ?? "", 10) || 60;
   for (const g of moved) {
+    if (g.status === "dropped") {
+      toaster.toast({ title, body: t("auto_dropped_one", { name: g.name, d: dropDays(prev.get(g.id)?.status) }) });
+      continue;
+    }
     const left = !!prev.get(g.id)?.hltb_dismissed && !g.hltb_dismissed;
     toaster.toast({ title, body: t(left ? "auto_moved_ignored" : "auto_moved_one", { name: g.name, status: t(`st_${g.status}`) }) });
   }

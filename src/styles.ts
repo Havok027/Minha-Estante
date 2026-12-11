@@ -870,6 +870,17 @@ const CSS_V01711 = `
 .ms-rvm .ms-rvb.gpfocus, .ms-rvm .ms-rvb:focus-visible, .ms-rvm .ms-rvo.gpfocus, .ms-rvm .ms-rvo:focus-visible { border-color: #5fd4ff !important; box-shadow: 0 0 0 2px #5fd4ff, 0 0 18px rgba(95,212,255,.75) !important; filter: brightness(1.15); }
 /* menu rápido: estados do jogo em 2x2, sem cortar o nome (v0.17.23) */
 .ms-detail .ms-btnrow.g2 .ms-own { font-size: 14px !important; padding: 0 8px !important; }
+/* regras (v0.17.25): filtro automático por tópicos, separado das sugestões */
+.ms-rules-sep { height: 1px; margin: 16px 0 10px; background: var(--ms-line); }
+.ms-rv-title.ms-rules-auto b { color: #5fd4ff; }
+.ms-rv-title.ms-rules-decide b { color: #fbbf24; }
+.ms-topic { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--ms-line); border-radius: 16px; padding: 10px 10px 12px; margin: 8px 0; background: rgba(255,255,255,.03); }
+.ms-topic-h { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+.ms-topic-h b { font-size: 15px; }
+.ms-topic-h span, .ms-topic-note { font-size: 12px; opacity: .72; line-height: 1.35; }
+.ms-topic-note { padding: 0 4px; }
+.ms-topic-rule { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1px solid var(--ms-line); }
+.ms-topic-rule:first-of-type { border-top: none; padding-top: 0; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711;

@@ -9,7 +9,14 @@ import { GButton, Skin } from "./ui";
 /** auto = filtro automático (muda o estado); decide = sugestões de Para decidir; all = os dois (Visão geral). */
 export type RulesScope = "auto" | "decide" | "all";
 
-const AUTO_RULES = ["playing", "ignored", "queue"];
+const AUTO_RULES = ["playing", "newopen", "ignored", "queue", "drop_play", "drop_queue"];
+
+/** Filtro automático separado por tópico: cada regra com os valores que ela usa. */
+const AUTO_TOPICS = [
+  { id: "playing", rules: [{ id: "playing", params: ["rule_auto_play_h", "rule_auto_play_days"] }, { id: "newopen", params: ["rule_new_days"] }, { id: "ignored", params: ["rule_ignored_h"] }] },
+  { id: "queue", rules: [{ id: "queue", params: ["rule_new_days"] }] },
+  { id: "drop", rules: [{ id: "drop_play", params: ["rule_auto_drop_play_days"] }, { id: "drop_queue", params: ["rule_auto_drop_queue_days"] }] },
+];
 const DECIDE_RULES = ["finished", "ach", "dropped", "quick"];
 
 interface Param {
@@ -28,6 +35,8 @@ export const AUTO_PARAMS: Param[] = [
   { key: "rule_auto_play_h", label: "rule_p_play_h", desc: "rule_d_play_h", unit: "h", min: 1, max: 24, step: 1, def: 2 },
   { key: "rule_auto_play_days", label: "rule_p_play_days", desc: "rule_d_play_days", unit: "d", min: 1, max: 30, step: 1, def: 7 },
   { key: "rule_ignored_h", label: "rule_p_ign_h", desc: "rule_d_ign_h", unit: "h", min: 1, max: 24, step: 1, def: 2 },
+  { key: "rule_auto_drop_play_days", label: "rule_p_dropplay", desc: "rule_d_dropplay", unit: "d", min: 10, max: 365, step: 5, def: 30 },
+  { key: "rule_auto_drop_queue_days", label: "rule_p_dropqueue", desc: "rule_d_dropqueue", unit: "d", min: 15, max: 720, step: 15, def: 60 },
   { key: "rule_new_days", label: "rule_p_new_days", desc: "rule_d_new_days", unit: "d", min: 1, max: 90, step: 1, def: 15 },
 ];
 
@@ -84,7 +93,7 @@ function Section({ kind, rules, params }: SectionProps) {
     void saveSetting("auto_off", (off.includes(r) ? off.filter((x) => x !== r) : [...off, r]).join(","));
   const val = (key: string) => paramValue(PARAMS.find((p) => p.key === key) ?? PARAMS[0], settings[key]);
   const vars = {
-    h: val("rule_auto_play_h"), ih: val("rule_ignored_h"), d: val("rule_auto_play_days"), n: val("rule_new_days"),
+    h: val("rule_auto_play_h"), ih: val("rule_ignored_h"), dp: val("rule_auto_drop_play_days"), dq: val("rule_auto_drop_queue_days"), d: val("rule_auto_play_days"), n: val("rule_new_days"),
     dn: val("rule_decide_new_days"), m: val("rule_min_min"), dd: val("rule_drop_days"), dh: val("rule_drop_h"),
   };
   // título da regra no guia; "(desligada)" quando todas as chaves dela estão desligadas
@@ -98,8 +107,11 @@ function Section({ kind, rules, params }: SectionProps) {
           kind === "auto"
             ? [
                 head("g_a_playing_h", ["playing"]), t("g_a_playing_w", vars), t("g_a_playing_r"),
+                head("g_a_new_h", ["newopen"]), t("g_a_new_w", vars), t("g_a_new_r"),
                 head("g_a_ign_h", ["ignored"]), t("g_a_ign_w", vars), t("g_a_ign_r"),
                 head("g_a_queue_h", ["queue"]), t("g_a_queue_w", vars), t("g_a_queue_r"),
+                head("g_a_dropplay_h", ["drop_play"]), t("g_a_dropplay_w", vars), t("g_a_dropplay_r", vars),
+                head("g_a_dropqueue_h", ["drop_queue"]), t("g_a_dropqueue_w", vars), t("g_a_dropqueue_r", vars),
                 `## ${t("g_a_never_h")}`, t("g_a_never_w"), t("g_a_never_r"),
               ]
             : [
@@ -119,18 +131,49 @@ function Section({ kind, rules, params }: SectionProps) {
   };
   return (
     <>
-      <div className="ms-rv-title">
+      <div className={`ms-rv-title ms-rules-${kind}`}>
         <b>{t(`rules_sec_${kind}`)}</b>
         <span>{t(`rules_sec_${kind}_sub`)}</span>
       </div>
-      {rules.map((r) => (
-        <GButton key={r} wide on={!off.includes(r)} onClick={() => flip(r)}>
-          {off.includes(r) ? "○" : "●"} {t(`rule_${r}`, vars)}
-        </GButton>
-      ))}
-      {params.map((p) => (
-        <ParamRow key={p.key} p={p} />
-      ))}
+      {kind === "auto" ? (
+        <>
+          {AUTO_TOPICS.map((tp) => (
+            <div key={tp.id} className="ms-topic">
+              <div className="ms-topic-h">
+                <b>{t(`rules_topic_${tp.id}`)}</b>
+                <span>{t(`rules_topic_${tp.id}_sub`)}</span>
+              </div>
+              {tp.rules.map((r) => (
+                <div key={r.id} className="ms-topic-rule">
+                  <GButton wide on={!off.includes(r.id)} onClick={() => flip(r.id)}>
+                    {off.includes(r.id) ? "○" : "●"} {t(`rule_${r.id}`, vars)}
+                  </GButton>
+                  {r.params.map((k) => (
+                    <ParamRow key={k} p={PARAMS.find((p) => p.key === k) ?? PARAMS[0]} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className="ms-topic">
+            <div className="ms-topic-h">
+              <b>{t("g_a_never_h")}</b>
+            </div>
+            <div className="ms-topic-note">{t("g_a_never_w")}</div>
+          </div>
+        </>
+      ) : (
+        <>
+          {rules.map((r) => (
+            <GButton key={r} wide on={!off.includes(r)} onClick={() => flip(r)}>
+              {off.includes(r) ? "○" : "●"} {t(`rule_${r}`, vars)}
+            </GButton>
+          ))}
+          {params.map((p) => (
+            <ParamRow key={p.key} p={p} />
+          ))}
+        </>
+      )}
       <GButton wide style={statusBtn("#fbbf24", true, "#2b2000")} onClick={guide}>
         💡 {t("rules_guide")}
       </GButton>
@@ -160,6 +203,7 @@ export default function RulesModal({ closeModal, scope = "all" }: { closeModal?:
           <span>{t("rules_hint")}</span>
         </div>
         {scope !== "decide" ? <Section kind="auto" rules={AUTO_RULES} params={AUTO_PARAMS} /> : null}
+        {scope === "all" ? <div className="ms-rules-sep" /> : null}
         {scope !== "auto" ? <Section kind="decide" rules={DECIDE_RULES} params={DECIDE_PARAMS} /> : null}
         <GButton onClick={() => closeModal?.()}>{t("win_close")}</GButton>
       </Skin>
