@@ -198,6 +198,11 @@ def merge(gg: Optional[Dict[str, Any]], steam: Optional[Dict[str, Any]]) -> Dict
 
 def ensure(conn) -> None:
     conn.executescript(SCHEMA)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(dream)")}
+    for c in ("cover", "header"):  # v0.17.31: endereços das capas (jogos novos da Steam usam caminho com hash)
+        if c not in cols:
+            conn.execute(f"ALTER TABLE dream ADD COLUMN {c} TEXT")
+    conn.commit()
 
 
 def _day(ts: int) -> str:
@@ -329,6 +334,10 @@ def _cached_gg(conn_factory: Callable[[], Any], ids: List[int]) -> Dict[int, Dic
 
 def refresh(conn_factory: Callable[[], Any], key: str, region: str, force: bool, fetch: Fetch = default_fetch) -> Dict[str, Any]:
     """Atualiza os preços vencidos (ou todos, com force). Roda numa thread; o banco é aberto só para ler e gravar."""
+    try:
+        refresh_assets(conn_factory, region, fetch, force)  # capas: independente do preço, nunca derruba a atualização
+    except Exception:  # noqa: BLE001
+        pass
     conn = conn_factory()
     try:
         ids = stale_ids(conn, force)
@@ -413,6 +422,84 @@ def fetch_names(appids: List[int], region: str, fetch: Fetch = default_fetch) ->
             except (TypeError, ValueError):
                 continue
     return {k: v for k, v in out.items() if v}
+
+
+ASSET_HOST = "https://shared.akamai.steamstatic.com/store_item_assets/"
+ASSET_BATCH = 50
+
+
+def _asset_url(fmt: Any, name: Any) -> Optional[str]:
+    if not isinstance(fmt, str) or not isinstance(name, str) or not name:
+        return None
+    return ASSET_HOST + fmt.replace("${FILENAME}", name).lstrip("/")
+
+
+def fetch_assets(appids: List[int], region: str, fetch: Fetch = default_fetch) -> Dict[int, Dict[str, str]]:
+    """Endereços reais das capas pela loja da Steam (jogos novos têm caminho com hash e não existem na CDN antiga).
+    Só entram no resultado os appids cujo lote respondeu: \"\" = a Steam respondeu e não tem capa; ausente = tentar depois."""
+    cc = STEAM_CC.get(norm_region(region), norm_region(region)).upper()
+    out: Dict[int, Dict[str, str]] = {}
+    ids = clean_ids(appids)
+    for i in range(0, len(ids), ASSET_BATCH):
+        chunk = ids[i : i + ASSET_BATCH]
+        payload = json.dumps(
+            {"ids": [{"appid": a} for a in chunk], "context": {"language": "portuguese", "country_code": cc},
+             "data_request": {"include_assets": True}},
+            separators=(",", ":"),
+        )
+        try:
+            resp = fetch(f"{STORE_ITEMS}?{urllib.parse.urlencode({'input_json': payload})}", None)
+        except DreamError:
+            continue
+        items = ((resp or {}).get("response") or {}).get("store_items") if isinstance(resp, dict) else None
+        if not isinstance(resp, dict) or items is None:
+            continue
+        for a in chunk:
+            out[a] = {"cover": "", "header": ""}
+        for it in items or []:
+            try:
+                a = int(it.get("appid") or it.get("id"))
+            except (TypeError, ValueError):
+                continue
+            assets = it.get("assets") if isinstance(it, dict) else None
+            if not isinstance(assets, dict) or a not in out:
+                continue
+            fmt = assets.get("asset_url_format")
+            out[a] = {
+                "cover": _asset_url(fmt, assets.get("library_capsule")) or "",
+                "header": _asset_url(fmt, assets.get("header")) or "",
+            }
+    return out
+
+
+_assets_try = 0.0  # última tentativa: sem resposta da Steam, só tenta de novo depois de 1 h (ou com "Atualizar preços")
+ASSET_RETRY_S = 3600
+
+
+def refresh_assets(conn_factory: Callable[[], Any], region: str, fetch: Fetch = default_fetch, force: bool = False) -> int:
+    """Completa as capas que faltam (uma busca por jogo, guardada no banco). Falha de rede deixa para a próxima vez."""
+    global _assets_try
+    if not force and time.time() - _assets_try < ASSET_RETRY_S:
+        return 0
+    conn = conn_factory()
+    try:
+        ids = [int(r[0]) for r in conn.execute("SELECT appid FROM dream WHERE cover IS NULL LIMIT 100")]
+    finally:
+        conn.close()
+    if not ids:
+        return 0
+    _assets_try = time.time()
+    found = fetch_assets(ids, region, fetch)
+    if not found:
+        return 0
+    conn = conn_factory()
+    try:
+        for a, v in found.items():
+            conn.execute("UPDATE dream SET cover=?, header=? WHERE appid=?", (v["cover"], v["header"], a))
+        conn.commit()
+    finally:
+        conn.close()
+    return len(found)
 
 
 def pending_ids(conn, appids: List[int], manual: bool = False) -> List[int]:
