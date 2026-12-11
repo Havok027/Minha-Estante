@@ -43,14 +43,14 @@ const SIZES: Record<WId, string[]> = {
   strip: ["4x3", "4x2"],
   videos: ["4x2", "2x2", "2x3"],
   styles: ["4x2", "2x2", "2x3"],
-  dream: ["4x2", "4x3", "2x3"],
+  dream: ["4x3", "2x3"],
 };
 
 /** Ordem pensada para leitura: metas e relação no topo, depois horas, números rápidos, listas e vídeos. */
 const DEFAULT_LAYOUT: Item[] = [
   { id: "goal", size: "2x2" },
   { id: "ratio", size: "2x2" },
-  { id: "dream", size: "4x2" },
+  { id: "dream", size: "4x3" },
   { id: "styles", size: "4x2" },
   { id: "chart", size: "4x2" },
   { id: "hours", size: "1x1" },
@@ -108,7 +108,7 @@ function loadLayout(raw: string | undefined): Item[] {
     if (!seen.has("dream") && !(parsed?.v >= 4)) {
       // v0.17.29: Meu Sonho entra uma vez, logo abaixo da meta e da relação
       const at = out.findIndex((x) => x.id === "ratio");
-      out.splice(at < 0 ? 0 : at + 1, 0, { id: "dream", size: "4x2" });
+      out.splice(at < 0 ? 0 : at + 1, 0, { id: "dream", size: "4x3" });
       seen.add("dream");
     }
     if (legacy) {

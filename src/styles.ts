@@ -987,7 +987,7 @@ export const CSS_DREAM = `
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ms-dlink.ms-own { width: auto !important; min-width: 0 !important; height: 30px !important; min-height: 30px !important; padding: 0 12px !important; font-size: 12px !important; }
 .ms-dempty { padding: 40px 20px; text-align: center; opacity: .75; }
-.ms-dcard .ms-cover { top: 0; }
+.ms-dmcard .ms-cover { top: 0; }
 .ms-drib { position: absolute; top: 8px; right: 8px; z-index: 3; font-size: 10px; font-weight: 800; letter-spacing: .3px; padding: 2px 7px; border-radius: 5px;
   background: rgba(40,120,200,.9); color: #fff; text-transform: uppercase; }
 .ms-dprice { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; display: flex; flex-direction: column; gap: 2px; padding: 5px 8px; border-radius: 8px;
@@ -1016,25 +1016,6 @@ export const CSS_DREAM = `
 .ms-pc-leg { display: flex; gap: 14px; justify-content: flex-end; font-size: 11px; opacity: .8; flex-wrap: wrap; }
 .ms-pc-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .ms-pc-empty { padding: 26px 0; text-align: center; font-size: 12px; opacity: .6; }
-.ms-dw { display: flex; gap: 14px; height: 100%; box-sizing: border-box; }
-.ms-dw-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.ms-dw-head { display: flex; gap: 10px; align-items: center; }
-.ms-dw-head > div { display: flex; flex-direction: column; gap: 4px; }
-.ms-dw-ico { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(79,179,255,.14); color: #6fd0ff; }
-.ms-dw-tag { font-size: 11px; color: #8fd0ff; padding: 2px 8px; border-radius: 6px; background: rgba(79,179,255,.12); align-self: flex-start; }
-.ms-dw-list { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.ms-dw-row.ms-own { display: flex !important; align-items: center; gap: 10px; width: 100% !important; height: auto !important; min-height: 0 !important; padding: 6px 8px !important;
-  border-radius: 10px !important; background: rgba(255,255,255,.04) !important; border: 1px solid rgba(255,255,255,.1) !important; text-align: left; }
-.ms-dw-row.ms-own.ms-on, .ms-dw-row.ms-own.gpfocus { border-color: #5fd0ff !important; box-shadow: 0 0 10px rgba(95,208,255,.35) !important; }
-.ms-dw-row img { width: 80px; height: 37px; object-fit: cover; border-radius: 6px; flex: none; }
-.ms-dw-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ms-dw-txt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ms-dw-prices { display: flex; align-items: flex-end; gap: 8px; font-size: 13px; font-weight: 700; }
-.ms-dw-prices span { display: flex; flex-direction: column; }
-.ms-dw-prices small { font-size: 10px; font-weight: 500; opacity: .6; }
-.ms-dw-prices .key { color: #4ade80; }
-.ms-dw-prices i { font-style: normal; font-size: 10px; opacity: .5; padding-bottom: 2px; }
-.ms-dw-prices em { font-style: normal; font-size: 10px; margin-left: 4px; padding: 0 4px; border-radius: 4px; background: rgba(74,222,128,.18); }
 
 /* v0.17.30: filtros do painel lateral com o visual do botão "Filtrar / Ordenar" (neutro, sem borda roxa) */
 .ms-sidecard .ms-tools { padding: 0; background: transparent; gap: 8px; }
@@ -1051,6 +1032,52 @@ export const CSS_DREAM = `
 .ms-dstatus .ok, .ms-dtest.ok { color: #6fe8a0; }
 .ms-dstatus .warn, .ms-dtest.warn { color: #f1c27a; }
 .ms-dtest { font-size: 13px; padding: 2px 6px; }
+
+/* v0.17.31: widget Meu Sonho dimensionado para 4x3 (cabe sem cortar), tocável e com o gráfico do jogo selecionado */
+.ms-dw { display: flex; gap: 12px; height: 100%; box-sizing: border-box; padding: 10px !important; }
+.ms-dw * { box-sizing: border-box; }
+.ms-dw-col { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ms-dw-head { display: flex; gap: 10px; align-items: center; flex: none; }
+.ms-dw-head > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ms-dw-head b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-dw-ico { width: 34px; height: 34px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(79,179,255,.14); color: #6fd0ff; }
+.ms-dw-tag { font-size: 11px; color: #8fd0ff; padding: 1px 8px; border-radius: 6px; background: rgba(79,179,255,.12); align-self: flex-start; }
+.ms-dw-list { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.ms-dw-row { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-height: 0; max-height: 64px; padding: 5px 8px; border-radius: 10px; cursor: pointer;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); }
+.ms-dw-row.ms-on { border-color: #5fd0ff; background: rgba(95,208,255,.09); }
+.ms-dw-row.gpfocus, .ms-dw-row.gpfocuswithin { border-color: #5fd0ff; box-shadow: 0 0 0 2px #5fd0ff, 0 0 12px rgba(95,208,255,.5); }
+.ms-dw-cov { position: relative; flex: none; width: 88px; height: 41px; border-radius: 6px; overflow: hidden; background: #14181f; }
+.ms-dw-cov img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-dw-cov .ms-ph { font-size: 9px; padding: 2px; text-align: center; line-height: 1.1; overflow: hidden; }
+.ms-dw-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ms-dw-txt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-dw-prices { display: flex; align-items: flex-end; gap: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ms-dw-prices span { display: flex; flex-direction: column; line-height: 1.15; }
+.ms-dw-prices small { font-size: 10px; font-weight: 500; opacity: .6; }
+.ms-dw-prices .key { color: #4ade80; }
+.ms-dw-prices i { font-style: normal; font-size: 10px; opacity: .5; padding-bottom: 2px; }
+.ms-dw-prices em { font-style: normal; font-size: 10px; margin-left: auto; padding: 1px 5px; border-radius: 4px; background: rgba(74,222,128,.18); color: #4ade80; }
+.ms-dw-btn.ms-own { flex: none; width: 100% !important; height: 36px !important; min-height: 36px !important; margin: 0 !important; padding: 0 12px !important; font-size: 13px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; }
+.ms-dw-detail .ms-dblock.compact { flex: 1 1 0; min-height: 0; gap: 6px; }
+.ms-dw .ms-dblock-head { flex: none; gap: 10px; }
+.ms-dw .ms-dblock.compact .ms-dblock-cover { width: 104px; }
+.ms-dw .ms-dblock-info { gap: 4px; min-width: 0; }
+.ms-dw .ms-dblock-info b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ms-dw .ms-dpill { font-size: 11px; padding: 2px 6px; }
+.ms-dw .ms-dpill.low { font-size: 12px; }
+.ms-dpill.cut { color: #6ff0a0; border-color: rgba(61,220,132,.45); background: rgba(61,220,132,.08); }
+.ms-dw .ms-dchart { flex: 1 1 0; min-height: 0; padding: 6px 10px; display: flex; flex-direction: column; overflow: hidden; }
+.ms-dw .ms-dchart-t { font-size: 12px; margin-bottom: 2px; flex: none; }
+.ms-dw .ms-pc { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.ms-dw .ms-pc svg { flex: 1 1 0; min-height: 0; width: 100%; height: 100%; }
+.ms-dw .ms-pc-leg { flex: none; font-size: 10px; }
+.ms-dw .ms-dmuted { flex: none; font-size: 10px; }
+
+/* v0.17.31: grade e card do Meu Sonho com nomes próprios (antes reaproveitavam ms-dgrid e ms-dcard, do Painel e da Sala de decisão) */
+.ms-dmgrid { }
+.ms-dmcard { padding: 0; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK + CSS_DREAM;

@@ -55,7 +55,7 @@ test("Meu Sonho: ligado na aba, no Painel, no jogo e no painel lateral", () => {
   const page = src("EstantePage.tsx");
   assert.ok(page.includes("<DreamPage />") && page.includes('"tab_dream"'));
   const dash = src("DashPanel.tsx");
-  assert.ok(dash.includes("<DreamWidget") && dash.includes("v: 4") && dash.includes('dream: ["4x2"'));
+  assert.ok(dash.includes("<DreamWidget") && dash.includes("v: 4") && dash.includes('dream: ["4x3"'));
   assert.ok(src("GameWindow.tsx").includes("<DreamDetail"));
   const w = src("DreamWidget.tsx");
   assert.ok(w.includes('requestTab("dream")') && w.includes("DreamPriceBlock"));

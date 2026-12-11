@@ -2,7 +2,7 @@ import { DialogButton, Focusable, ModalRoot, Navigation, TextField, showModal } 
 import { useMemo, useState } from "react";
 import { FaCog, FaDownload, FaHeart, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
 import { dreamSearch, dreamTest } from "./api";
-import { coverUrls, wideUrls } from "./cover";
+import DreamCover from "./DreamCover";
 import InlineDropdown from "./dropdown";
 import { DREAM_FILTERS, applyDreamFilter, atLow, filledMonths, formatMoney, keyshopCut, lowOf, monthlySeries, onSale, summary } from "./dreamLogic";
 import type { DreamFilter, DreamItem } from "./dreamLogic";
@@ -28,14 +28,6 @@ const openWeb = (url: string) => {
   Navigation.CloseSideMenus?.();
   Navigation.NavigateToExternalWeb(url);
 };
-
-/** Capa com tentativas (retrato → cabeçalho); jogos do Meu Sonho não estão na biblioteca, então vão direto à CDN. */
-function DreamCover({ appid, wide = false, name }: { appid: number; wide?: boolean; name: string }) {
-  const urls = useMemo(() => (wide ? wideUrls : coverUrls)({ id: -appid, appid, cover_url: null }), [appid, wide]);
-  const [step, setStep] = useState(0);
-  const src = urls[step];
-  return src ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setStep((n) => n + 1)} /> : <span className="ms-ph">{name}</span>;
-}
 
 /** Linha "Oficial / Keyshop" com o desconto da Keyshop sobre a Oficial. */
 function PriceLines({ it }: { it: DreamItem }) {
@@ -105,16 +97,16 @@ export default function DreamPage() {
           <div className="ms-dwarn">{errText(d.error)}</div>
         ) : null}
         {list.length ? (
-          <Focusable className="ms-grid ms-dgrid" {...({ "flow-children": "grid" } as any)}>
+          <Focusable className="ms-grid ms-dmgrid" {...({ "flow-children": "grid" } as any)}>
             {list.map((it) => (
               <div className="ms-cell" key={it.appid}>
                 <Focusable
-                  className="ms-card ms-dcard"
+                  className="ms-card ms-dmcard"
                   onActivate={() => showModal(<DreamDetail appid={it.appid} />)}
                   onOKActionDescription={t("dream_prices")}
                 >
                   <div className="ms-cover">
-                    <DreamCover appid={it.appid} name={it.name} />
+                    <DreamCover it={it} />
                   </div>
                   <span className="ms-drib">{t("tab_dream")}</span>
                   <PriceLines it={it} />
@@ -228,11 +220,12 @@ export function DreamPriceBlock({ it, points, failed, compact = false }: { it: D
   const series = monthlySeries(points, new Date(), { retail: it.retail, keyshop: it.keyshop });
   const low6 = lowOf(series);
   const months = filledMonths(series);
+  const cut = keyshopCut(it);
   return (
     <div className={compact ? "ms-dblock compact" : "ms-dblock"}>
       <div className="ms-dblock-head">
         <div className="ms-dblock-cover">
-          <DreamCover appid={it.appid} wide name={it.name} />
+          <DreamCover it={it} wide />
         </div>
         <div className="ms-dblock-info">
           <b>{it.name}</b>
@@ -240,7 +233,11 @@ export function DreamPriceBlock({ it, points, failed, compact = false }: { it: D
             <span className="ms-dpill off">{t("dream_official")}: {money(it.retail, it.currency)}</span>
             <span className="ms-dpill key">{t("dream_keyshop")}: {money(it.keyshop, it.currency)}</span>
           </div>
-          <span className="ms-dpill low">{t("dream_low6")}: {money(low6, it.currency)}</span>
+          <div className="ms-dpills">
+            <span className="ms-dpill low">{t("dream_low6")}: {money(low6, it.currency)}</span>
+            {cut !== null ? <span className="ms-dpill cut">{cut}%</span> : null}
+            {(it.steam_discount ?? 0) > 0 ? <span className="ms-dpill off">Steam -{it.steam_discount}%</span> : null}
+          </div>
           {!compact && (it.low_retail !== null || it.low_keyshop !== null) ? (
             <span className="ms-dmuted">
               {t("dream_low_all")}: {money(it.low_retail, it.currency)} · {money(it.low_keyshop, it.currency)}

@@ -5,12 +5,12 @@ import type { MonthPoint } from "./dreamLogic";
 export const C_RETAIL = "#4fb3ff";
 export const C_KEYSHOP = "#3ddc84";
 
-const W = 560;
-const H = 190;
 const PAD = { l: 64, r: 14, t: 12, b: 26 };
 
 /** Linhas de 6 meses: Loja Oficial x Keyshop mais barata (SVG puro, sem biblioteca). Mês sem dado vira lacuna. */
 export default function PriceChart({ series, currency, compact = false }: { series: MonthPoint[]; currency: string | null; compact?: boolean }) {
+  const W = compact ? 460 : 560;
+  const H = compact ? 150 : 190;
   const vals = series.flatMap((m) => [m.retail, m.keyshop]).filter((v): v is number => typeof v === "number");
   if (!vals.length) return <div className="ms-pc-empty">{t("dream_no_history")}</div>;
   let lo = Math.min(...vals);
@@ -63,7 +63,7 @@ export default function PriceChart({ series, currency, compact = false }: { seri
         <span><i style={{ background: C_RETAIL }} />{t("dream_official_store")}</span>
         <span><i style={{ background: C_KEYSHOP }} />{t("dream_keyshop_best")}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={t("dream_history_title")}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={compact ? "xMidYMid meet" : "none"} role="img" aria-label={t("dream_history_title")}>
         {ticks.map((v, i) => (
           <g key={i}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.08)" />

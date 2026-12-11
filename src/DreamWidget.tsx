@@ -1,26 +1,31 @@
-import { DialogButton, Focusable } from "@decky/ui";
+import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
 import { FaBullseye, FaTag } from "react-icons/fa";
 import { formatMoney, keyshopCut, topDeals } from "./dreamLogic";
 import { useDream, useDreamHistory } from "./dreamStore";
-import { DreamPriceBlock } from "./DreamPage";
-import { coverUrls } from "./cover";
+import { DreamDetail, DreamPriceBlock } from "./DreamPage";
+import DreamCover from "./DreamCover";
 import { localeTag, t, useLang } from "./i18n";
 import { requestTab } from "./store";
-import { GButton } from "./ui";
 
 const money = (v: number | null, cur: string | null) => formatMoney(v, cur, localeTag());
 
-/** Widget do Painel "Meu Sonho · Radar de Preços": melhores ofertas e o gráfico do jogo escolhido. */
+/** Widget do Painel "Meu Sonho · Radar de Preços": melhores ofertas à esquerda; à direita, o jogo selecionado com o gráfico dele. */
 export default function DreamWidget({ size }: { size: string }) {
   useLang();
   const d = useDream();
-  const deals = useMemo(() => topDeals(d.items, size.endsWith("x3") ? 4 : 3), [d.items, size]);
+  const deals = useMemo(() => topDeals(d.items, 3), [d.items]);
   const [sel, setSel] = useState<number | null>(null);
   const cur = deals.find((x) => x.appid === sel) ?? deals[0] ?? null;
   const { points, failed } = useDreamHistory(cur?.appid ?? null);
   const wide = size.startsWith("4");
   const open = () => requestTab("dream");
+  // toque/A: 1º seleciona o jogo (a direita mostra os dados dele); no já selecionado abre a janela de preços
+  const pick = (appid: number) => {
+    if (!wide) return open();
+    if (cur?.appid === appid && sel === appid) return void showModal(<DreamDetail appid={appid} />);
+    setSel(appid);
+  };
 
   return (
     <div className={wide ? "ms-panel ms-dw wide" : "ms-panel ms-dw"}>
@@ -36,15 +41,16 @@ export default function DreamWidget({ size }: { size: string }) {
           <Focusable className="ms-dw-list" {...({ "flow-children": "vertical" } as any)}>
             {deals.map((it) => {
               const cut = keyshopCut(it);
-              const src = coverUrls({ id: -it.appid, appid: it.appid, cover_url: null })[1];
               return (
-                <DialogButton
+                <Focusable
                   key={it.appid}
-                  className={cur?.appid === it.appid ? "ms-own ms-dw-row ms-on" : "ms-own ms-dw-row"}
-                  onClick={() => (wide ? setSel(it.appid) : open())}
+                  className={cur?.appid === it.appid ? "ms-dw-row ms-on" : "ms-dw-row"}
+                  onActivate={() => pick(it.appid)}
+                  onClick={() => pick(it.appid)}
                   onGamepadFocus={() => wide && setSel(it.appid)}
+                  onOKActionDescription={t("dream_prices")}
                 >
-                  <img src={src} alt="" loading="lazy" />
+                  <span className="ms-dw-cov"><DreamCover it={it} wide /></span>
                   <div className="ms-dw-txt">
                     <b>{it.name}</b>
                     <div className="ms-dw-prices">
@@ -56,25 +62,27 @@ export default function DreamWidget({ size }: { size: string }) {
                       <span className="key">
                         <small>{t("dream_keyshop")}</small>
                         {money(it.keyshop, it.currency)}
-                        {cut !== null ? <em>{cut}%</em> : null}
                       </span>
+                      {cut !== null ? <em>{cut}%</em> : null}
                     </div>
                   </div>
-                </DialogButton>
+                </Focusable>
               );
             })}
           </Focusable>
         ) : (
-          <div className="ms-res">{d.loaded ? t("dream_empty_short") : "…"}</div>
+          <div className="ms-res ms-dw-list">{d.loaded ? t("dream_empty_short") : "…"}</div>
         )}
-        <GButton onClick={open}>{t("dream_see_all", { n: d.items.length })}</GButton>
+        <DialogButton className="ms-own ms-glow ms-dw-btn" onClick={open}>
+          {t("dream_see_all", { n: d.items.length })}
+        </DialogButton>
       </div>
       {wide && cur ? (
-        <div className="ms-dw-col">
+        <div className="ms-dw-col ms-dw-detail">
           <DreamPriceBlock it={cur} points={points} failed={failed} compact />
-          <GButton tone="primary" onClick={open}>
+          <DialogButton className="ms-own ms-glow ms-dw-btn" onClick={open}>
             {t("dream_open_tab")} →
-          </GButton>
+          </DialogButton>
         </div>
       ) : null}
     </div>

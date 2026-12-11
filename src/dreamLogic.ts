@@ -17,6 +17,8 @@ export interface DreamItem {
   url: string | null;
   checked_at: number;
   error: string | null;
+  cover?: string | null; // capa retrato real da Steam (caminho com hash)
+  header?: string | null; // capa larga real da Steam
 }
 
 export interface PricePoint {
