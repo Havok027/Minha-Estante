@@ -5,6 +5,7 @@ import sqlite3
 import time
 from typing import Any, Callable, Dict, List, Optional
 
+import dream
 import estimate
 
 SCHEMA_VERSION = 10
@@ -16,8 +17,8 @@ PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
                     "rule_auto_play_h", "rule_auto_play_days", "rule_ignored_h", "rule_auto_drop_play_days", "rule_auto_drop_queue_days", "rule_new_days", "rule_min_min", "rule_drop_days",
-                    "rule_drop_h", "rule_decide_new_days", "video_music_src", "tab_order")
-TAB_IDS = ("overview", "decide", "all", "library")  # ordem padrão das abas
+                    "rule_drop_h", "rule_decide_new_days", "video_music_src", "tab_order", "gg_key", "gg_region")
+TAB_IDS = ("overview", "decide", "all", "library", "dream")  # ordem padrão das abas
 RECENT_DAYS = 7
 AUTO_PLAY_MIN = 120  # minutos jogados nos últimos 7 dias para ir sozinho a "Jogando"
 
@@ -125,6 +126,7 @@ def init_db(path: str) -> None:
     try:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        dream.ensure(conn)  # Meu Sonho: lista e histórico de preços
         _migrate(conn)
         conn.execute(
             "INSERT INTO settings(key, value) VALUES('schema_version', ?)"

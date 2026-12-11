@@ -23,6 +23,7 @@ import estimate  # noqa: E402
 import hardware  # noqa: E402
 import jobs  # noqa: E402
 import media  # noqa: E402
+import dream  # noqa: E402
 import sgdb  # noqa: E402
 import stats  # noqa: E402
 import tagsjob  # noqa: E402
@@ -39,6 +40,7 @@ class Plugin:
     _tags_job: Optional["asyncio.Task[Any]"] = None
     _cover_slots: Optional["asyncio.Semaphore"] = None
     _hardware: Optional[str] = None
+    _dream_job: Optional["asyncio.Task[Any]"] = None
 
     # ---- infraestrutura
     def _db_path(self) -> str:
@@ -326,13 +328,70 @@ class Plugin:
 
         return await self._run(work)
 
+    # ---- Meu Sonho (preços: GG.deals + Steam)
+    def _dream_cfg(self):
+        def work(conn):
+            st = db.get_settings(conn)
+            return (st.get("gg_key") or "").strip(), dream.norm_region(st.get("gg_region"))
+
+        return self._run(work)
+
+    async def dream_list(self):
+        items = await self._run(dream.list_items)
+        key, region = await self._dream_cfg()
+        busy = self._dream_job is not None and not self._dream_job.done()
+        return {"items": items, "has_key": bool(key), "region": region, "busy": busy}
+
+    async def dream_add(self, appid, name):
+        item = await self._run(dream.add, appid, name)
+        self._dream_start(False)  # o jogo novo ainda não tem preço: busca já
+        return item
+
+    async def dream_remove(self, appid):
+        return await self._run(dream.remove, appid)
+
+    async def dream_history(self, appid):
+        return await self._run(dream.history, appid)
+
+    async def dream_search(self, term):
+        _, region = await self._dream_cfg()
+        try:
+            return {"items": await asyncio.to_thread(dream.search_steam, term, region), "error": None}
+        except dream.DreamError as e:
+            return {"items": [], "error": str(e)}
+
+    async def dream_refresh(self, force=False):
+        return {"started": self._dream_start(bool(force))}
+
+    def _dream_start(self, force: bool) -> bool:
+        if self._dream_job is not None and not self._dream_job.done():
+            return False
+        self._dream_job = asyncio.create_task(self._dream_loop(force))
+        return True
+
+    async def _dream_loop(self, force: bool, delay: float = 0) -> None:
+        try:
+            if delay:
+                await asyncio.sleep(delay)
+            key, region = await self._dream_cfg()
+            path = self._db_path()
+            res = await asyncio.to_thread(dream.refresh, lambda: db.connect(path), key, region, force)
+            await decky.emit("dream_updated", res)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001  (rede, banco ocupado: a lista segue com o cache)
+            decky.logger.error(f"Meu Sonho: falha ao atualizar preços: {e}")
+            await decky.emit("dream_updated", {"updated": 0, "error": "internal"})
+
     # ---- ciclo de vida
     async def _main(self):
         await asyncio.to_thread(db.init_db, self._db_path())
+        # preços vencidos (TTL de 6 h) atualizam sozinhos, sem pesar a abertura do Steam
+        self._dream_job = asyncio.create_task(self._dream_loop(False, delay=45))
         decky.logger.info("Minha Estante iniciado")
 
     async def _unload(self):
-        for job in (self._job, self._tags_job):
+        for job in (self._job, self._tags_job, self._dream_job):
             if job is not None and not job.done():
                 job.cancel()
         decky.logger.info("Minha Estante descarregado")
