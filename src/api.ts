@@ -16,6 +16,7 @@ export const setStatus = callable<[id: number, status: Status | null], Game | nu
 export const setPlatform = callable<[id: number, platform: Platform], Game | null>("set_platform");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
 export const resetProgress = callable<[wipeHours: boolean], number>("reset_progress");
+export const getHardware = callable<[], string>("get_hardware");
 export const getReview = callable<[id: number], Record<string, number[] | string> | null>("get_review");
 export const saveReview = callable<
   [id: number, data: Record<string, number[] | string>],

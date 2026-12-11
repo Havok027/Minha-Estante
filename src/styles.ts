@@ -845,6 +845,29 @@ const CSS_V01711 = `
 .ms-tord-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 48px 48px; gap: 8px; align-items: center; }
 .ms-tord-n { text-align: center; font-weight: 800; opacity: .7; }
 .ms-tord-row .ms-own { height: 40px !important; min-height: 40px !important; padding: 0 8px !important; }
+/* avaliação (v0.17.22): botões fixos na coluna da direita; só a lista rola */
+.ms-rvm { padding: 0 6px 4px; }
+.ms-rvm * { box-sizing: border-box; min-width: 0; }
+.ms-rvm-hw { text-align: center; font-size: 12px; opacity: .7; padding: 6px 8px 8px; border-bottom: 1px solid var(--ms-line); margin-bottom: 8px; letter-spacing: .2px; }
+.ms-rvm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; align-items: start; }
+.ms-rvm-side { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.ms-rvm-main { grid-column: 1; grid-row: 1; min-height: 0; }
+.ms-rvm .ms-rv-title { padding: 4px 2px 8px; }
+.ms-rvm .ms-rv-title b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2; }
+.ms-rvm .ms-rv-list { max-height: calc(100vh - 235px); overflow-y: auto; padding: 4px 6px 24px; border-radius: 18px; border: 1px solid var(--ms-line); background: rgba(8,10,22,.35); }
+.ms-rvm .ms-rv-sh { overflow-wrap: anywhere; }
+.ms-rvm .ms-rvo { width: 100% !important; display: flex !important; align-items: center; justify-content: flex-start !important; text-align: left !important; height: auto !important; min-height: 44px !important; padding: 8px 14px !important; font-size: 14px !important; white-space: normal !important; overflow-wrap: anywhere; line-height: 1.25; border-radius: 16px !important; border: 1px solid rgba(255,255,255,.2) !important; background: linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.03)) !important; color: #fff !important; }
+.ms-rvm .ms-rvo.ms-on { background: linear-gradient(135deg, rgba(47,63,152,.9), rgba(95,58,168,.85)) !important; border-color: rgba(160,175,255,.8) !important; font-weight: 700 !important; }
+.ms-rvm .ms-rvb { width: 100% !important; height: 52px !important; min-height: 52px !important; padding: 0 10px !important; display: flex !important; align-items: center; justify-content: center; border-radius: 16px !important; font-size: 15px !important; font-weight: 700 !important; white-space: nowrap; border: 1px solid transparent !important; color: #fff !important; transition: box-shadow .15s, background .15s; }
+.ms-rvm .ms-rvb-post { background: linear-gradient(135deg, rgba(60,84,140,.85), rgba(38,52,92,.85)) !important; border-color: rgba(150,175,255,.55) !important; }
+.ms-rvm .ms-rvb-post.ms-ready { background: linear-gradient(135deg, #1f9d55, #157a40) !important; border-color: #4ade80 !important; box-shadow: 0 0 12px rgba(74,222,128,.45) !important; }
+.ms-rvm .ms-rvb-save { background: linear-gradient(135deg, rgba(20,90,80,.55), rgba(15,60,56,.55)) !important; border-color: rgba(94,234,212,.4) !important; color: #b7f3e8 !important; }
+.ms-rvm .ms-rvb-save.ms-has { background: linear-gradient(135deg, rgba(20,130,112,.85), rgba(14,92,84,.85)) !important; border-color: #5eead4 !important; color: #eafffb !important; box-shadow: 0 0 10px rgba(94,234,212,.35) !important; }
+.ms-rvm .ms-rvb-reset { background: linear-gradient(135deg, rgba(120,70,50,.4), rgba(80,46,36,.4)) !important; border-color: rgba(251,146,100,.35) !important; color: #f5b79a !important; }
+.ms-rvm .ms-rvb-reset.ms-has { background: linear-gradient(135deg, rgba(150,80,52,.6), rgba(104,54,38,.6)) !important; border-color: rgba(251,146,100,.75) !important; color: #ffd2bd !important; }
+.ms-rvm .ms-rvb-reset.ms-armed { background: linear-gradient(135deg, #c2410c, #9a2f0a) !important; border-color: #fdba74 !important; color: #fff !important; box-shadow: 0 0 14px rgba(251,146,60,.65) !important; }
+.ms-rvm .ms-rvb-close { background: linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.04)) !important; border-color: rgba(255,255,255,.22) !important; color: #e6e9f2 !important; }
+.ms-rvm .ms-rvb.gpfocus, .ms-rvm .ms-rvb:focus-visible, .ms-rvm .ms-rvo.gpfocus, .ms-rvm .ms-rvo:focus-visible { border-color: #5fd4ff !important; box-shadow: 0 0 0 2px #5fd4ff, 0 0 18px rgba(95,212,255,.75) !important; filter: brightness(1.15); }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711;

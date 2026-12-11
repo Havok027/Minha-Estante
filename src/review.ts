@@ -51,6 +51,18 @@ export const SECTIONS: Section[] = [
   { id: "nota", title: "Nota Final", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] },
 ];
 
+/**
+ * Seções guardadas em ordem crescente (os índices salvos não mudam) que aparecem do maior para o menor.
+ * As de qualidade (Gráficos, Jogabilidade, Áudio, Preço, Bugs) já vão do melhor para o pior.
+ */
+const DESC = new Set(["historia", "trilha", "dificuldade", "grind", "publico", "requisitos", "tamanho", "duracao", "vicio", "replay", "nota"]);
+
+/** Índices das opções na ordem de exibição (maior → menor), na tela e no texto postado. */
+export function displayOrder(s: Section): number[] {
+  const idx = s.options.map((_, i) => i);
+  return DESC.has(s.id) ? idx.reverse() : idx;
+}
+
 export const filled = (a: Answers, s: Section): boolean => (a[s.id]?.length ?? 0) > 0;
 
 export const countFilled = (a: Answers): number => SECTIONS.filter((s) => filled(a, s)).length;
@@ -74,15 +86,16 @@ export function finalScore(a: Answers): number | null {
 }
 
 /** Texto pronto para colar na análise da Steam, com □ nas opções e ■ nas marcadas. */
-export function buildText(a: Answers, note = ""): string {
+export function buildText(a: Answers, note = "", hardware = ""): string {
   const body = SECTIONS.map((s) => {
     const marked = a[s.id] ?? [];
     const head =
       s.id === "nota"
         ? `=======《 Nota Final: ${finalScore(a) ?? "?"}/10 》=======`
         : `=======《 ${s.title} 》=======`;
-    const lines = s.options.map((o, i) => `${marked.includes(i) ? "■" : "□"} ${o}`);
+    const lines = displayOrder(s).map((i) => `${marked.includes(i) ? "■" : "□"} ${s.options[i]}`);
     return [head, ...lines].join("\n");
   }).join("\n\n");
-  return note.trim() ? `${body}\n\n=======《 Nota Pessoal 》=======\n${note.trim()}` : body;
+  const full = note.trim() ? `${body}\n\n=======《 Nota Pessoal 》=======\n${note.trim()}` : body;
+  return hardware.trim() ? `Hardware: ${hardware.trim()}\n\n${full}` : full;
 }

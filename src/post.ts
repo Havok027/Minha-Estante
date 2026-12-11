@@ -29,8 +29,8 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 /** Copia a avaliação preenchida e abre a página do jogo na Steam, onde é só colar e publicar. */
-export async function postReview(game: Game, review: Review): Promise<void> {
-  const ok = await copyText(buildText(review.answers, review.note));
+export async function postReview(game: Game, review: Review, hardware = ""): Promise<void> {
+  const ok = await copyText(buildText(review.answers, review.note, hardware));
   toaster.toast({
     title: ok ? t("review_copied") : t("review_copy_fail"),
     body: ok ? t("review_copied_body") : game.name,
