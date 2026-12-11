@@ -20,6 +20,7 @@ import avatar  # noqa: E402
 import covers  # noqa: E402
 import db  # noqa: E402
 import estimate  # noqa: E402
+import hardware  # noqa: E402
 import jobs  # noqa: E402
 import media  # noqa: E402
 import sgdb  # noqa: E402
@@ -37,6 +38,7 @@ class Plugin:
     _queued: Optional[set] = None
     _tags_job: Optional["asyncio.Task[Any]"] = None
     _cover_slots: Optional["asyncio.Semaphore"] = None
+    _hardware: Optional[str] = None
 
     # ---- infraestrutura
     def _db_path(self) -> str:
@@ -152,6 +154,15 @@ class Plugin:
         return await self._run(work)
 
     # ---- avaliação e vídeo de créditos
+    async def get_hardware(self):
+        # só para a postagem da avaliação; lido uma vez (fora do loop de eventos) e guardado
+        if Plugin._hardware is None:
+            try:
+                Plugin._hardware = await asyncio.to_thread(hardware.detect)
+            except Exception:  # noqa: BLE001
+                Plugin._hardware = ""
+        return Plugin._hardware
+
     async def get_review(self, game_id):
         return await self._run(db.get_review, int(game_id))
 
