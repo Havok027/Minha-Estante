@@ -193,6 +193,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # as regras de tags mudaram (PvP, sem modo solo): as tags são lidas de novo, dos jogos mais jogados
         conn.execute("UPDATE tags SET checked_at = 0")
         conn.execute("INSERT INTO settings(key, value) VALUES('live_status_migrated', '1')")
+    # v0.17.30: quem já estava em Desisti passa a contar no mês da última sessão (antes valia o dia do toque)
+    if conn.execute("SELECT value FROM settings WHERE key='dropped_lastplay_migrated'").fetchone() is None:
+        conn.execute(
+            "UPDATE games SET dropped_at = last_played WHERE status = 'dropped' AND last_played IS NOT NULL AND last_played > 0"
+        )
+        conn.execute("INSERT INTO settings(key, value) VALUES('dropped_lastplay_migrated', '1')")
 
 
 def run(path: str, fn: Callable[..., Any], *args: Any) -> Any:
@@ -487,7 +493,9 @@ def set_status(
             finished_at = game["last_played"] or int(time.time())
     else:
         finished_at = None
-    dropped_at = (game.get("dropped_at") or int(time.time())) if status == "dropped" else None
+    # Desisti conta no mês da última sessão do jogo (não do dia em que o botão foi tocado);
+    # sem nenhuma sessão registrada (nunca aberto), vale o dia da escolha
+    dropped_at = (game.get("dropped_at") or game["last_played"] or int(time.time())) if status == "dropped" else None
     conn.execute(
         "UPDATE games SET status=?, finished_at=?, dropped_at=?, status_at=?, auto_status=0 WHERE id=?",
         (status, finished_at, dropped_at, int(time.time()), game_id),

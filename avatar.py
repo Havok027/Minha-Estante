@@ -22,6 +22,15 @@ def _recent_id(root: str) -> str:
     return (recent or [sid for sid, _ in users] or [""])[0]
 
 
+def recent_id_at(home: str) -> str:
+    """SteamID64 do último perfil que entrou no Steam deste aparelho (loginusers.vdf)."""
+    for rel in ROOTS:
+        sid = _recent_id(os.path.join(home, rel))
+        if sid:
+            return sid
+    return ""
+
+
 def local(home: str, steamid: str = "") -> Optional[str]:
     for rel in ROOTS:
         root = os.path.join(home, rel)

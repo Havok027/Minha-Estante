@@ -340,12 +340,40 @@ class Plugin:
         items = await self._run(dream.list_items)
         key, region = await self._dream_cfg()
         busy = self._dream_job is not None and not self._dream_job.done()
-        return {"items": items, "has_key": bool(key), "region": region, "busy": busy}
+        last = await self._run(dream.last_ok)
+        return {"items": items, "has_key": bool(key), "region": region, "busy": busy, "last_ok": last}
 
     async def dream_add(self, appid, name):
         item = await self._run(dream.add, appid, name)
         self._dream_start(False)  # o jogo novo ainda não tem preço: busca já
         return item
+
+    async def dream_test(self, key="", region=""):
+        """Testa a chave (a digitada nas configurações ou a salva) sem gravar nada."""
+        saved_key, saved_region = await self._dream_cfg()
+        return await asyncio.to_thread(
+            dream.test_key, str(key or saved_key), dream.norm_region(region or saved_region)
+        )
+
+    async def dream_import(self, steamid="", manual=False):
+        """Traz a lista de desejos pública da Steam para o Meu Sonho (só o que falta e não foi removido)."""
+        sid = dream.valid_steamid(steamid)
+        if not sid:  # sem o id vindo da tela, usa o último perfil que entrou no Steam deste aparelho
+            home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+            sid = next((s for s in (avatar.recent_id_at(home),) if s), "")
+        _, region = await self._dream_cfg()
+        try:
+            ids = await asyncio.to_thread(dream.fetch_wishlist, sid)
+            if not ids:
+                return {"added": 0, "total": 0, "error": "wishlist_empty"}
+            todo = await self._run(dream.pending_ids, ids, bool(manual))
+            names = await asyncio.to_thread(dream.fetch_names, todo, region) if todo else {}
+            added = await self._run(dream.import_wishlist, todo, names) if todo else 0
+        except dream.DreamError as e:
+            return {"added": 0, "total": 0, "error": str(e)}
+        if added:
+            self._dream_start(False)  # preços dos jogos novos
+        return {"added": added, "total": len(ids), "error": None}
 
     async def dream_remove(self, appid):
         return await self._run(dream.remove, appid)

@@ -17,6 +17,9 @@ UA = "MinhaEstante/0.17 (Decky Loader)"
 GG_API = "https://api.gg.deals/v1/prices/by-steam-app-id/"
 STEAM_PRICES = "https://store.steampowered.com/api/appdetails"
 STEAM_SEARCH = "https://store.steampowered.com/api/storesearch/"
+WISHLIST_API = "https://api.steampowered.com/IWishlistService/GetWishlist/v1/"
+STORE_ITEMS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
+TEST_APPID = 220  # Half-Life 2: jogo estável para testar a chave
 REGIONS = ("au", "be", "br", "ca", "ch", "de", "dk", "es", "eu", "fi", "fr", "gb", "ie", "it", "nl", "no", "pl", "se", "us")
 STEAM_CC = {"eu": "de"}  # a Steam não tem região "eu"
 DEFAULT_REGION = "br"
@@ -38,6 +41,9 @@ CREATE TABLE IF NOT EXISTS dream (
     currency TEXT, url TEXT,
     checked_at INTEGER NOT NULL DEFAULT 0,
     error TEXT
+);
+CREATE TABLE IF NOT EXISTS dream_skip (
+    appid INTEGER PRIMARY KEY
 );
 CREATE TABLE IF NOT EXISTS dream_price (
     appid INTEGER NOT NULL,
@@ -228,6 +234,7 @@ def add(conn, appid: Any, name: Any) -> Dict[str, Any]:
         "INSERT INTO dream(appid, name, added_at) VALUES(?, ?, ?) ON CONFLICT(appid) DO UPDATE SET name=excluded.name",
         (ids[0], nm, int(time.time())),
     )
+    conn.execute("DELETE FROM dream_skip WHERE appid=?", (ids[0],))
     conn.commit()
     return get_item(conn, ids[0]) or {}
 
@@ -238,6 +245,7 @@ def remove(conn, appid: Any) -> bool:
         return False
     conn.execute("DELETE FROM dream WHERE appid=?", (ids[0],))
     conn.execute("DELETE FROM dream_price WHERE appid=?", (ids[0],))
+    conn.execute("INSERT OR IGNORE INTO dream_skip(appid) VALUES(?)", (ids[0],))  # a importação automática não traz de volta
     conn.commit()
     return True
 
@@ -352,3 +360,108 @@ def refresh(conn_factory: Callable[[], Any], key: str, region: str, force: bool,
     finally:
         conn.close()
     return {"updated": n, "error": error}
+
+
+# ------------------------------------------------- lista de desejos da Steam
+
+def valid_steamid(steamid: Any) -> str:
+    import re
+
+    sid = str(steamid or "").strip()
+    return sid if re.fullmatch(r"7656\d{13}", sid) else ""
+
+
+def fetch_wishlist(steamid: str, fetch: Fetch = default_fetch) -> List[int]:
+    """Appids da lista de desejos pública, por prioridade (sem prioridade por último, mais novos primeiro).
+    Lista privada ou vazia volta como []: a Steam responde 200 com o corpo vazio nos dois casos."""
+    sid = valid_steamid(steamid)
+    if not sid:
+        raise DreamError("no_steamid")
+    resp = fetch(f"{WISHLIST_API}?{urllib.parse.urlencode({'steamid': sid})}", None)
+    items = ((resp or {}).get("response") or {}).get("items") if isinstance(resp, dict) else None
+    rows = []
+    for it in items or []:
+        try:
+            rows.append((int(it["appid"]), int(it.get("priority") or 0), int(it.get("date_added") or 0)))
+        except (KeyError, TypeError, ValueError):
+            continue
+    rows.sort(key=lambda r: (r[1] == 0, r[1], -r[2]))
+    out: List[int] = []
+    for r in rows:
+        if r[0] > 0 and r[0] not in out:
+            out.append(r[0])
+    return out
+
+
+def fetch_names(appids: List[int], region: str, fetch: Fetch = default_fetch) -> Dict[int, str]:
+    """Nomes pela loja da Steam (IStoreBrowseService, sem chave), em lotes; lote que falhar fica sem nome."""
+    cc = STEAM_CC.get(norm_region(region), norm_region(region)).upper()
+    out: Dict[int, str] = {}
+    for i in range(0, len(appids), 50):
+        chunk = appids[i : i + 50]
+        payload = json.dumps(
+            {"ids": [{"appid": a} for a in chunk], "context": {"language": "portuguese", "country_code": cc}, "data_request": {}},
+            separators=(",", ":"),
+        )
+        try:
+            resp = fetch(f"{STORE_ITEMS}?{urllib.parse.urlencode({'input_json': payload})}", None)
+        except DreamError:
+            continue
+        for it in ((resp or {}).get("response") or {}).get("store_items") or [] if isinstance(resp, dict) else []:
+            try:
+                out[int(it.get("appid") or it.get("id"))] = str(it.get("name") or "")[:200]
+            except (TypeError, ValueError):
+                continue
+    return {k: v for k, v in out.items() if v}
+
+
+def pending_ids(conn, appids: List[int], manual: bool = False) -> List[int]:
+    """Da lista de desejos, os que ainda não estão no Meu Sonho (e que você não removeu), até caber no limite.
+    A importação manual perdoa os removidos."""
+    if manual:
+        conn.execute("DELETE FROM dream_skip")
+        conn.commit()
+    have = {int(r[0]) for r in conn.execute("SELECT appid FROM dream")}
+    skip = {int(r[0]) for r in conn.execute("SELECT appid FROM dream_skip")}
+    room = MAX_ITEMS - len(have)
+    out: List[int] = []
+    for a in appids:
+        if a in have or a in skip:
+            continue
+        if len(out) >= room:
+            break
+        out.append(a)
+    return out
+
+
+def import_wishlist(conn, appids: List[int], names: Dict[int, str]) -> int:
+    now = int(time.time())
+    n = 0
+    for a in clean_ids(appids):
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO dream(appid, name, added_at) VALUES(?, ?, ?)", (a, names.get(a) or f"App {a}", now - n)
+        )
+        n += cur.rowcount
+    # nomes que ficaram provisórios ("App 123") são completados quando a loja responde
+    for a, nm in names.items():
+        conn.execute("UPDATE dream SET name=? WHERE appid=? AND name LIKE 'App %'", (nm, a))
+    conn.commit()
+    return n
+
+
+def test_key(key: str, region: str, fetch: Fetch = default_fetch) -> Dict[str, Any]:
+    """Confere a chave do GG.deals com uma consulta mínima (1 registro do limite de 100 por minuto)."""
+    key = (key or "").strip()
+    if not key:
+        return {"ok": False, "error": "no_key"}
+    try:
+        data = fetch_gg([TEST_APPID], key, region, fetch)
+    except DreamError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "error": None, "found": TEST_APPID in data}
+
+
+def last_ok(conn) -> int:
+    """Hora da última atualização que o GG.deals respondeu sem erro (0 = nunca)."""
+    r = conn.execute("SELECT MAX(checked_at) FROM dream WHERE error IS NULL AND url IS NOT NULL").fetchone()
+    return int(r[0] or 0)
