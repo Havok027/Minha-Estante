@@ -50,6 +50,7 @@ export const setCover = callable<[id: number, url: string | null], Game | null>(
 export const deleteGame = callable<[id: number], boolean>("delete_game");
 export const getSettings = callable<[], Record<string, string>>("get_settings");
 export const setSetting = callable<[key: string, value: string], boolean>("set_setting");
+export const setTabOrder = callable<[order: string[]], string[]>("set_tab_order");
 
 export const startHltb = callable<[ids: number[]], boolean>("start_hltb");
 export const hltbSearch = callable<[query: string], HltbEntry[]>("hltb_search");

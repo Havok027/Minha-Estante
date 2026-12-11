@@ -824,6 +824,27 @@ const CSS_V01711 = `
 @keyframes ms-plat-shine { 0% { background-position: 130% 0; } 60%, 100% { background-position: -130% 0; } }
 .ms-platbadge { position: absolute; bottom: 5px; right: 6px; font-size: 12px; padding: 0 4px; border-radius: 4px; background: rgba(20,24,31,.7); opacity: .9; }
 @media (prefers-reduced-motion: reduce) { .ms-card.plat .ms-cover::after { animation: none; } }
+/* topo do Painel (v0.17.21): período em segmento, data em pílula e ações na 2ª linha */
+.ms-dp-head { row-gap: 10px; }
+.ms-dp-head .ms-dp-spacer { flex: 0 0 100%; height: 0; order: 1; }
+.ms-dp-head .ms-dp-actions { order: 2; gap: 8px; }
+.ms-dp-head .ms-own { height: 36px !important; min-height: 36px !important; }
+.ms-dp-head .ms-pseg { gap: 2px; padding: 3px; border-radius: 18px; border: 1px solid var(--ms-line); background: rgba(0,0,0,.28); }
+.ms-dp-head .ms-pseg .ms-own.ms-glow { background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important; border-radius: 15px !important; padding: 0 20px !important; height: 32px !important; min-height: 32px !important; opacity: .85; }
+.ms-dp-head .ms-pseg .ms-own.ms-glow.ms-on { background: rgba(255,255,255,.17) !important; opacity: 1; font-weight: 800 !important; }
+.ms-dp-head .ms-refnav { gap: 0; padding: 0 3px; min-width: 300px; border-radius: 18px; border: 1px solid var(--ms-line); background: rgba(255,255,255,.07); }
+.ms-dp-head .ms-refnav .ms-reflabel { flex: 1; min-width: 160px; }
+.ms-dp-head .ms-refnav .ms-own.ms-glow { background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important; padding: 0 14px !important; height: 32px !important; min-height: 32px !important; border-radius: 15px !important; font-size: 18px !important; }
+.ms-dp-head .ms-pseg .ms-own.ms-glow.gpfocus, .ms-dp-head .ms-pseg .ms-own.ms-glow:focus-visible,
+.ms-dp-head .ms-refnav .ms-own.ms-glow.gpfocus, .ms-dp-head .ms-refnav .ms-own.ms-glow:focus-visible { background: rgba(255,255,255,.22) !important; box-shadow: 0 0 0 2px #7f9bff, 0 0 14px rgba(124,140,255,.75) !important; }
+.ms-dp-head .ms-dp-actions .ms-own.ms-glow:not(.ms-rc-hl):not(.ms-on) { background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.22) !important; box-shadow: none !important; }
+.ms-dp-head .ms-dp-actions .ms-own.ms-glow.ms-rc-hl { background: linear-gradient(#141a3a, #141a3a) padding-box, linear-gradient(90deg, #59b4ff, #d08cff) border-box !important; border: 2px solid transparent !important; box-shadow: 0 0 14px rgba(110,150,255,.55) !important; font-weight: 800 !important; }
+.ms-dp-head .ms-dp-actions .ms-own.ms-glow.gpfocus, .ms-dp-head .ms-dp-actions .ms-own.ms-glow:focus-visible { box-shadow: 0 0 0 2px #7f9bff, 0 0 16px rgba(124,140,255,.8) !important; }
+/* ordem das abas (modal do menu rápido) */
+.ms-tord { display: flex; flex-direction: column; gap: 8px; padding: 4px 6px; }
+.ms-tord-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 48px 48px; gap: 8px; align-items: center; }
+.ms-tord-n { text-align: center; font-weight: 800; opacity: .7; }
+.ms-tord-row .ms-own { height: 40px !important; min-height: 40px !important; padding: 0 8px !important; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711;

@@ -1,6 +1,6 @@
 import { Navigation, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
-import { FaBookOpen, FaCog } from "react-icons/fa";
+import { FaBookOpen, FaCog, FaListOl } from "react-icons/fa";
 import { LanguagePicker, useActions } from "./Actions";
 import Dashboard from "./Dashboard";
 import GameDetail from "./GameDetail";
@@ -13,6 +13,7 @@ import { requestTab, saveSetting, scheduleSync, useGames, useSettings } from "./
 import InlineDropdown from "./dropdown";
 import { CSS_ALL } from "./styles";
 import { GButton } from "./ui";
+import TabOrderModal from "./TabOrderModal";
 import { ROUTE } from "./types";
 import type { Period } from "./types";
 
@@ -113,6 +114,11 @@ export default function QamPanel() {
             </PanelSectionRow>
             <PanelSectionRow>
               <LanguagePicker />
+            </PanelSectionRow>
+            <PanelSectionRow>
+              <GButton icon={<FaListOl />} onClick={() => showModal(<TabOrderModal />)}>
+                {t("tabs_order")}
+              </GButton>
             </PanelSectionRow>
             {actions
               .filter((a) => a.group === "settings")

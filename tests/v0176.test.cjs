@@ -7,7 +7,7 @@ test("Para decidir: estado vazio com atalhos e aba sempre visível", () => {
   const c = src("ConfirmList.tsx");
   assert.ok(c.includes("ms-empty-rich") && c.includes("syncNow()") && c.includes("<RulesModal scope=\"decide\" />"));
   assert.ok(c.includes("disabled={!ids.length}"));
-  assert.ok(src("EstantePage.tsx").includes("const TAB_IDS = BASE_TABS;"));
+  assert.ok(src("EstantePage.tsx").includes("normalizeTabOrder(settings.tab_order)"));
 });
 
 test("Ignorar vai só para o Baú e Live service é um estado", () => {

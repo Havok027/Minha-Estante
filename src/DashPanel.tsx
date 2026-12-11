@@ -354,7 +354,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
   return (
     <div className="ms-dpage">
       <div className="ms-dp-head">
-        <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>
+        <Focusable className="ms-periods ms-pseg" {...({ "flow-children": "horizontal" } as any)}>
           {PERIODS.map((p) => (
             <DialogButton
               key={p}
@@ -378,7 +378,7 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
           </Focusable>
         ) : null}
         <div className="ms-dp-spacer" />
-        <Focusable className="ms-periods" {...({ "flow-children": "horizontal" } as any)}>
+        <Focusable className="ms-periods ms-dp-actions" {...({ "flow-children": "horizontal" } as any)}>
           {edit ? (
             <>
               <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<AddWidgetModal missing={missing} onPick={addWidget} />)}>
@@ -389,8 +389,8 @@ export default function DashPanel({ period, onPeriod, offset, onOffset, onPick }
               </DialogButton>
             </>
           ) : null}
-          <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => Navigation.Navigate(RECAP_ROUTE)}>
-            🎬 {t("recap_btn")}
+          <DialogButton className="ms-own ms-glow ms-rc-hl" style={BTN} onClick={() => Navigation.Navigate(RECAP_ROUTE)}>
+            ✨ {t("recap_btn")}
           </DialogButton>
           <DialogButton className="ms-own ms-glow" style={BTN} onClick={() => showModal(<RulesModal scope="all" />)}>
             ⚙ {t("rules")}

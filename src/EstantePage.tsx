@@ -13,10 +13,11 @@ import { takePanelPeriod } from "./panelNav";
 import Shelf from "./Shelf";
 import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
 import { CSS_ALL } from "./styles";
+import { DEFAULT_TABS, normalizeTabOrder } from "./tabOrder";
 import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
 
 /** Abas: Visão geral, Para decidir, Estante (jogando, zerados, platinados, quero zerar) e Biblioteca. */
-const BASE_TABS = ["overview", "decide", "all", "library"];
+const BASE_TABS = DEFAULT_TABS;
 
 /** Guarda a aba e os filtros: a página do jogo é outra rota e, ao voltar, a estante reabre onde estava. */
 let memo = { tab: "overview", period: "month" as Period, sort: "manual" as SortMode, filter: "all" as StatusFilter, query: "" };
@@ -55,7 +56,8 @@ export default function EstantePage() {
   }, []);
 
   // "Para decidir" fica sempre visível; vazio mostra atalhos (sincronizar e regras) e o contador conta só os pendentes
-  const TAB_IDS = BASE_TABS;
+  // a ordem das abas vem das configurações (L1/R1 seguem a mesma ordem); inválida ou vazia = padrão
+  const TAB_IDS = useMemo(() => normalizeTabOrder(settings.tab_order), [settings.tab_order]);
 
   const openTarget = (id: string) => {
     const [target, f] = id.split(":");

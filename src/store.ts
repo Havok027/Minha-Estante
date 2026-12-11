@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { collectAchievements } from "./achievements";
 import {
   addManual, deleteGame, dismissCandidate, getGames, getSettings, readSteamLibrary,
-  reorderGames, resetProgress, restoreDismissed, setCover, setPlatform, setSetting, setStatus, startHltb, syncSteam,
+  reorderGames, resetProgress, restoreDismissed, setCover, setPlatform, setSetting, setStatus, setTabOrder, startHltb, syncSteam,
 } from "./api";
 import { setLanguagePref, t } from "./i18n";
 import type { LangPref } from "./i18n";
@@ -140,6 +140,13 @@ export async function removeGame(id: number): Promise<void> {
 export async function saveSetting(key: string, value: string): Promise<void> {
   await setSetting(key, value);
   settings = { ...settings, [key]: value };
+  emit();
+}
+
+/** Salva a ordem das abas (validada no backend) e atualiza a tela na hora. */
+export async function saveTabOrder(order: string[]): Promise<void> {
+  const clean = await setTabOrder(order);
+  settings = { ...settings, tab_order: JSON.stringify(clean) };
   emit();
 }
 
