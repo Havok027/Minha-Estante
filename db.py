@@ -16,7 +16,8 @@ PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
                     "rule_auto_play_h", "rule_auto_play_days", "rule_new_days", "rule_min_min", "rule_drop_days",
-                    "rule_drop_h", "rule_decide_new_days", "video_music_src")
+                    "rule_drop_h", "rule_decide_new_days", "video_music_src", "tab_order")
+TAB_IDS = ("overview", "decide", "all", "library")  # ordem padrão das abas
 RECENT_DAYS = 7
 AUTO_PLAY_MIN = 120  # minutos jogados nos últimos 7 dias para ir sozinho a "Jogando"
 
@@ -469,17 +470,39 @@ def delete_game(conn: sqlite3.Connection, game_id: int) -> bool:
 
 # ------------------------------------------------------------- configurações
 
+def normalize_tab_order(value: Any) -> List[str]:
+    """Ordem das abas segura: aceita lista ou JSON; descarta ids inválidos/repetidos e completa o que faltar."""
+    if isinstance(value, (str, bytes)):
+        try:
+            value = json.loads(value)
+        except (ValueError, TypeError):
+            return list(TAB_IDS)
+    if not isinstance(value, (list, tuple)):
+        return list(TAB_IDS)
+    out: List[str] = []
+    for item in value:
+        if isinstance(item, str) and item in TAB_IDS and item not in out:
+            out.append(item)
+    out.extend(t for t in TAB_IDS if t not in out)
+    return out
+
+
 def get_settings(conn: sqlite3.Connection) -> Dict[str, str]:
-    return {
+    out = {
         r["key"]: r["value"]
         for r in conn.execute("SELECT key, value FROM settings")
         if r["key"] in ALLOWED_SETTINGS
     }
+    if "tab_order" in out:  # valor corrompido nunca chega à tela
+        out["tab_order"] = json.dumps(normalize_tab_order(out["tab_order"]))
+    return out
 
 
 def set_setting(conn: sqlite3.Connection, key: str, value: str) -> bool:
     if key not in ALLOWED_SETTINGS:
         raise ValueError(f"configuração inválida: {key}")
+    if key == "tab_order":
+        value = json.dumps(normalize_tab_order(value))
     conn.execute(
         "INSERT INTO settings(key, value) VALUES(?, ?)"
         " ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -762,3 +785,10 @@ def save_tags(conn: sqlite3.Connection, appid: int, names: List[str], live: bool
         (int(appid), json.dumps(clean, ensure_ascii=False), 1 if live else 0, int(time.time())),
     )
     conn.commit()
+
+
+def set_tab_order(conn: sqlite3.Connection, order: Any) -> List[str]:
+    """Valida, grava (JSON em settings) e devolve a ordem final."""
+    clean = normalize_tab_order(order)
+    set_setting(conn, "tab_order", json.dumps(clean))
+    return clean

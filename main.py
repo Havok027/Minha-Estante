@@ -116,6 +116,10 @@ class Plugin:
     async def set_setting(self, key, value):
         return await self._run(db.set_setting, key, value)
 
+    async def set_tab_order(self, order):
+        # valida no backend e devolve a ordem final (fallback seguro: ordem padrão)
+        return await self._run(db.set_tab_order, order)
+
     # ---- HLTB
     async def start_hltb(self, only_ids=None):
         return self._start_job(only_ids or None)
