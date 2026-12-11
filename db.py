@@ -230,6 +230,8 @@ def _log_hours(conn: sqlite3.Connection, game_id: int, delta: int, last: int, no
     """Soma o tempo jogado desde a última sincronização no dia de hoje (gráfico de horas).
     Se passou muito tempo sem sincronizar (mais de 12 h de uma vez), usa o dia do último jogo.
     Sempre devolve False para a condição de atualização do jogo continuar sendo avaliada."""
+    if delta <= 0:
+        return False  # aumento todo retroativo: nada entra no gráfico
     stamp = last if (delta > 720 and last > 0) else now
     day = time.strftime("%Y-%m-%d", time.localtime(stamp))
     conn.execute(
@@ -242,6 +244,61 @@ def _log_hours(conn: sqlite3.Connection, game_id: int, delta: int, last: int, no
         "INSERT INTO play_log(game_id, ts, minutes) VALUES(?, ?, ?)", (game_id, int(stamp), int(delta))
     )
     return False
+
+
+RECENT_DAYS = 13  # janela segura dentro das "últimas duas semanas" da Steam
+TRIM_TOL_MIN = 30  # folga antes de cortar horas a mais
+
+
+def loggable_minutes(delta: int, recent: int) -> int:
+    """Quanto do aumento de tempo pode ir para o dia de hoje (gráfico de horas e regra do Jogando).
+
+    O total da Steam pode saltar de uma vez (dado que chegou atrasado, jogo lido com 0 h, horas de outro
+    aparelho ou de meses atrás). O que foi jogado de verdade agora nunca passa das horas das últimas
+    duas semanas informadas pela Steam (recent; -1 = campo ausente no aparelho, aí nada muda).
+    O resto é retroativo e não entra em nenhum dia."""
+    out = max(0, int(delta))
+    return min(out, recent) if recent >= 0 else out
+
+
+def _trim_recent(conn: sqlite3.Connection, game_id: int, recent: int, now: int) -> int:
+    """Corrige horas a mais já gravadas: nos últimos RECENT_DAYS dias, um jogo não pode somar mais
+    do que a Steam diz que ele foi jogado em duas semanas. Corta o excesso a partir do dia com mais horas.
+    Só reduz, nunca soma. Devolve os minutos cortados."""
+    if recent < 0:
+        return 0
+    since_day = time.strftime("%Y-%m-%d", time.localtime(now - (RECENT_DAYS - 1) * 86400))
+    rows = conn.execute(
+        "SELECT day, minutes FROM hours_log WHERE game_id=? AND day >= ? ORDER BY minutes DESC, day DESC",
+        (game_id, since_day),
+    ).fetchall()
+    excess = sum(int(r["minutes"]) for r in rows) - recent - TRIM_TOL_MIN
+    if excess <= 0:
+        return 0
+    cut = 0
+    for r in rows:
+        if excess <= 0:
+            break
+        take = min(int(r["minutes"]), excess)
+        conn.execute(
+            "UPDATE hours_log SET minutes = minutes - ? WHERE game_id=? AND day=?", (take, game_id, r["day"])
+        )
+        excess -= take
+        cut += take
+    conn.execute("DELETE FROM hours_log WHERE game_id=? AND minutes <= 0", (game_id,))
+    # mesma correção na base da regra do Jogando
+    since_ts = now - RECENT_DAYS * 86400
+    left = cut
+    for r in conn.execute(
+        "SELECT rowid, minutes FROM play_log WHERE game_id=? AND ts >= ? ORDER BY minutes DESC", (game_id, since_ts)
+    ).fetchall():
+        if left <= 0:
+            break
+        take = min(int(r["minutes"]), left)
+        conn.execute("UPDATE play_log SET minutes = minutes - ? WHERE rowid=?", (take, r["rowid"]))
+        left -= take
+    conn.execute("DELETE FROM play_log WHERE game_id=? AND minutes <= 0", (game_id,))
+    return cut
 
 
 def hours_rows(conn: sqlite3.Connection, days: int = 400) -> List[Dict[str, Any]]:
@@ -263,6 +320,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
     }
     order = _next_order(conn)
     added = updated = 0
+
     window = estimate.rule_params(get_settings(conn))["auto_play_days"] * 86400
     for it in items:
         try:
@@ -271,7 +329,9 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             minutes = max(0, int(it.get("playtime_min") or 0))
             last = max(0, int(it.get("last_played") or 0))
             bought = max(0, int(it.get("purchased") or 0))
-            recent = max(0, int(it.get("recent_min") or 0))
+            raw_recent = it.get("recent_min")
+            recent = -1 if raw_recent is None else int(raw_recent)  # -1 = a Steam não informou
+            recent = max(-1, recent)
         except (KeyError, TypeError, ValueError):
             continue
         if not name:
@@ -292,7 +352,9 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
         elif (
             minutes > row["playtime_min"]
             and (row["playtime_min"] > 0 or last >= row["added_at"] > 0)
-            and _log_hours(conn, row["id"], minutes - row["playtime_min"], last, now)
+            and _log_hours(
+                conn, row["id"], loggable_minutes(minutes - row["playtime_min"], recent), last, now
+            )
         ) or (
             row["playtime_min"] != minutes
             or row["last_played"] != last
@@ -305,7 +367,9 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             updated += 1
         # Jogo sem histórico no plugin (recém-adicionado ou depois de reiniciar) mas jogado há pouco:
         # usa o tempo das últimas duas semanas informado pela Steam como base da regra "Jogando".
-        if recent and last and not grew and now - last <= window and not conn.execute(
+        if gid and recent >= 0:
+            _trim_recent(conn, gid, recent, now)
+        if recent > 0 and last and not grew and now - last <= window and not conn.execute(
             "SELECT 1 FROM play_log WHERE game_id=? LIMIT 1", (gid,)
         ).fetchone():
             conn.execute(
