@@ -1,5 +1,5 @@
 import { DialogButton, Focusable } from "@decky/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { detailState } from "./detailNav";
 import { openGameMenu } from "./GameMenu";
 import { t, useLang } from "./i18n";
@@ -10,6 +10,7 @@ import PeriodBar from "./PeriodBar";
 import { useGames } from "./store";
 import { CSS_ALL } from "./styles";
 import { STATE_COLORS, useGenres } from "./StylesWidget";
+import { applyStylesKey, useStylesKeys } from "./stylesKeys";
 import { BTN, BTN_ON, STATUS_COLORS } from "./theme";
 
 const DOTS = ["#38bdf8", "#6b8cff", "#f59e0b", "#a855f7", "#22c55e", "#3b82f6", "#ef4444", "#f472b6", "#14b8a6", "#eab308"];
@@ -23,6 +24,8 @@ export default function StylesPage() {
   const [state, setState] = useState<GenreState | null>(null);
   const [byHours, setByHours] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useStylesKeys(root, (key) => setView((v) => applyStylesKey(v, key))); // L1/R1 período, L2/R2 mês
   const data = useGenres(view.period, view.offset);
   const list = sortGenres(data?.items ?? [], state, byHours);
   const sel: Genre | undefined = list.find((g) => g.name === picked) ?? list[0];
@@ -47,6 +50,7 @@ export default function StylesPage() {
   ];
 
   return (
+    <div ref={root} style={{ display: "contents" }}>
     <Focusable
       className="ms-full ms-glass-scope ms-sty"
       onSecondaryButton={() => setByHours(!byHours)}
@@ -137,5 +141,6 @@ export default function StylesPage() {
         </Focusable>
       </Focusable>
     </Focusable>
+    </div>
   );
 }
