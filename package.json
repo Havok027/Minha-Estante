@@ -1,7 +1,11 @@
 {
   "name": "minha-estante",
-  "version": "0.17.33",
+  "version": "0.17.34",
   "description": "Marcador dinâmico de jogos para o Decky Loader (SteamOS).",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Havok027/Minha-Estante"
+  },
   "type": "module",
   "scripts": {
     "build": "rollup -c",
