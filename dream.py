@@ -31,6 +31,9 @@ SEARCH_MAX = 8
 ITAD_API = "https://api.isthereanydeal.com"
 ITAD_SITE = "https://isthereanydeal.com/game/"
 ITAD_COUNTRY = {"eu": "DE"}
+# moeda local de cada região: o IsThereAnyDeal mistura lojas que cobram em dólar ou euro
+CURRENCY = {"au": "AUD", "br": "BRL", "ca": "CAD", "ch": "CHF", "dk": "DKK", "gb": "GBP", "no": "NOK", "pl": "PLN", "se": "SEK", "us": "USD",
+            **{r: "EUR" for r in ("be", "de", "es", "eu", "fi", "fr", "ie", "it", "nl")}}
 HIST_MONTHS = 12
 HIST_DAYS = 410  # janela pedida ao histórico: o preço vigente no começo do mês mais antigo precisa estar nela
 ALERT_REPEAT_S = 7 * 86400  # o mesmo jogo só avisa de novo depois de 7 dias (ou se o preço cair mais)
@@ -178,11 +181,24 @@ def itad_lookup(appid: int, key: str, fetch: Fetch = default_fetch) -> Dict[str,
     return {"id": str(game["id"]), "slug": str(game.get("slug") or "")}
 
 
-def pick_deals(deals: Any) -> Dict[str, Any]:
+def _cur(price: Any) -> str:
+    return str(price.get("currency") or "")[:3].upper() if isinstance(price, dict) else ""
+
+
+def region_currency(found: List[str], region: Any) -> str:
+    """Moeda a usar entre as recebidas: a da região; se nenhuma loja a usa, a mais comum. Nunca se misturam moedas."""
+    local = CURRENCY[norm_region(region)]
+    found = [c for c in found if c]
+    return local if local in found or not found else max(sorted(set(found)), key=found.count)
+
+
+def pick_deals(deals: Any, region: Any = DEFAULT_REGION) -> Dict[str, Any]:
     """Melhor preço entre todas as lojas da região (oficiais ou keyshops), com o nome da loja e o preço normal dela."""
     best: Dict[str, Any] = {"retail": None, "retail_shop": None, "regular": None, "cut": None, "currency": None}
-    for d in deals if isinstance(deals, list) else []:
-        if not isinstance(d, dict):
+    deals = [d for d in deals if isinstance(d, dict)] if isinstance(deals, list) else []
+    want = region_currency([_cur(d.get("price")) for d in deals], region)
+    for d in deals:
+        if _cur(d.get("price")) not in ("", want):
             continue
         price = d.get("price") if isinstance(d.get("price"), dict) else {}
         v = money(price.get("amount"))
@@ -236,10 +252,12 @@ def fetch_itad(ids: List[int], key: str, region: str, known: Optional[Dict[int, 
         if not gid:
             continue
         row = prices.get(gid) or {}
-        best = pick_deals(row.get("deals"))
+        best = pick_deals(row.get("deals"), region)
         hl = row.get("historyLow") if isinstance(row.get("historyLow"), dict) else {}
-        best["low_1y"] = money((hl.get("y1") or {}).get("amount")) if isinstance(hl.get("y1"), dict) else None
-        best["low_retail"] = money((hl.get("all") or {}).get("amount")) if isinstance(hl.get("all"), dict) else None
+        want = best["currency"] or CURRENCY[norm_region(region)]
+        for field, k in (("low_1y", "y1"), ("low_retail", "all")):
+            low = hl.get(k) if isinstance(hl.get(k), dict) else {}
+            best[field] = money(low.get("amount")) if _cur(low) in ("", want) else None
         base.update(best)
         base.setdefault("itad_id", gid)
     return out
@@ -269,12 +287,24 @@ def month_starts(now: int, months: int = HIST_MONTHS) -> List[Any]:
     return out
 
 
-def monthly_lows(events: Any, now: Optional[int] = None, months: int = HIST_MONTHS) -> List[Dict[str, Any]]:
+def monthly_lows(events: Any, now: Optional[int] = None, months: int = HIST_MONTHS,
+                 region: Any = DEFAULT_REGION) -> List[Dict[str, Any]]:
     """Do registro de mudanças de preço (uma linha por loja a cada mudança) tira o MENOR preço de cada mês entre todas
     as lojas. O preço que já estava valendo no começo do mês conta."""
     now = int(now or time.time())
     shops: Dict[str, List[Any]] = {}
-    for e in events if isinstance(events, list) else []:
+    events = events if isinstance(events, list) else []
+
+    def cur_of(e: Any) -> str:
+        try:
+            return _cur(e["deal"]["price"])
+        except (KeyError, TypeError):
+            return ""
+
+    want = region_currency([cur_of(e) for e in events], region)
+    for e in events:
+        if cur_of(e) not in ("", want):
+            continue
         try:
             ts = _ts(e["timestamp"])
             price = money(e["deal"]["price"]["amount"])
@@ -311,7 +341,7 @@ def fetch_history(itad_id: str, key: str, region: str, now: Optional[int] = None
     since = datetime.datetime.fromtimestamp(now - HIST_DAYS * 86400, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     q = urllib.parse.urlencode({"key": key, "id": itad_id, "country": itad_country(region), "since": since})
     resp = fetch(f"{ITAD_API}/games/history/v2?{q}", None)
-    return monthly_lows(resp, now)
+    return monthly_lows(resp, now, region=region)
 
 
 def save_history(conn, appid: int, lows: List[Dict[str, Any]], now: Optional[int] = None) -> int:
@@ -482,6 +512,10 @@ def ensure(conn) -> None:
             conn.execute(f"ALTER TABLE dream ADD COLUMN {c} {typ}")
             if c == "regular":  # preço único e 12 meses: busca o histórico de novo uma vez
                 conn.execute("UPDATE dream SET hist_at=0, checked_at=0")
+    if "cur_fix" not in cols:  # v0.17.37: apaga o histórico que misturou moedas e busca de novo
+        conn.execute("ALTER TABLE dream ADD COLUMN cur_fix INTEGER")
+        conn.execute("DELETE FROM dream_price WHERE appid IN (SELECT appid FROM dream WHERE itad_id != '')")
+        conn.execute("UPDATE dream SET hist_at=0, checked_at=0, low_1y=NULL, low_retail=NULL, alert_price=NULL WHERE itad_id != ''")
     conn.commit()
 
 
