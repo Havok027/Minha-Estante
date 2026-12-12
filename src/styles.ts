@@ -990,12 +990,6 @@ export const CSS_DREAM = `
 .ms-dmcard .ms-cover { top: 0; }
 .ms-drib { position: absolute; top: 8px; right: 8px; z-index: 3; font-size: 10px; font-weight: 800; letter-spacing: .3px; padding: 2px 7px; border-radius: 5px;
   background: rgba(40,120,200,.9); color: #fff; text-transform: uppercase; }
-.ms-dprice { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; display: flex; flex-direction: column; gap: 2px; padding: 5px 8px; border-radius: 8px;
-  background: rgba(14,16,24,.86); border: 1px solid rgba(255,255,255,.1); font-size: 11px; line-height: 1.35; }
-.ms-dprice span { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
-.ms-dprice b { font-size: 12px; }
-.ms-dcut { font-style: normal; font-weight: 800; font-size: 10px; padding: 0 4px; border-radius: 3px; background: #c43a3a; color: #fff; margin-left: auto; }
-.ms-dcut.good, .ms-dcut.sale { background: #23a55a; }
 .ms-dblock { display: flex; flex-direction: column; gap: 12px; }
 .ms-dblock-head { display: flex; gap: 14px; align-items: flex-start; }
 .ms-dblock-cover { width: 190px; aspect-ratio: 460 / 215; border-radius: 10px; overflow: hidden; flex: none; background: #14181f; }
@@ -1078,6 +1072,30 @@ export const CSS_DREAM = `
 /* v0.17.31: grade e card do Meu Sonho com nomes próprios (antes reaproveitavam ms-dgrid e ms-dcard, do Painel e da Sala de decisão) */
 .ms-dmgrid { }
 .ms-dmcard { padding: 0; }
+
+/* v0.17.31 (2): cards alinhados com o nome da loja em destaque, destaque do jogo no painel e preços do widget em colunas */
+.ms-dprice { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 3; display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; border-radius: 8px;
+  background: rgba(14,16,24,.92); border: 1px solid rgba(255,255,255,.1); }
+.ms-dprow { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.ms-dshop { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; letter-spacing: .2px; color: #9fd3ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-dprow.key .ms-dshop { color: #8be8ae; }
+.ms-dprow b { flex: none; font-size: 12px; white-space: nowrap; }
+.ms-dprow.best b { color: #4ade80; }
+.ms-dcutrib { position: absolute; top: 8px; left: 8px; z-index: 3; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 5px; background: #23a55a; color: #fff; }
+.ms-dfeat-name { font-size: 14px; font-weight: 700; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ms-dfeat-price { font-size: 30px; font-weight: 800; line-height: 1.1; color: #4ade80; }
+.ms-dfeat-row { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.ms-dfeat-shop { font-size: 13px; font-weight: 800; color: #9fd3ff; }
+.ms-dfeat-cut { font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 5px; background: #23a55a; color: #fff; }
+.ms-dw-prices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; align-items: end; }
+.ms-dw-prices span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-dw-prices small { display: block; font-size: 11px; font-weight: 800; opacity: 1; color: #9fd3ff; overflow: hidden; text-overflow: ellipsis; }
+.ms-dw-prices .key small { color: #8be8ae; }
+.ms-dw-prices .off { color: inherit; }
+.ms-dw-prices .best { color: #4ade80; }
+.ms-dw-prices em { justify-self: end; margin-left: 0; }
+.ms-dw-prices em:empty { display: none; }
+.ms-dw-row { max-height: 62px; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK + CSS_DREAM;

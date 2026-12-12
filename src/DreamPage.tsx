@@ -4,7 +4,7 @@ import { FaCog, FaDownload, FaHeart, FaPlus, FaSyncAlt, FaTrashAlt } from "react
 import { dreamSearch, dreamTest } from "./api";
 import DreamCover from "./DreamCover";
 import InlineDropdown from "./dropdown";
-import { DREAM_FILTERS, applyDreamFilter, atLow, filledMonths, formatMoney, keyshopCut, lowOf, monthlySeries, onSale, summary } from "./dreamLogic";
+import { DREAM_FILTERS, applyDreamFilter, atLow, bestCut, bestSide, filledMonths, formatMoney, keyshopCut, lowOf, monthlySeries, onSale, topDeals } from "./dreamLogic";
 import type { DreamFilter, DreamItem } from "./dreamLogic";
 import { addDream, dreamItem, importWishlist, refreshDream, removeDream, useDream, useDreamHistory } from "./dreamStore";
 import { localeTag, t, useLang } from "./i18n";
@@ -15,6 +15,9 @@ import { GButton, Skin } from "./ui";
 const REGIONS = ["br", "us", "eu", "gb", "de", "fr", "es", "it", "pl", "ca", "au"];
 const GG_HOME = "https://gg.deals/";
 const GG_API_PAGE = "https://gg.deals/api/";
+const ITAD_HOME = "https://isthereanydeal.com/";
+const ITAD_API_PAGE = "https://isthereanydeal.com/apps/my/";
+const isItad = (url: string | null) => !!url && url.includes("isthereanydeal.com");
 
 const KNOWN_ERRORS = ["bad_key", "rate_limit", "network", "no_key"];
 /** Aviso discreto: a lista segue com o último preço guardado. */
@@ -29,19 +32,19 @@ const openWeb = (url: string) => {
   Navigation.NavigateToExternalWeb(url);
 };
 
-/** Linha "Oficial / Keyshop" com o desconto da Keyshop sobre a Oficial. */
+/** Preços do card: o nome da loja em destaque (Steam, Eneba…), o mais barato em verde; colunas alinhadas. */
 function PriceLines({ it }: { it: DreamItem }) {
-  const cut = keyshopCut(it);
+  const side = bestSide(it);
+  const row = (kind: "retail" | "key", shop: string, v: number | null) => (
+    <div className={`ms-dprow ${kind}${(kind === "key" ? side === "keyshop" : side === "retail") ? " best" : ""}`}>
+      <span className="ms-dshop">{shop}</span>
+      <b>{money(v, it.currency)}</b>
+    </div>
+  );
   return (
     <div className="ms-dprice">
-      <span>
-        {t("dream_official")}: <b>{money(it.retail, it.currency)}</b>
-        {(it.steam_discount ?? 0) > 0 ? <em className="ms-dcut sale">-{it.steam_discount}%</em> : null}
-      </span>
-      <span>
-        {t("dream_keyshop")}: <b>{money(it.keyshop, it.currency)}</b>
-        {cut !== null ? <em className={cut <= -20 ? "ms-dcut good" : "ms-dcut"}>{cut}%</em> : null}
-      </span>
+      {row("retail", it.retail_shop || t("dream_official"), it.retail)}
+      {row("key", it.keyshop_shop || t("dream_keyshop"), it.keyshop)}
     </div>
   );
 }
@@ -52,14 +55,16 @@ export default function DreamPage() {
   const d = useDream();
   const [filter, setFilter] = useState<DreamFilter>("all");
   const list = useMemo(() => applyDreamFilter(d.items, filter), [d.items, filter]);
-  const sum = useMemo(() => summary(d.items), [d.items]);
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const feat = list.find((x) => x.appid === focusId) ?? topDeals(list, 1)[0] ?? list[0] ?? null;
   const counts: Record<DreamFilter, number> = {
     all: d.items.length,
     sale: d.items.filter(onSale).length,
     low: d.items.filter(atLow).length,
   };
-  const R = 40;
-  const C = 2 * Math.PI * R;
+  const featSide = feat ? bestSide(feat) : null;
+  const featPrice = feat ? (featSide === "keyshop" ? feat.keyshop : feat.retail) : null;
+  const featShop = feat ? (featSide === "keyshop" ? feat.keyshop_shop || t("dream_keyshop") : feat.retail_shop || t("dream_official")) : "";
   // confirmação de que a API responde: chave, última atualização com sucesso e a importação da lista de desejos
   const ggOk = d.has_key && !d.error && d.last_ok > 0;
   const ggLine = !d.has_key
@@ -103,11 +108,13 @@ export default function DreamPage() {
                 <Focusable
                   className="ms-card ms-dmcard"
                   onActivate={() => showModal(<DreamDetail appid={it.appid} />)}
+                  onGamepadFocus={() => setFocusId(it.appid)}
                   onOKActionDescription={t("dream_prices")}
                 >
                   <div className="ms-cover">
                     <DreamCover it={it} />
                   </div>
+                  {bestCut(it) > 0 ? <span className="ms-dcutrib">-{bestCut(it)}%</span> : null}
                   <span className="ms-drib">{t("tab_dream")}</span>
                   <PriceLines it={it} />
                 </Focusable>
@@ -120,25 +127,22 @@ export default function DreamPage() {
       </div>
       <aside className="ms-side ms-sidecard">
         <div className="ms-dhead">
-          <FaHeart /> <b>{t("tab_dream")} (GG.deals)</b>
+          <FaHeart /> <b>{t("tab_dream")}</b>
         </div>
         <div className="ms-dsum">
-          <div className="ms-dsum-t">{t("dream_best_today")}</div>
-          <div className="ms-gring">
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <g transform="rotate(-90 50 50)" fill="none" strokeWidth="9" strokeLinecap="round">
-                <circle cx="50" cy="50" r={R} stroke="rgba(120,120,90,.28)" />
-                {sum.ratio > 0 ? <circle cx="50" cy="50" r={R} stroke="#e0b860" strokeDasharray={`${C * Math.min(1, sum.ratio * 2)} ${C}`} /> : null}
-              </g>
-            </svg>
-            <div className="ms-gring-txt">
-              <div className="ms-gring-n">
-                <b className="ms-dtotal">{sum.priced ? money(sum.total, sum.currency) : "—"}</b>
+          <div className="ms-dsum-t">{t("dream_featured")}</div>
+          {feat ? (
+            <>
+              <div className="ms-dfeat-name">{feat.name}</div>
+              <div className="ms-dfeat-price">{featPrice !== null ? money(featPrice, feat.currency) : "—"}</div>
+              <div className="ms-dfeat-row">
+                {featPrice !== null ? <span className="ms-dfeat-shop">{featShop}</span> : null}
+                {bestCut(feat) > 0 ? <span className="ms-dfeat-cut">-{bestCut(feat)}%</span> : null}
               </div>
-              <div className="ms-gring-m">{t("dream_savings")}</div>
-              <div className="ms-dsave">{money(sum.savings, sum.currency)}</div>
-            </div>
-          </div>
+            </>
+          ) : (
+            <div className="ms-dmuted">—</div>
+          )}
         </div>
         <div className="ms-side-rule" />
         <div className="ms-dsub">{t("dream_filters")}</div>
@@ -166,8 +170,8 @@ export default function DreamPage() {
         <GButton icon={<FaCog />} onClick={() => showModal(<DreamSettingsModal />)}>
           {t("dream_settings")}
         </GButton>
-        <DialogButton className="ms-own ms-dattr" onClick={() => openWeb(GG_HOME)}>
-          {t("dream_attrib")}
+        <DialogButton className="ms-own ms-dattr" onClick={() => openWeb(d.source === "gg" ? GG_HOME : ITAD_HOME)}>
+          {d.source === "gg" ? t("dream_attrib") : t("dream_attrib_itad")}
         </DialogButton>
       </aside>
     </div>
@@ -196,7 +200,16 @@ export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?:
       <Skin>
         <DreamPriceBlock it={it} points={points} failed={failed} />
         <Focusable className="ms-row" {...({ "flow-children": "horizontal" } as any)}>
-          {it.url ? <GButton onClick={() => openWeb(it.url as string)}>{t("dream_open_gg")}</GButton> : null}
+          {it.url ? (
+            <GButton
+              onClick={() => {
+                closeModal?.(); // a janela não fica por cima do navegador
+                openWeb(it.url as string);
+              }}
+            >
+              {isItad(it.url) ? t("dream_open_itad") : t("dream_open_gg")}
+            </GButton>
+          ) : null}
           <GButton
             icon={<FaTrashAlt />}
             tone={armed ? "warn" : undefined}
@@ -230,13 +243,13 @@ export function DreamPriceBlock({ it, points, failed, compact = false }: { it: D
         <div className="ms-dblock-info">
           <b>{it.name}</b>
           <div className="ms-dpills">
-            <span className="ms-dpill off">{t("dream_official")}: {money(it.retail, it.currency)}</span>
-            <span className="ms-dpill key">{t("dream_keyshop")}: {money(it.keyshop, it.currency)}</span>
+            <span className="ms-dpill off">{it.retail_shop || t("dream_official")}: {money(it.retail, it.currency)}</span>
+            <span className="ms-dpill key">{it.keyshop_shop || t("dream_keyshop")}: {money(it.keyshop, it.currency)}</span>
           </div>
           <div className="ms-dpills">
             <span className="ms-dpill low">{t("dream_low6")}: {money(low6, it.currency)}</span>
-            {cut !== null ? <span className="ms-dpill cut">{cut}%</span> : null}
-            {(it.steam_discount ?? 0) > 0 ? <span className="ms-dpill off">Steam -{it.steam_discount}%</span> : null}
+            {cut !== null && cut < 0 ? <span className="ms-dpill cut">{cut}%</span> : null}
+            {(it.steam_discount ?? 0) > 0 ? <span className="ms-dpill off">{t("dream_official")} -{it.steam_discount}%</span> : null}
           </div>
           {!compact && (it.low_retail !== null || it.low_keyshop !== null) ? (
             <span className="ms-dmuted">
@@ -309,16 +322,17 @@ function DreamAddModal({ closeModal }: { closeModal?: () => void }) {
 function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
   useLang();
   const settings = useSettings();
+  const [itad, setItad] = useState(settings.itad_key ?? "");
   const [key, setKey] = useState(settings.gg_key ?? "");
   const [region, setRegion] = useState(settings.gg_region || "br");
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const runTest = async () => {
-    if (!key.trim()) return setTest({ ok: false, text: t("dream_test_no_key") });
+    if (!key.trim() && !itad.trim()) return setTest({ ok: false, text: t("dream_test_no_key") });
     setTesting(true);
     setTest(null);
     try {
-      const r = await dreamTest(key.trim(), region);
+      const r = itad.trim() ? await dreamTest(itad.trim(), region, "itad") : await dreamTest(key.trim(), region, "gg");
       setTest(r.ok ? { ok: true, text: t("dream_test_ok") } : { ok: false, text: errText(r.error ?? "network") });
     } catch {
       setTest({ ok: false, text: errText("network") });
@@ -327,6 +341,7 @@ function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
     }
   };
   const save = async () => {
+    await saveSetting("itad_key", itad.trim());
     await saveSetting("gg_key", key.trim());
     await saveSetting("gg_region", region);
     void refreshDream(true);
@@ -336,6 +351,9 @@ function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
       <Skin>
         <div className="ms-modal-label">{t("dream_settings")}</div>
+        <div className="ms-res">{t("dream_itad_help")}</div>
+        <GButton onClick={() => openWeb(ITAD_API_PAGE)}>{t("dream_get_itad")}</GButton>
+        <TextField value={itad} placeholder={t("dream_itad_key")} bIsPassword onChange={(e: { target: { value: string } }) => setItad(e.target.value)} />
         <div className="ms-res">{t("dream_key_help")}</div>
         <GButton onClick={() => openWeb(GG_API_PAGE)}>{t("dream_get_key")}</GButton>
         <TextField value={key} placeholder={t("dream_key")} bIsPassword onChange={(e: { target: { value: string } }) => setKey(e.target.value)} />

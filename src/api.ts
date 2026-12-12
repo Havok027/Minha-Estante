@@ -22,6 +22,7 @@ export const batchUpdate = callable<[ids: number[], op: BatchOp], Game[]>("batch
 export interface DreamList {
   items: DreamItem[];
   has_key: boolean;
+  source: "itad" | "gg" | null; // de onde vêm os preços
   region: string;
   busy: boolean;
   last_ok: number; // hora da última resposta sem erro do GG.deals (0 = nunca)
@@ -31,7 +32,7 @@ export const dreamAdd = callable<[appid: number, name: string], DreamItem>("drea
 export const dreamRemove = callable<[appid: number], boolean>("dream_remove");
 export const dreamHistory = callable<[appid: number], PricePoint[]>("dream_history");
 export const dreamSearch = callable<[term: string], { items: { appid: number; name: string }[]; error: string | null }>("dream_search");
-export const dreamTest = callable<[key: string, region: string], { ok: boolean; error: string | null; found?: boolean }>("dream_test");
+export const dreamTest = callable<[key: string, region: string, provider: string], { ok: boolean; error: string | null; found?: boolean }>("dream_test");
 export const dreamImport = callable<[steamid: string, manual: boolean], { added: number; total: number; error: string | null }>("dream_import");
 export const dreamRefresh = callable<[force: boolean], { started: boolean }>("dream_refresh");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");

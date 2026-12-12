@@ -17,6 +17,8 @@ export interface DreamItem {
   url: string | null;
   checked_at: number;
   error: string | null;
+  retail_shop?: string | null; // nome da loja do menor preço oficial (ex.: Steam)
+  keyshop_shop?: string | null; // nome da keyshop mais barata (ex.: Eneba)
   cover?: string | null; // capa retrato real da Steam (caminho com hash)
   header?: string | null; // capa larga real da Steam
 }
@@ -40,6 +42,18 @@ export function bestPrice(it: DreamItem): number | null {
 export function keyshopCut(it: DreamItem): number | null {
   if (it.retail === null || it.keyshop === null || it.retail <= 0) return null;
   return Math.round(((it.keyshop - it.retail) / it.retail) * 100);
+}
+
+/** Maior desconto visível no card, em % positivo: o da Steam ou o da Keyshop sobre a Oficial; 0 se nenhum. */
+export function bestCut(it: DreamItem): number {
+  const k = keyshopCut(it);
+  return Math.max(it.steam_discount ?? 0, k !== null && k < 0 ? -k : 0);
+}
+
+/** Onde está o menor preço de hoje: a Keyshop só vale se for realmente mais barata que a Oficial. */
+export function bestSide(it: DreamItem): "retail" | "keyshop" | null {
+  if (it.keyshop !== null && (it.retail === null || it.keyshop < it.retail)) return "keyshop";
+  return it.retail !== null ? "retail" : null;
 }
 
 /** Em promoção: desconto na Steam ou loja oficial abaixo do preço cheio da Steam. */

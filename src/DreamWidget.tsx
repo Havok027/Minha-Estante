@@ -1,7 +1,7 @@
 import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
 import { FaBullseye, FaTag } from "react-icons/fa";
-import { formatMoney, keyshopCut, topDeals } from "./dreamLogic";
+import { bestCut, bestSide, formatMoney, topDeals } from "./dreamLogic";
 import { useDream, useDreamHistory } from "./dreamStore";
 import { DreamDetail, DreamPriceBlock } from "./DreamPage";
 import DreamCover from "./DreamCover";
@@ -14,7 +14,7 @@ const money = (v: number | null, cur: string | null) => formatMoney(v, cur, loca
 export default function DreamWidget({ size }: { size: string }) {
   useLang();
   const d = useDream();
-  const deals = useMemo(() => topDeals(d.items, 3), [d.items]);
+  const deals = useMemo(() => topDeals(d.items, 4), [d.items]);
   const [sel, setSel] = useState<number | null>(null);
   const cur = deals.find((x) => x.appid === sel) ?? deals[0] ?? null;
   const { points, failed } = useDreamHistory(cur?.appid ?? null);
@@ -40,7 +40,8 @@ export default function DreamWidget({ size }: { size: string }) {
         {deals.length ? (
           <Focusable className="ms-dw-list" {...({ "flow-children": "vertical" } as any)}>
             {deals.map((it) => {
-              const cut = keyshopCut(it);
+              const cut = bestCut(it);
+              const side = bestSide(it);
               return (
                 <Focusable
                   key={it.appid}
@@ -54,16 +55,15 @@ export default function DreamWidget({ size }: { size: string }) {
                   <div className="ms-dw-txt">
                     <b>{it.name}</b>
                     <div className="ms-dw-prices">
-                      <span>
-                        <small>{t("dream_official")}</small>
+                      <span className={side === "retail" ? "off best" : "off"}>
+                        <small>{it.retail_shop || t("dream_official")}</small>
                         {money(it.retail, it.currency)}
                       </span>
-                      <i>vs</i>
-                      <span className="key">
-                        <small>{t("dream_keyshop")}</small>
+                      <span className={side === "keyshop" ? "key best" : "key"}>
+                        <small>{it.keyshop_shop || t("dream_keyshop")}</small>
                         {money(it.keyshop, it.currency)}
                       </span>
-                      {cut !== null ? <em>{cut}%</em> : null}
+                      <em>{cut > 0 ? `-${cut}%` : ""}</em>
                     </div>
                   </div>
                 </Focusable>
@@ -73,15 +73,17 @@ export default function DreamWidget({ size }: { size: string }) {
         ) : (
           <div className="ms-res ms-dw-list">{d.loaded ? t("dream_empty_short") : "…"}</div>
         )}
-        <DialogButton className="ms-own ms-glow ms-dw-btn" onClick={open}>
-          {t("dream_see_all", { n: d.items.length })}
+        {wide && cur ? null : (
+          <DialogButton className="ms-own ms-glow ms-dw-btn" onClick={open}>
+          {t("dream_see_all", { n: d.items.length })} →
         </DialogButton>
+        )}
       </div>
       {wide && cur ? (
         <div className="ms-dw-col ms-dw-detail">
           <DreamPriceBlock it={cur} points={points} failed={failed} compact />
           <DialogButton className="ms-own ms-glow ms-dw-btn" onClick={open}>
-            {t("dream_open_tab")} →
+            {t("dream_see_all", { n: d.items.length })} →
           </DialogButton>
         </div>
       ) : null}

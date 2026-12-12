@@ -33,3 +33,14 @@ test("gráfico compacto mantém a proporção", () => {
   const p = src("PriceChart.tsx");
   assert.ok(p.includes('"xMidYMid meet"'));
 });
+
+test("v0.17.32: um botão só no widget, 4 jogos, destaque no painel e nome da loja nos cards", () => {
+  const w = src("DreamWidget.tsx");
+  assert.equal((w.match(/ms-dw-btn/g) || []).length, 2); // um por layout (largo e estreito), nunca os dois juntos
+  assert.ok(!w.includes("dream_open_tab") && w.includes("topDeals(d.items, 4)"));
+  const page = src("DreamPage.tsx");
+  assert.ok(!page.includes("ms-gring") && page.includes("ms-dfeat-price") && page.includes("dream_featured"));
+  assert.ok(page.includes("it.retail_shop") && page.includes("it.keyshop_shop"));
+  assert.ok(/closeModal\?\.\(\);[\s\S]{0,80}openWeb\(it\.url/.test(page)); // fecha a janela antes de abrir o site
+  assert.ok(page.includes("itad_key") && page.includes('"itad"'));
+});

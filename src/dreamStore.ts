@@ -5,7 +5,7 @@ import type { DreamList } from "./api";
 import type { DreamItem, PricePoint } from "./dreamLogic";
 
 /** Estado do Meu Sonho, compartilhado entre a aba, o widget do Painel e a janela de preços. */
-let state: DreamList = { items: [], has_key: false, region: "br", busy: false, last_ok: 0 };
+let state: DreamList = { items: [], has_key: false, source: null, region: "br", busy: false, last_ok: 0 };
 /** Resultado da última importação da lista de desejos da Steam (a sessão inteira). */
 export interface WishlistState {
   added: number;
