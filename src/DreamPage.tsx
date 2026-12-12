@@ -259,6 +259,7 @@ function RangeToggle({ range, onChange }: { range: ChartRange; onChange: (r: Cha
 /** Bloco de preços + gráfico, usado na janela do jogo e no widget do Painel. */
 export function DreamPriceBlock({ it, points, failed, compact = false }: { it: DreamItem; points: { day: string; price: number | null }[]; failed: boolean; compact?: boolean }) {
   const [range, setRange] = useState<ChartRange>(6);
+  const hasKey = useDream().has_key;
   const series = monthlySeries(points, new Date(), it.retail, 12);
   const shown = series.slice(-range);
   const lowRange = lowOf(shown);
@@ -291,7 +292,7 @@ export function DreamPriceBlock({ it, points, failed, compact = false }: { it: D
           <RangeToggle range={range} onChange={setRange} />
         </div>
         <PriceChart series={series} currency={it.currency} compact={compact} range={range} />
-        {failed ? <div className="ms-dmuted">{t("dream_cache_note")}</div> : months < range ? <div className="ms-dmuted">{t("dream_building", { n: months, m: range })}</div> : null}
+        {failed ? <div className="ms-dmuted">{t("dream_cache_note")}</div> : !hasKey && months < range ? <div className="ms-dmuted">{t("dream_building", { n: months, m: range })}</div> : null}
       </div>
     </div>
   );
