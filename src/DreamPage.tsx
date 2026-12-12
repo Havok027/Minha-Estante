@@ -1,14 +1,15 @@
 import { DialogButton, Focusable, ModalRoot, Navigation, TextField, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
-import { FaBell, FaCog, FaDownload, FaHeart, FaMinus, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
+import { FaBell, FaCog, FaCopy, FaDownload, FaHeart, FaMinus, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
 import { dreamSearch, dreamTest } from "./api";
 import DreamCover from "./DreamCover";
 import InlineDropdown from "./dropdown";
-import { DREAM_FILTERS, applyDreamFilter, atLow, bestCut, filledMonths, formatMoney, lowOf, monthlySeries, onSale, topDeals } from "./dreamLogic";
+import { DREAM_FILTERS, applyDreamFilter, atLow, bestCut, filledMonths, discordLink, formatMoney, lowOf, monthlySeries, onSale, shareUrl, topDeals } from "./dreamLogic";
 import type { ChartRange, DreamFilter, DreamItem } from "./dreamLogic";
 import { addDream, dreamItem, importWishlist, refreshDream, removeDream, setDreamTarget, useDream, useDreamHistory } from "./dreamStore";
 import { localeTag, t, useLang } from "./i18n";
 import PriceChart from "./PriceChart";
+import { copyText } from "./post";
 import { saveSetting, useSettings } from "./store";
 import { GButton, Skin } from "./ui";
 
@@ -186,6 +187,15 @@ export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?:
   const it = dreamItem(appid);
   const { points, failed } = useDreamHistory(appid);
   const [armed, setArmed] = useState(false);
+  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
+  /** Copia "[Jogo por R$ 134,50 (-33%) na Eneba](link)", pronto para colar no Discord. */
+  const copyLink = async (g: DreamItem) => {
+    const cut = bestCut(g);
+    const label = t("dream_share_text", { name: g.name, price: money(g.retail, g.currency), cut: cut > 0 ? ` (-${cut}%)` : "", shop: g.retail_shop || "Steam" });
+    const ok = await copyText(discordLink(label, shareUrl(g)));
+    setCopied(ok ? "ok" : "fail");
+    setTimeout(() => setCopied(null), 2500);
+  };
   if (!it) {
     return (
       <ModalRoot closeModal={closeModal} onCancel={closeModal}>
@@ -212,6 +222,9 @@ export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?:
               {t("dream_open_itad")}
             </GButton>
           ) : null}
+          <GButton icon={<FaCopy />} onClick={() => void copyLink(it)}>
+            {copied === "ok" ? t("dream_copied") : copied === "fail" ? t("dream_copy_fail") : t("dream_copy_discord")}
+          </GButton>
           <GButton
             icon={<FaTrashAlt />}
             tone={armed ? "warn" : undefined}

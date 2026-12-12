@@ -1005,8 +1005,8 @@ export const CSS_DREAM = `
 .ms-dmuted { font-size: 11px; opacity: .6; }
 .ms-dchart { padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.10); }
 .ms-dchart-t { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-.ms-pc svg { width: 100%; height: 170px; display: block; }
-.ms-dblock.compact .ms-pc svg { height: 130px; }
+.ms-pc svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+.ms-dblock.compact .ms-pc svg { height: auto; max-height: 150px; }
 .ms-pc-leg { display: flex; gap: 14px; justify-content: flex-end; font-size: 11px; opacity: .8; flex-wrap: wrap; }
 .ms-pc-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .ms-pc-empty { padding: 26px 0; text-align: center; font-size: 12px; opacity: .6; }

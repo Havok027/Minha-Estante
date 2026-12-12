@@ -107,3 +107,14 @@ export function formatMoney(v: number | null, currency: string | null, locale = 
     return v.toFixed(2);
   }
 }
+
+/** Link no formato do Discord: [texto](endereço). Colchetes do texto e parênteses do endereço são protegidos. */
+export function discordLink(label: string, url: string): string {
+  const text = label.replace(/\\/g, "\\\\").replace(/\[/g, "\\[").replace(/\]/g, "\\]");
+  return `[${text}](${url.replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\s/g, "%20")})`;
+}
+
+/** Endereço para compartilhar: a página do jogo no IsThereAnyDeal ou, sem ela, a da loja Steam. */
+export function shareUrl(it: DreamItem): string {
+  return it.url || `https://store.steampowered.com/app/${it.appid}/`;
+}
