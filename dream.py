@@ -29,7 +29,15 @@ FORCE_GAP_S = 120  # "Atualizar preços" repetido em menos de 2 min usa o cache
 KEEP_DAYS = 190
 SEARCH_MAX = 8
 
-Fetch = Callable[[str, Optional[Dict[str, str]]], Any]
+ITAD_API = "https://api.isthereanydeal.com"
+ITAD_SITE = "https://isthereanydeal.com/game/"
+ITAD_COUNTRY = {"eu": "DE"}
+# IsThereAnyDeal não separa "loja oficial" de "keyshop": as keyshops conhecidas ficam aqui, o resto é loja oficial
+KEYSHOPS = ("eneba", "kinguin", "g2a", "instant gaming", "gamivo", "cdkeys", "k4g")
+HIST_DAYS = 365  # janela pedida ao histórico: o preço vigente no começo de cada mês precisa estar nela
+HIST_EVERY_S = 3 * 86400
+
+Fetch = Callable[..., Any]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS dream (
@@ -61,13 +69,18 @@ class DreamError(Exception):
 
 # ---------------------------------------------------------------- rede
 
-def default_fetch(url: str, headers: Optional[Dict[str, str]] = None, timeout: int = 15) -> Any:
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json", **(headers or {})})
+def default_fetch(url: str, headers: Optional[Dict[str, str]] = None, timeout: int = 15, body: Any = None) -> Any:
+    hdrs = {"User-Agent": UA, "Accept": "application/json", **(headers or {})}
+    data = None
+    if body is not None:
+        data = json.dumps(body, separators=(",", ":")).encode("utf-8")
+        hdrs["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=hdrs)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read(2_000_000).decode("utf-8"))
     except urllib.error.HTTPError as e:
-        if e.code in (401, 403):
+        if e.code in (400, 401, 403):
             raise DreamError("bad_key")
         if e.code == 429:
             raise DreamError("rate_limit")
@@ -174,15 +187,225 @@ def search_steam(term: str, region: str, fetch: Fetch = default_fetch) -> List[D
     return out
 
 
+# ---------------------------------------------------------------- IsThereAnyDeal
+
+def is_keyshop(name: Any) -> bool:
+    return str(name or "").strip().lower() in KEYSHOPS
+
+
+def itad_country(region: Any) -> str:
+    r = norm_region(region)
+    return ITAD_COUNTRY.get(r, r.upper())
+
+
+def itad_lookup(appid: int, key: str, fetch: Fetch = default_fetch) -> Dict[str, str]:
+    """appid da Steam -> id e slug do jogo no IsThereAnyDeal ({} se o site não conhece o jogo)."""
+    q = urllib.parse.urlencode({"key": key, "appid": int(appid)})
+    resp = fetch(f"{ITAD_API}/games/lookup/v1?{q}", None)
+    game = resp.get("game") if isinstance(resp, dict) and resp.get("found") else None
+    if not isinstance(game, dict) or not game.get("id"):
+        return {}
+    return {"id": str(game["id"]), "slug": str(game.get("slug") or "")}
+
+
+def pick_deals(deals: Any) -> Dict[str, Any]:
+    """Menor preço entre as lojas oficiais e entre as keyshops, com o nome de cada loja."""
+    best: Dict[str, Any] = {"retail": None, "retail_shop": None, "keyshop": None, "keyshop_shop": None, "currency": None}
+    for d in deals if isinstance(deals, list) else []:
+        if not isinstance(d, dict):
+            continue
+        price = d.get("price") if isinstance(d.get("price"), dict) else {}
+        v = money(price.get("amount"))
+        shop = str((d.get("shop") or {}).get("name") or "")[:40] or None
+        if v is None or v <= 0:
+            continue
+        slot = "keyshop" if is_keyshop(shop) else "retail"
+        if best[slot] is None or v < best[slot]:
+            best[slot] = v
+            best[slot + "_shop"] = shop
+        best["currency"] = best["currency"] or (str(price.get("currency") or "")[:3] or None)
+    return best
+
+
+def fetch_itad(ids: List[int], key: str, region: str, known: Optional[Dict[int, str]] = None,
+               fetch: Fetch = default_fetch) -> Dict[int, Dict[str, Any]]:
+    """Preços atuais (oficial x keyshop, com o nome da loja) pelo IsThereAnyDeal. `known` = appid -> id já descoberto."""
+    ids = clean_ids(ids)
+    if not ids or not key:
+        return {}
+    known = dict(known or {})
+    out: Dict[int, Dict[str, Any]] = {}
+    slugs: Dict[int, str] = {}
+    for a in ids:
+        if a in known:
+            continue
+        info = itad_lookup(a, key, fetch)
+        known[a] = info.get("id", "")
+        slugs[a] = info.get("slug", "")
+        out[a] = {"itad_id": known[a], "itad_slug": slugs[a], "url": (ITAD_SITE + slugs[a] + "/info/") if slugs[a] else None}
+    uuids = [known[a] for a in ids if known.get(a)]
+    prices: Dict[str, Any] = {}
+    if uuids:
+        q = urllib.parse.urlencode({"key": key, "country": itad_country(region)})
+        resp = fetch(f"{ITAD_API}/games/prices/v3?{q}", None, body=uuids)
+        for row in resp if isinstance(resp, list) else []:
+            if isinstance(row, dict) and row.get("id"):
+                prices[str(row["id"])] = row
+    for a in ids:
+        base = out.setdefault(a, {})
+        gid = known.get(a)
+        if not gid:
+            continue
+        best = pick_deals((prices.get(gid) or {}).get("deals"))
+        base.update(best)
+        base.setdefault("itad_id", gid)
+    return out
+
+
+def _ts(v: Any) -> Optional[float]:
+    import datetime
+
+    try:
+        d = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d.timestamp()
+
+
+def month_starts(now: int, months: int = 6) -> List[Any]:
+    lt = time.localtime(now)
+    y, m = lt.tm_year, lt.tm_mon
+    out = []
+    for i in range(months - 1, -1, -1):
+        mm = m - i
+        yy = y
+        while mm < 1:
+            mm += 12
+            yy -= 1
+        out.append((yy, mm))
+    return out
+
+
+def monthly_lows(events: Any, now: Optional[int] = None, months: int = 6) -> List[Dict[str, Any]]:
+    """Do registro de mudanças de preço (uma linha por loja a cada mudança) tira o MENOR preço de cada mês,
+    separado em oficial e keyshop. O preço que já estava valendo no começo do mês conta."""
+    now = int(now or time.time())
+    shops: Dict[str, List[Any]] = {}
+    for e in events if isinstance(events, list) else []:
+        try:
+            ts = _ts(e["timestamp"])
+            price = money(e["deal"]["price"]["amount"])
+            name = str(e["shop"]["name"])
+        except (KeyError, TypeError):
+            continue
+        if ts is None or price is None:
+            continue
+        shops.setdefault(name, []).append((ts, price))
+    out = []
+    for (yy, mm) in month_starts(now, months):
+        start = time.mktime((yy, mm, 1, 0, 0, 0, 0, 0, -1))
+        ny, nm = (yy + 1, 1) if mm == 12 else (yy, mm + 1)
+        end = time.mktime((ny, nm, 1, 0, 0, 0, 0, 0, -1))
+        low = {"retail": None, "keyshop": None}
+        for name, ev in shops.items():
+            ev.sort()
+            cand = [p for t_, p in ev if start <= t_ < end]
+            before = [p for t_, p in ev if t_ < start]
+            if before:
+                cand.append(before[-1])
+            if not cand:
+                continue
+            slot = "keyshop" if is_keyshop(name) else "retail"
+            v = min(cand)
+            low[slot] = v if low[slot] is None else min(low[slot], v)
+        if low["retail"] is not None or low["keyshop"] is not None:
+            out.append({"year": yy, "month": mm, **low})
+    return out
+
+
+def fetch_history(itad_id: str, key: str, region: str, now: Optional[int] = None, fetch: Fetch = default_fetch) -> List[Dict[str, Any]]:
+    import datetime
+
+    now = int(now or time.time())
+    since = datetime.datetime.fromtimestamp(now - HIST_DAYS * 86400, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    q = urllib.parse.urlencode({"key": key, "id": itad_id, "country": itad_country(region), "since": since})
+    resp = fetch(f"{ITAD_API}/games/history/v2?{q}", None)
+    return monthly_lows(resp, now)
+
+
+def save_history(conn, appid: int, lows: List[Dict[str, Any]], now: Optional[int] = None) -> int:
+    """Grava o menor preço de cada mês como um ponto no dia 15 (mês atual: dia 1); o gráfico junta por mês."""
+    now = int(now or time.time())
+    cur = time.localtime(now)
+    n = 0
+    for r in lows:
+        is_cur = (r["year"], r["month"]) == (cur.tm_year, cur.tm_mon)
+        day = f"{r['year']:04d}-{r['month']:02d}-{'01' if is_cur else '15'}"
+        conn.execute(
+            """INSERT INTO dream_price(appid, day, retail, keyshop) VALUES(?, ?, ?, ?)
+               ON CONFLICT(appid, day) DO UPDATE SET retail=excluded.retail, keyshop=excluded.keyshop""",
+            (int(appid), day, r.get("retail"), r.get("keyshop")),
+        )
+        n += 1
+    conn.execute("UPDATE dream SET hist_at=? WHERE appid=?", (now, int(appid)))
+    conn.commit()
+    return n
+
+
+def refresh_history(conn_factory: Callable[[], Any], key: str, region: str, fetch: Fetch = default_fetch,
+                    now: Optional[int] = None, limit: int = 60) -> int:
+    """Traz o histórico de 6 meses do IsThereAnyDeal dos jogos que ainda não o têm (ou o têm velho). Falha de rede para e tenta depois."""
+    now = int(now or time.time())
+    conn = conn_factory()
+    try:
+        rows = [(int(r[0]), str(r[1])) for r in conn.execute(
+            "SELECT appid, itad_id FROM dream WHERE itad_id IS NOT NULL AND itad_id != '' AND hist_at < ? LIMIT ?",
+            (now - HIST_EVERY_S, limit))]
+    finally:
+        conn.close()
+    done = 0
+    for appid, gid in rows:
+        try:
+            lows = fetch_history(gid, key, region, now, fetch)
+        except DreamError as e:
+            if str(e) in ("rate_limit", "bad_key", "network"):
+                break
+            lows = []
+        conn = conn_factory()
+        try:
+            save_history(conn, appid, lows, now)
+        finally:
+            conn.close()
+        done += 1
+    return done
+
+
+def test_itad(key: str, region: str, fetch: Fetch = default_fetch) -> Dict[str, Any]:
+    key = (key or "").strip()
+    if not key:
+        return {"ok": False, "error": "no_key"}
+    try:
+        info = itad_lookup(TEST_APPID, key, fetch)
+    except DreamError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "error": None, "found": bool(info)}
+
+
 def merge(gg: Optional[Dict[str, Any]], steam: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Junta as duas fontes. Loja Oficial = menor preço em lojas oficiais (GG.deals) ou, sem ele, o da Steam."""
     gg = gg or {}
     st = steam or {}
     retail = gg.get("retail")
+    retail_shop = gg.get("retail_shop")
     if retail is None:
         retail = st.get("steam_final")
+        retail_shop = "Steam" if retail is not None else None
     return {
         "retail": retail,
+        "retail_shop": retail_shop,
+        "keyshop_shop": gg.get("keyshop_shop"),
+        "itad_id": gg.get("itad_id"),
+        "itad_slug": gg.get("itad_slug"),
         "keyshop": gg.get("keyshop"),
         "low_retail": gg.get("low_retail"),
         "low_keyshop": gg.get("low_keyshop"),
@@ -199,9 +422,10 @@ def merge(gg: Optional[Dict[str, Any]], steam: Optional[Dict[str, Any]]) -> Dict
 def ensure(conn) -> None:
     conn.executescript(SCHEMA)
     cols = {r[1] for r in conn.execute("PRAGMA table_info(dream)")}
-    for c in ("cover", "header"):  # v0.17.31: endereços das capas (jogos novos da Steam usam caminho com hash)
-        if c not in cols:
-            conn.execute(f"ALTER TABLE dream ADD COLUMN {c} TEXT")
+    for c, typ in (("cover", "TEXT"), ("header", "TEXT"), ("retail_shop", "TEXT"), ("keyshop_shop", "TEXT"),
+                   ("itad_id", "TEXT"), ("itad_slug", "TEXT"), ("hist_at", "INTEGER NOT NULL DEFAULT 0")):
+        if c not in cols:  # v0.17.31: capas reais, nome das lojas e IsThereAnyDeal
+            conn.execute(f"ALTER TABLE dream ADD COLUMN {c} {typ}")
     conn.commit()
 
 
@@ -272,11 +496,13 @@ def save_prices(conn, prices: Dict[int, Dict[str, Any]], now: Optional[int] = No
     for appid, p in prices.items():
         cur = conn.execute(
             """UPDATE dream SET retail=?, keyshop=?, low_retail=?, low_keyshop=?, steam_initial=?, steam_final=?,
-               steam_discount=?, currency=COALESCE(?, currency), url=COALESCE(?, url), checked_at=?, error=?
+               steam_discount=?, currency=COALESCE(?, currency), url=COALESCE(?, url), checked_at=?, error=?,
+               retail_shop=?, keyshop_shop=?, itad_id=COALESCE(?, itad_id), itad_slug=COALESCE(?, itad_slug)
                WHERE appid=?""",
             (p.get("retail"), p.get("keyshop"), p.get("low_retail"), p.get("low_keyshop"), p.get("steam_initial"),
              p.get("steam_final"), p.get("steam_discount"), p.get("currency"), p.get("url"), now,
-             error[:40] if error else None, int(appid)),
+             error[:40] if error else None, p.get("retail_shop"), p.get("keyshop_shop"), p.get("itad_id"),
+             p.get("itad_slug"), int(appid)),
         )
         if cur.rowcount == 0:
             continue  # saiu da lista durante a busca
@@ -322,7 +548,7 @@ def _cached_gg(conn_factory: Callable[[], Any], ids: List[int]) -> Dict[int, Dic
         out = {}
         for appid in ids:
             r = conn.execute(
-                "SELECT retail, keyshop, low_retail, low_keyshop, currency, url FROM dream WHERE appid=? AND url IS NOT NULL",
+                "SELECT retail, keyshop, retail_shop, keyshop_shop, low_retail, low_keyshop, currency, url FROM dream WHERE appid=? AND url IS NOT NULL",
                 (appid,),
             ).fetchone()
             if r is not None:
@@ -332,8 +558,20 @@ def _cached_gg(conn_factory: Callable[[], Any], ids: List[int]) -> Dict[int, Dic
         conn.close()
 
 
-def refresh(conn_factory: Callable[[], Any], key: str, region: str, force: bool, fetch: Fetch = default_fetch) -> Dict[str, Any]:
-    """Atualiza os preços vencidos (ou todos, com force). Roda numa thread; o banco é aberto só para ler e gravar."""
+def refresh(conn_factory: Callable[[], Any], key: str, region: str, force: bool, fetch: Fetch = default_fetch,
+            itad_key: str = "") -> Dict[str, Any]:
+    """Atualiza os preços vencidos (ou todos, com force). Com chave do IsThereAnyDeal ele é a fonte (nome das lojas e
+    histórico de 6 meses); sem ela, GG.deals. Roda numa thread; o banco é aberto só para ler e gravar."""
+    res = _refresh_prices(conn_factory, key, region, force, fetch, itad_key)
+    if itad_key:
+        try:
+            refresh_history(conn_factory, itad_key, region, fetch)
+        except Exception:  # noqa: BLE001  (o histórico nunca derruba a atualização de preços)
+            pass
+    return res
+
+
+def _refresh_prices(conn_factory: Callable[[], Any], key: str, region: str, force: bool, fetch: Fetch, itad_key: str) -> Dict[str, Any]:
     try:
         refresh_assets(conn_factory, region, fetch, force)  # capas: independente do preço, nunca derruba a atualização
     except Exception:  # noqa: BLE001
@@ -349,10 +587,18 @@ def refresh(conn_factory: Callable[[], Any], key: str, region: str, force: bool,
     gg: Dict[int, Dict[str, Any]] = {}
     steam: Dict[int, Dict[str, Any]] = {}
     try:
-        gg = fetch_gg(ids, key, region, fetch)
+        if itad_key:
+            conn = conn_factory()
+            try:
+                known = {int(r[0]): str(r[1]) for r in conn.execute("SELECT appid, itad_id FROM dream WHERE itad_id IS NOT NULL")}
+            finally:
+                conn.close()
+            gg = fetch_itad(ids, itad_key, region, known, fetch)
+        else:
+            gg = fetch_gg(ids, key, region, fetch)
     except DreamError as e:
         error = str(e)
-        gg = _cached_gg(conn_factory, ids)  # GG.deals fora do ar: fica o último preço guardado
+        gg = _cached_gg(conn_factory, ids)  # fonte fora do ar: fica o último preço guardado
     try:
         steam = fetch_steam(ids, region, fetch)
     except DreamError as e:

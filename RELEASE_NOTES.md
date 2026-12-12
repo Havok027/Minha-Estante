@@ -1,7 +1,8 @@
-## v0.17.31
-- Meu Sonho no Painel: o widget agora tem tamanho 4x3 e cabe inteiro (lista, botões e gráfico sem corte). Quem tinha o widget em 4x2 passa para 4x3.
-- Toque corrigido: "Ver todos", "Abrir no Meu Sonho" e os jogos da lista respondem ao toque e ao botão A. O primeiro toque num jogo seleciona; tocar de novo no selecionado abre a janela de preços.
-- O painel da direita mostra o jogo selecionado na lista (capa, nome, preços, desconto da Keyshop, menor em 6 meses e gráfico) e acompanha o foco do controle.
-- Gráfico do widget redesenhado com proporção fixa: o texto não estica nem é cortado.
-- Capas: o plugin busca na Steam o endereço real da capa de cada jogo (jogos novos usam caminho com código e não carregavam), com três servidores de reserva.
-- Aba Meu Sonho: a grade e os cards usavam nomes de estilo do Painel e da Sala de decisão, que embaralhavam o tamanho. Agora têm estilo próprio e voltam ao tamanho da estante.
+## v0.17.32
+- Meu Sonho passa a usar o IsThereAnyDeal (chave gratuita em Configurações). Ele traz o nome real de cada loja, o menor preço entre lojas oficiais e entre keyshops, e o histórico de 6 meses já completo no gráfico. O GG.deals continua como alternativa para quem não colocar a chave.
+- Cards da aba Meu Sonho: nome da loja em destaque (Steam, Nuuvem, Eneba…), preço mais barato em verde e desconto no canto da capa. Textos e valores não são mais cortados.
+- Painel lateral: no lugar do total da lista, mostra o jogo em destaque (o que está com o foco) com o preço e a loja em letras grandes.
+- Widget do Painel: um botão só ("Ver todos"), 4 jogos na lista, preços em colunas alinhadas com o nome da loja e o desconto.
+- "Ver no site" fecha a janela de preços antes de abrir o navegador.
+- Preço da Keyshop acima da Oficial não aparece mais como desconto.
+- Texto de apoio e avisos ajustados para a nova fonte de preços.

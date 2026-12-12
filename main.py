@@ -336,24 +336,33 @@ class Plugin:
 
         return self._run(work)
 
+    def _itad_key(self):
+        def work(conn):
+            return (db.get_settings(conn).get("itad_key") or "").strip()
+
+        return self._run(work)
+
     async def dream_list(self):
         items = await self._run(dream.list_items)
         key, region = await self._dream_cfg()
+        itad = await self._itad_key()
         busy = self._dream_job is not None and not self._dream_job.done()
         last = await self._run(dream.last_ok)
-        return {"items": items, "has_key": bool(key), "region": region, "busy": busy, "last_ok": last}
+        source = "itad" if itad else ("gg" if key else None)
+        return {"items": items, "has_key": bool(itad or key), "source": source, "region": region, "busy": busy, "last_ok": last}
 
     async def dream_add(self, appid, name):
         item = await self._run(dream.add, appid, name)
         self._dream_start(False)  # o jogo novo ainda não tem preço: busca já
         return item
 
-    async def dream_test(self, key="", region=""):
+    async def dream_test(self, key="", region="", provider="gg"):
         """Testa a chave (a digitada nas configurações ou a salva) sem gravar nada."""
         saved_key, saved_region = await self._dream_cfg()
-        return await asyncio.to_thread(
-            dream.test_key, str(key or saved_key), dream.norm_region(region or saved_region)
-        )
+        reg = dream.norm_region(region or saved_region)
+        if provider == "itad":
+            return await asyncio.to_thread(dream.test_itad, str(key or await self._itad_key()), reg)
+        return await asyncio.to_thread(dream.test_key, str(key or saved_key), reg)
 
     async def dream_import(self, steamid="", manual=False):
         """Traz a lista de desejos pública da Steam para o Meu Sonho (só o que falta e não foi removido)."""
@@ -403,7 +412,8 @@ class Plugin:
                 await asyncio.sleep(delay)
             key, region = await self._dream_cfg()
             path = self._db_path()
-            res = await asyncio.to_thread(dream.refresh, lambda: db.connect(path), key, region, force)
+            itad = await self._itad_key()
+            res = await asyncio.to_thread(dream.refresh, lambda: db.connect(path), key, region, force, dream.default_fetch, itad)
             await decky.emit("dream_updated", res)
         except asyncio.CancelledError:
             raise
