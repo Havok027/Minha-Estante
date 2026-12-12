@@ -1,7 +1,7 @@
 import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
 import { FaBullseye, FaTag } from "react-icons/fa";
-import { bestCut, bestSide, formatMoney, topDeals } from "./dreamLogic";
+import { bestCut, formatMoney, topDeals } from "./dreamLogic";
 import { useDream, useDreamHistory } from "./dreamStore";
 import { DreamDetail, DreamPriceBlock } from "./DreamPage";
 import DreamCover from "./DreamCover";
@@ -41,7 +41,6 @@ export default function DreamWidget({ size }: { size: string }) {
           <Focusable className="ms-dw-list" {...({ "flow-children": "vertical" } as any)}>
             {deals.map((it) => {
               const cut = bestCut(it);
-              const side = bestSide(it);
               return (
                 <Focusable
                   key={it.appid}
@@ -53,16 +52,11 @@ export default function DreamWidget({ size }: { size: string }) {
                 >
                   <span className="ms-dw-cov"><DreamCover it={it} wide /></span>
                   <div className="ms-dw-txt">
-                    <b>{it.name}</b>
+                    <b>{it.promo ? "🔔 " : ""}{it.name}</b>
                     <div className="ms-dw-prices">
-                      <span className={side === "retail" ? "off best" : "off"}>
-                        <small>{it.retail_shop || t("dream_official")}</small>
-                        {money(it.retail, it.currency)}
-                      </span>
-                      <span className={side === "keyshop" ? "key best" : "key"}>
-                        <small>{it.keyshop_shop || t("dream_keyshop")}</small>
-                        {money(it.keyshop, it.currency)}
-                      </span>
+                      <span className="shop">{it.retail_shop || "Steam"}</span>
+                      <span className="best">{money(it.retail, it.currency)}</span>
+                      {cut > 0 && it.regular ? <s>{money(it.regular, it.currency)}</s> : <span />}
                       <em>{cut > 0 ? `-${cut}%` : ""}</em>
                     </div>
                   </div>

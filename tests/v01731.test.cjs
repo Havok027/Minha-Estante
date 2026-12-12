@@ -34,13 +34,17 @@ test("gráfico compacto mantém a proporção", () => {
   assert.ok(p.includes('"xMidYMid meet"'));
 });
 
-test("v0.17.32: um botão só no widget, 4 jogos, destaque no painel e nome da loja nos cards", () => {
+test("v0.17.33: um botão no widget, preço único com loja, alertas configuráveis e gráfico 6m/1 ano animado", () => {
   const w = src("DreamWidget.tsx");
-  assert.equal((w.match(/ms-dw-btn/g) || []).length, 2); // um por layout (largo e estreito), nunca os dois juntos
-  assert.ok(!w.includes("dream_open_tab") && w.includes("topDeals(d.items, 4)"));
+  assert.ok(!w.includes("keyshop") && w.includes("topDeals(d.items, 4)") && w.includes("retail_shop"));
   const page = src("DreamPage.tsx");
   assert.ok(!page.includes("ms-gring") && page.includes("ms-dfeat-price") && page.includes("dream_featured"));
-  assert.ok(page.includes("it.retail_shop") && page.includes("it.keyshop_shop"));
+  assert.ok(!page.includes("keyshop") && !page.includes("Keyshop"));
   assert.ok(/closeModal\?\.\(\);[\s\S]{0,80}openWeb\(it\.url/.test(page)); // fecha a janela antes de abrir o site
-  assert.ok(page.includes("itad_key") && page.includes('"itad"'));
+  assert.ok(page.includes("DreamAlertsModal") && page.includes("dream_alerts") && page.includes("alert_min_cut") && page.includes("alert_low1y"));
+  assert.ok(page.includes("RangeToggle") && page.includes("dream_r${r}") && page.includes("TargetRow"));
+  const chart = src("PriceChart.tsx");
+  assert.ok(chart.includes("requestAnimationFrame") && chart.includes("clipPath"));
+  const idx = src("index.tsx");
+  assert.ok(idx.includes('"dream_alert"') && idx.includes("toaster.toast") && idx.includes('removeEventListener("dream_alert"'));
 });

@@ -1,23 +1,20 @@
 import { DialogButton, Focusable, ModalRoot, Navigation, TextField, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
-import { FaCog, FaDownload, FaHeart, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
+import { FaBell, FaCog, FaDownload, FaHeart, FaMinus, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
 import { dreamSearch, dreamTest } from "./api";
 import DreamCover from "./DreamCover";
 import InlineDropdown from "./dropdown";
-import { DREAM_FILTERS, applyDreamFilter, atLow, bestCut, bestSide, filledMonths, formatMoney, keyshopCut, lowOf, monthlySeries, onSale, topDeals } from "./dreamLogic";
-import type { DreamFilter, DreamItem } from "./dreamLogic";
-import { addDream, dreamItem, importWishlist, refreshDream, removeDream, useDream, useDreamHistory } from "./dreamStore";
+import { DREAM_FILTERS, applyDreamFilter, atLow, bestCut, filledMonths, formatMoney, lowOf, monthlySeries, onSale, topDeals } from "./dreamLogic";
+import type { ChartRange, DreamFilter, DreamItem } from "./dreamLogic";
+import { addDream, dreamItem, importWishlist, refreshDream, removeDream, setDreamTarget, useDream, useDreamHistory } from "./dreamStore";
 import { localeTag, t, useLang } from "./i18n";
 import PriceChart from "./PriceChart";
 import { saveSetting, useSettings } from "./store";
 import { GButton, Skin } from "./ui";
 
 const REGIONS = ["br", "us", "eu", "gb", "de", "fr", "es", "it", "pl", "ca", "au"];
-const GG_HOME = "https://gg.deals/";
-const GG_API_PAGE = "https://gg.deals/api/";
 const ITAD_HOME = "https://isthereanydeal.com/";
 const ITAD_API_PAGE = "https://isthereanydeal.com/apps/my/";
-const isItad = (url: string | null) => !!url && url.includes("isthereanydeal.com");
 
 const KNOWN_ERRORS = ["bad_key", "rate_limit", "network", "no_key"];
 /** Aviso discreto: a lista segue com o último preço guardado. */
@@ -32,19 +29,16 @@ const openWeb = (url: string) => {
   Navigation.NavigateToExternalWeb(url);
 };
 
-/** Preços do card: o nome da loja em destaque (Steam, Eneba…), o mais barato em verde; colunas alinhadas. */
+/** Preço do card: nome da loja em destaque, preço em verde e o preço normal riscado quando há desconto. */
 function PriceLines({ it }: { it: DreamItem }) {
-  const side = bestSide(it);
-  const row = (kind: "retail" | "key", shop: string, v: number | null) => (
-    <div className={`ms-dprow ${kind}${(kind === "key" ? side === "keyshop" : side === "retail") ? " best" : ""}`}>
-      <span className="ms-dshop">{shop}</span>
-      <b>{money(v, it.currency)}</b>
-    </div>
-  );
+  const cut = bestCut(it);
   return (
     <div className="ms-dprice">
-      {row("retail", it.retail_shop || t("dream_official"), it.retail)}
-      {row("key", it.keyshop_shop || t("dream_keyshop"), it.keyshop)}
+      <span className="ms-dshop">{it.retail_shop || (it.retail !== null ? "Steam" : "—")}</span>
+      <div className="ms-dprow">
+        {cut > 0 && it.regular ? <s>{money(it.regular, it.currency)}</s> : <span />}
+        <b>{money(it.retail, it.currency)}</b>
+      </div>
     </div>
   );
 }
@@ -62,9 +56,7 @@ export default function DreamPage() {
     sale: d.items.filter(onSale).length,
     low: d.items.filter(atLow).length,
   };
-  const featSide = feat ? bestSide(feat) : null;
-  const featPrice = feat ? (featSide === "keyshop" ? feat.keyshop : feat.retail) : null;
-  const featShop = feat ? (featSide === "keyshop" ? feat.keyshop_shop || t("dream_keyshop") : feat.retail_shop || t("dream_official")) : "";
+  const promoN = d.items.filter((x) => x.promo).length;
   // confirmação de que a API responde: chave, última atualização com sucesso e a importação da lista de desejos
   const ggOk = d.has_key && !d.error && d.last_ok > 0;
   const ggLine = !d.has_key
@@ -114,7 +106,12 @@ export default function DreamPage() {
                   <div className="ms-cover">
                     <DreamCover it={it} />
                   </div>
-                  {bestCut(it) > 0 ? <span className="ms-dcutrib">-{bestCut(it)}%</span> : null}
+                  {bestCut(it) > 0 || it.promo ? (
+                    <span className="ms-dcutrib">
+                      {it.promo ? "🔔 " : ""}
+                      {bestCut(it) > 0 ? `-${bestCut(it)}%` : ""}
+                    </span>
+                  ) : null}
                   <span className="ms-drib">{t("tab_dream")}</span>
                   <PriceLines it={it} />
                 </Focusable>
@@ -134,9 +131,9 @@ export default function DreamPage() {
           {feat ? (
             <>
               <div className="ms-dfeat-name">{feat.name}</div>
-              <div className="ms-dfeat-price">{featPrice !== null ? money(featPrice, feat.currency) : "—"}</div>
+              <div className="ms-dfeat-price">{money(feat.retail, feat.currency)}</div>
               <div className="ms-dfeat-row">
-                {featPrice !== null ? <span className="ms-dfeat-shop">{featShop}</span> : null}
+                {feat.retail !== null ? <span className="ms-dfeat-shop">{feat.retail_shop || "Steam"}</span> : null}
                 {bestCut(feat) > 0 ? <span className="ms-dfeat-cut">-{bestCut(feat)}%</span> : null}
               </div>
             </>
@@ -144,6 +141,7 @@ export default function DreamPage() {
             <div className="ms-dmuted">—</div>
           )}
         </div>
+        {promoN > 0 ? <div className="ms-dpromo">🔔 {t("dream_promo_count", { n: promoN })}</div> : null}
         <div className="ms-side-rule" />
         <div className="ms-dsub">{t("dream_filters")}</div>
         <Focusable className="ms-dchips" {...({ "flow-children": "horizontal" } as any)}>
@@ -167,18 +165,21 @@ export default function DreamPage() {
         <GButton tone="blue" icon={<FaSyncAlt />} disabled={d.busy} onClick={() => void refreshDream(true)}>
           {d.busy ? t("dream_updating") : t("dream_refresh")}
         </GButton>
+        <GButton icon={<FaBell />} onClick={() => showModal(<DreamAlertsModal />)}>
+          {t("dream_alerts")}
+        </GButton>
         <GButton icon={<FaCog />} onClick={() => showModal(<DreamSettingsModal />)}>
           {t("dream_settings")}
         </GButton>
-        <DialogButton className="ms-own ms-dattr" onClick={() => openWeb(d.source === "gg" ? GG_HOME : ITAD_HOME)}>
-          {d.source === "gg" ? t("dream_attrib") : t("dream_attrib_itad")}
+        <DialogButton className="ms-own ms-dattr" onClick={() => openWeb(ITAD_HOME)}>
+          {t("dream_attrib_itad")}
         </DialogButton>
       </aside>
     </div>
   );
 }
 
-/** Janela de preços: atuais, menores e gráfico de 6 meses (Loja Oficial x Keyshop). */
+/** Janela de preços: melhor preço de hoje, menores e gráfico de 6 meses / 1 ano; preço-alvo do alerta. */
 export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?: () => void }) {
   useLang();
   useDream();
@@ -199,6 +200,7 @@ export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?:
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
       <Skin>
         <DreamPriceBlock it={it} points={points} failed={failed} />
+        <TargetRow it={it} />
         <Focusable className="ms-row" {...({ "flow-children": "horizontal" } as any)}>
           {it.url ? (
             <GButton
@@ -207,7 +209,7 @@ export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?:
                 openWeb(it.url as string);
               }}
             >
-              {isItad(it.url) ? t("dream_open_itad") : t("dream_open_gg")}
+              {t("dream_open_itad")}
             </GButton>
           ) : null}
           <GButton
@@ -228,12 +230,28 @@ export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?:
   );
 }
 
+/** Alternador 6 meses / 1 ano do gráfico. */
+function RangeToggle({ range, onChange }: { range: ChartRange; onChange: (r: ChartRange) => void }) {
+  return (
+    <Focusable className="ms-drange" {...({ "flow-children": "horizontal" } as any)}>
+      {([6, 12] as ChartRange[]).map((r) => (
+        <DialogButton key={r} className={range === r ? "ms-own ms-dchip ms-on" : "ms-own ms-dchip"} onClick={() => onChange(r)}>
+          {t(`dream_r${r}`)}
+        </DialogButton>
+      ))}
+    </Focusable>
+  );
+}
+
 /** Bloco de preços + gráfico, usado na janela do jogo e no widget do Painel. */
-export function DreamPriceBlock({ it, points, failed, compact = false }: { it: DreamItem; points: { day: string; retail: number | null; keyshop: number | null }[]; failed: boolean; compact?: boolean }) {
-  const series = monthlySeries(points, new Date(), { retail: it.retail, keyshop: it.keyshop });
-  const low6 = lowOf(series);
-  const months = filledMonths(series);
-  const cut = keyshopCut(it);
+export function DreamPriceBlock({ it, points, failed, compact = false }: { it: DreamItem; points: { day: string; price: number | null }[]; failed: boolean; compact?: boolean }) {
+  const [range, setRange] = useState<ChartRange>(6);
+  const series = monthlySeries(points, new Date(), it.retail, 12);
+  const shown = series.slice(-range);
+  const lowRange = lowOf(shown);
+  const months = filledMonths(shown);
+  const cut = bestCut(it);
+  const low1y = it.low_1y ?? it.low12 ?? null;
   return (
     <div className={compact ? "ms-dblock compact" : "ms-dblock"}>
       <div className="ms-dblock-head">
@@ -243,27 +261,47 @@ export function DreamPriceBlock({ it, points, failed, compact = false }: { it: D
         <div className="ms-dblock-info">
           <b>{it.name}</b>
           <div className="ms-dpills">
-            <span className="ms-dpill off">{it.retail_shop || t("dream_official")}: {money(it.retail, it.currency)}</span>
-            <span className="ms-dpill key">{it.keyshop_shop || t("dream_keyshop")}: {money(it.keyshop, it.currency)}</span>
+            <span className="ms-dpill key">{it.retail_shop || "Steam"}: {money(it.retail, it.currency)}</span>
+            {cut > 0 ? <span className="ms-dpill cut">-{cut}%</span> : null}
           </div>
           <div className="ms-dpills">
-            <span className="ms-dpill low">{t("dream_low6")}: {money(low6, it.currency)}</span>
-            {cut !== null && cut < 0 ? <span className="ms-dpill cut">{cut}%</span> : null}
-            {(it.steam_discount ?? 0) > 0 ? <span className="ms-dpill off">{t("dream_official")} -{it.steam_discount}%</span> : null}
+            <span className="ms-dpill low">{t(range === 12 ? "dream_low1y" : "dream_low6")}: {money(range === 12 ? low1y ?? lowRange : lowRange, it.currency)}</span>
           </div>
-          {!compact && (it.low_retail !== null || it.low_keyshop !== null) ? (
-            <span className="ms-dmuted">
-              {t("dream_low_all")}: {money(it.low_retail, it.currency)} · {money(it.low_keyshop, it.currency)}
-            </span>
+          {!compact && it.low_retail !== null ? (
+            <span className="ms-dmuted">{t("dream_low_all")}: {money(it.low_retail, it.currency)}</span>
           ) : null}
         </div>
       </div>
       <div className="ms-dchart">
-        <div className="ms-dchart-t">{t("dream_history_title")}</div>
-        <PriceChart series={series} currency={it.currency} compact={compact} />
-        {failed ? <div className="ms-dmuted">{t("dream_cache_note")}</div> : months < 6 ? <div className="ms-dmuted">{t("dream_building", { n: months })}</div> : null}
+        <div className="ms-dchart-h">
+          <div className="ms-dchart-t">{t("dream_history_title")}</div>
+          <RangeToggle range={range} onChange={setRange} />
+        </div>
+        <PriceChart series={series} currency={it.currency} compact={compact} range={range} />
+        {failed ? <div className="ms-dmuted">{t("dream_cache_note")}</div> : months < range ? <div className="ms-dmuted">{t("dream_building", { n: months, m: range })}</div> : null}
       </div>
     </div>
+  );
+}
+
+/** Preço-alvo do jogo: o aviso chega quando o preço chegar nele ou abaixo. */
+function TargetRow({ it }: { it: DreamItem }) {
+  const [v, setV] = useState(it.target ? String(it.target).replace(".", ",") : "");
+  const [saved, setSaved] = useState(false);
+  const save = async () => {
+    const n = Number(v.replace(",", "."));
+    await setDreamTarget(it.appid, Number.isFinite(n) && n > 0 ? n : null);
+    setSaved(true);
+  };
+  return (
+    <Focusable className="ms-row ms-dtarget" {...({ "flow-children": "horizontal" } as any)}>
+      <div className="ms-dtarget-f">
+        <TextField value={v} placeholder={`${t("dream_target")}: ${t("dream_target_ph")}`} onChange={(e: { target: { value: string } }) => { setV(e.target.value); setSaved(false); }} />
+      </div>
+      <GButton icon={<FaBell />} onClick={() => void save()}>
+        {saved ? t("dream_target_saved") : t("dream_target_save")}
+      </GButton>
+    </Focusable>
   );
 }
 
@@ -318,21 +356,20 @@ function DreamAddModal({ closeModal }: { closeModal?: () => void }) {
   );
 }
 
-/** Chave do GG.deals (gratuita, uso pessoal) e região dos preços. */
+/** Chave do IsThereAnyDeal (gratuita, uso pessoal) e região dos preços. */
 function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
   useLang();
   const settings = useSettings();
   const [itad, setItad] = useState(settings.itad_key ?? "");
-  const [key, setKey] = useState(settings.gg_key ?? "");
   const [region, setRegion] = useState(settings.gg_region || "br");
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const runTest = async () => {
-    if (!key.trim() && !itad.trim()) return setTest({ ok: false, text: t("dream_test_no_key") });
+    if (!itad.trim()) return setTest({ ok: false, text: t("dream_test_no_key") });
     setTesting(true);
     setTest(null);
     try {
-      const r = itad.trim() ? await dreamTest(itad.trim(), region, "itad") : await dreamTest(key.trim(), region, "gg");
+      const r = await dreamTest(itad.trim(), region);
       setTest(r.ok ? { ok: true, text: t("dream_test_ok") } : { ok: false, text: errText(r.error ?? "network") });
     } catch {
       setTest({ ok: false, text: errText("network") });
@@ -342,7 +379,6 @@ function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
   };
   const save = async () => {
     await saveSetting("itad_key", itad.trim());
-    await saveSetting("gg_key", key.trim());
     await saveSetting("gg_region", region);
     void refreshDream(true);
     closeModal?.();
@@ -354,9 +390,6 @@ function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
         <div className="ms-res">{t("dream_itad_help")}</div>
         <GButton onClick={() => openWeb(ITAD_API_PAGE)}>{t("dream_get_itad")}</GButton>
         <TextField value={itad} placeholder={t("dream_itad_key")} bIsPassword onChange={(e: { target: { value: string } }) => setItad(e.target.value)} />
-        <div className="ms-res">{t("dream_key_help")}</div>
-        <GButton onClick={() => openWeb(GG_API_PAGE)}>{t("dream_get_key")}</GButton>
-        <TextField value={key} placeholder={t("dream_key")} bIsPassword onChange={(e: { target: { value: string } }) => setKey(e.target.value)} />
         <InlineDropdown
           label={t("dream_region")}
           options={REGIONS.map((r) => ({ data: r, label: r.toUpperCase() }))}
@@ -371,6 +404,65 @@ function DreamSettingsModal({ closeModal }: { closeModal?: () => void }) {
           {t("save")}
         </GButton>
         <GButton onClick={() => closeModal?.()}>{t("win_close")}</GButton>
+      </Skin>
+    </ModalRoot>
+  );
+}
+
+/** Regras dos alertas de promoção, configuráveis pelo usuário (botão próprio na aba Meu Sonho). */
+function DreamAlertsModal({ closeModal }: { closeModal?: () => void }) {
+  useLang();
+  const settings = useSettings();
+  const on = settings.alert_on !== "0";
+  const low1y = settings.alert_low1y !== "0";
+  const cutRaw = Number(settings.alert_min_cut);
+  const cut = Number.isFinite(cutRaw) && cutRaw >= 5 ? Math.min(90, cutRaw) : 30;
+  const setCut = (v: number) => void saveSetting("alert_min_cut", String(Math.min(90, Math.max(5, v))));
+  const close = () => {
+    void refreshDream(false); // reavalia as regras (selos da aba) sem buscar preços de novo
+    closeModal?.();
+  };
+  return (
+    <ModalRoot closeModal={close} onCancel={close}>
+      <Skin>
+        <div className="ms-modal-label">{t("dream_alerts_title")}</div>
+        <div className="ms-res">{t("dream_alerts_help")}</div>
+        <GButton tone={on ? "primary" : undefined} icon={<FaBell />} onClick={() => void saveSetting("alert_on", on ? "0" : "1")}>
+          {t("dream_alerts_master")}: {on ? t("dream_al_on") : t("dream_al_off")}
+        </GButton>
+        {on ? (
+          <>
+            <div className="ms-modal-label">{t("dream_al_cut")}</div>
+            <div style={{ fontSize: 12, opacity: 0.7, margin: "0 0 6px", lineHeight: 1.35 }}>{t("dream_al_cut_d")}</div>
+            <Focusable className="ms-stepper ms-compact" {...({ "flow-children": "horizontal" } as any)}>
+              <GButton label="-" onClick={() => setCut(cut - 5)} disabled={cut <= 5}>
+                <FaMinus />
+              </GButton>
+              <div className="ms-stepper-val">
+                {cut}
+                <small>%</small>
+              </div>
+              <GButton label="+" onClick={() => setCut(cut + 5)} disabled={cut >= 90}>
+                <FaPlus />
+              </GButton>
+            </Focusable>
+            <div style={{ fontSize: 12, opacity: 0.7, margin: "10px 0 6px", lineHeight: 1.35 }}>{t("dream_al_low_d")}</div>
+            <GButton tone={low1y ? "primary" : undefined} onClick={() => void saveSetting("alert_low1y", low1y ? "0" : "1")}>
+              {t("dream_al_low")}: {low1y ? t("dream_al_on") : t("dream_al_off")}
+            </GButton>
+            <div className="ms-res">{t("dream_al_target_hint")}</div>
+          </>
+        ) : null}
+        <GButton
+          onClick={() => {
+            void saveSetting("alert_on", "1");
+            void saveSetting("alert_min_cut", "30");
+            void saveSetting("alert_low1y", "1");
+          }}
+        >
+          {t("dream_al_defaults")}
+        </GButton>
+        <GButton onClick={close}>{t("win_close")}</GButton>
       </Skin>
     </ModalRoot>
   );

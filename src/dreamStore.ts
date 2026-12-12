@@ -1,6 +1,6 @@
 import { addEventListener, removeEventListener } from "@decky/api";
 import { useEffect, useState } from "react";
-import { dreamAdd, dreamHistory, dreamImport, dreamList, dreamRefresh, dreamRemove } from "./api";
+import { dreamAdd, dreamHistory, dreamImport, dreamList, dreamRefresh, dreamRemove, dreamSetTarget } from "./api";
 import type { DreamList } from "./api";
 import type { DreamItem, PricePoint } from "./dreamLogic";
 
@@ -123,6 +123,12 @@ export async function removeDream(appid: number): Promise<void> {
   history.delete(appid);
   emit();
   await dreamRemove(appid);
+}
+
+/** Preço-alvo do alerta (null remove). */
+export async function setDreamTarget(appid: number, value: number | null): Promise<void> {
+  await dreamSetTarget(appid, value);
+  await reloadDream();
 }
 
 export function dreamItem(appid: number | null | undefined): DreamItem | null {

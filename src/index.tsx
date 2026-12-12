@@ -1,5 +1,5 @@
-import { definePlugin, routerHook } from "@decky/api";
-import { staticClasses } from "@decky/ui";
+import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
+import { Navigation, staticClasses } from "@decky/ui";
 import { FaBookOpen } from "react-icons/fa";
 import HoursPage from "./HoursPage";
 import StylesPage from "./StylesPage";
@@ -9,12 +9,41 @@ import EstantePage from "./EstantePage";
 import GameWindow from "./GameWindow";
 import { getGameId } from "./GameMenu";
 import QamPanel from "./QamPanel";
-import { t } from "./i18n";
+import { formatMoney } from "./dreamLogic";
+import { localeTag, t } from "./i18n";
 import { initRunning } from "./running";
-import { disposeStore, initStore, scheduleSync } from "./store";
+import { disposeStore, initStore, requestTab, scheduleSync } from "./store";
 import { COVER_ROUTE, GAME_ROUTE, HOURS_ROUTE, RECAP_ROUTE, ROUTE, STYLES_ROUTE } from "./types";
 
+interface DreamAlert {
+  appid: number;
+  name: string;
+  price: number;
+  currency: string | null;
+  shop: string | null;
+  cut: number;
+}
+
+/** Um aviso só por rodada: o jogo com preço e loja, ou a contagem quando são vários. */
+function onDreamAlert(list: DreamAlert[] | undefined): void {
+  if (!Array.isArray(list) || !list.length) return;
+  const one = list[0];
+  const body =
+    list.length === 1
+      ? `${one.name} · ${formatMoney(one.price, one.currency, localeTag())}${one.shop ? ` (${one.shop})` : ""}${one.cut > 0 ? ` · -${one.cut}%` : ""}`
+      : t("dream_alert_many", { n: list.length, names: list.slice(0, 3).map((a) => a.name).join(", ") });
+  toaster.toast({
+    title: t("dream_alert_title"),
+    body,
+    onClick: () => {
+      requestTab("dream");
+      Navigation.Navigate(ROUTE);
+    },
+  });
+}
+
 export default definePlugin(() => {
+  addEventListener<[DreamAlert[]]>("dream_alert", onDreamAlert);
   routerHook.addRoute(ROUTE, () => <EstantePage />, { exact: true });
   routerHook.addRoute(GAME_ROUTE, () => <GameWindow id={getGameId() ?? -1} />, { exact: true });
   routerHook.addRoute(COVER_ROUTE, () => <CoverPage gameId={getGameId() ?? -1} />, { exact: true });
@@ -38,6 +67,7 @@ export default definePlugin(() => {
     content: <QamPanel />,
     icon: <FaBookOpen />,
     onDismount() {
+      removeEventListener("dream_alert", onDreamAlert);
       reg?.unregister?.();
       stopRunning();
       disposeStore();

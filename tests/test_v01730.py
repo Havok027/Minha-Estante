@@ -122,14 +122,12 @@ class WishlistTest(unittest.TestCase):
         self.assertEqual(len(todo), dream.MAX_ITEMS)
 
     def test_testar_chave(self):
-        self.assertEqual(dream.test_key("", "br", self.net), {"ok": False, "error": "no_key"})
-        r = dream.test_key("abc", "br", self.net)
-        self.assertTrue(r["ok"] and r["found"])
+        self.assertEqual(dream.test_itad("", "br"), {"ok": False, "error": "no_key"})
 
-        def bad(url, headers=None):
+        def bad(url, headers=None, body=None):
             raise dream.DreamError("bad_key")
 
-        self.assertEqual(dream.test_key("abc", "br", bad), {"ok": False, "error": "bad_key"})
+        self.assertEqual(dream.test_itad("abc", "br", bad), {"ok": False, "error": "bad_key"})
 
     def test_status_da_ultima_atualizacao(self):
         self.assertEqual(dream.last_ok(self.conn), 0)

@@ -10,33 +10,16 @@ import db  # noqa: E402
 import dream  # noqa: E402
 
 
-def gg_payload(ids):
-    data = {}
-    for i in ids:
-        data[str(i)] = None if i == 999 else {
-            "title": f"G{i}", "url": f"https://gg.deals/game/g{i}/",
-            "prices": {"currentRetail": "199.90", "currentKeyshops": "134.50", "historicalRetail": "120.00",
-                       "historicalKeyshops": "99.90", "currency": "BRL"},
-        }
-    return {"success": True, "data": data}
-
-
 def steam_payload(ids):
     return {str(i): {"success": True, "data": {"price_overview": {"initial": 24990, "final": 19990, "discount_percent": 20, "currency": "BRL"}}} for i in ids}
 
 
 class FakeNet:
-    def __init__(self, fail_gg=None):
+    def __init__(self):
         self.calls = []
-        self.fail_gg = fail_gg
 
-    def __call__(self, url, headers=None):
+    def __call__(self, url, headers=None, body=None):
         self.calls.append(url)
-        if "api.gg.deals" in url:
-            if self.fail_gg:
-                raise dream.DreamError(self.fail_gg)
-            ids = [int(x) for x in url.split("ids=")[1].split("&")[0].split("%2C")]
-            return gg_payload(ids)
         if "appdetails" in url:
             ids = [int(x) for x in url.split("appids=")[1].split("&")[0].split("%2C")]
             return steam_payload(ids)
@@ -67,10 +50,7 @@ class DreamTest(unittest.TestCase):
         self.assertEqual(dream.norm_region("zz"), "br")
         self.assertEqual(dream.clean_ids([3, "3", -1, "x", 7]), [3, 7])
         net = FakeNet()
-        out = dream.fetch_gg([1, 999], "k", "br", net)
-        self.assertEqual(out[1]["keyshop"], 134.5)
-        self.assertNotIn(999, out)
-        self.assertEqual(dream.fetch_gg([1], "", "br", net), {})  # sem chave: nada de rede
+        self.assertEqual(dream.fetch_itad([1], "", "br", {}, net), {})  # sem chave: nada de rede
         st = dream.fetch_steam([1], "br", net)
         self.assertEqual((st[1]["steam_final"], st[1]["steam_discount"]), (199.9, 20))
         self.assertEqual([r["appid"] for r in dream.search_steam("elden", "br", net)], [1245620])
@@ -78,32 +58,20 @@ class DreamTest(unittest.TestCase):
     def test_add_refresh_e_historico(self):
         dream.add(self.conn, 1245620, "ELDEN RING")
         net = FakeNet()
-        res = dream.refresh(self.factory, "chave", "br", False, net)
+        res = dream.refresh(self.factory, "", "br", False, net)
         self.assertEqual(res, {"updated": 1, "error": None})
         it = dream.get_item(self.conn, 1245620)
-        self.assertEqual((it["retail"], it["keyshop"], it["low_keyshop"], it["currency"]), (199.9, 134.5, 99.9, "BRL"))
-        self.assertTrue(it["url"].startswith("https://gg.deals/"))
+        self.assertEqual((it["retail"], it["retail_shop"], it["regular"], it["cut"], it["currency"]), (199.9, "Steam", 249.9, 20, "BRL"))
         self.assertEqual(len(dream.history(self.conn, 1245620)), 1)
         # TTL: logo em seguida nada é buscado
         n = len(net.calls)
-        self.assertEqual(dream.refresh(self.factory, "chave", "br", False, net)["updated"], 0)
+        self.assertEqual(dream.refresh(self.factory, "", "br", False, net)["updated"], 0)
         self.assertEqual(len(net.calls), n)
         # um ponto por dia: a segunda atualização forçada no mesmo dia não duplica
         self.conn.execute("UPDATE dream SET checked_at = 0")
         self.conn.commit()
-        dream.refresh(self.factory, "chave", "br", True, net)
+        dream.refresh(self.factory, "", "br", True, net)
         self.assertEqual(len(dream.history(self.conn, 1245620)), 1)
-
-    def test_falha_do_gg_mantem_cache(self):
-        dream.add(self.conn, 10, "A")
-        dream.refresh(self.factory, "k", "br", False, FakeNet())
-        self.conn.execute("UPDATE dream SET checked_at = 0")
-        self.conn.commit()
-        res = dream.refresh(self.factory, "k", "br", False, FakeNet(fail_gg="rate_limit"))
-        self.assertEqual(res["error"], "rate_limit")
-        it = dream.get_item(self.conn, 10)
-        self.assertEqual(it["keyshop"], 134.5)  # cache preservado
-        self.assertEqual(it["error"], "rate_limit")
 
     def test_sem_chave_usa_so_a_steam(self):
         dream.add(self.conn, 20, "B")
@@ -125,7 +93,7 @@ class DreamTest(unittest.TestCase):
 
     def test_historico_antigo_sai(self):
         dream.add(self.conn, 40, "D")
-        old = time.strftime("%Y-%m-%d", time.localtime(time.time() - 300 * 86400))
+        old = time.strftime("%Y-%m-%d", time.localtime(time.time() - 500 * 86400))
         self.conn.execute("INSERT INTO dream_price VALUES(40, ?, 9, 9)", (old,))
         self.conn.commit()
         dream.save_prices(self.conn, {40: dream.merge({"retail": 10.0, "keyshop": 5.0}, None)})
@@ -134,7 +102,8 @@ class DreamTest(unittest.TestCase):
 
     def test_backend_ligado(self):
         self.assertIn("dream", db.TAB_IDS)
-        self.assertIn("gg_key", db.ALLOWED_SETTINGS)
+        self.assertIn("itad_key", db.ALLOWED_SETTINGS)
+        self.assertNotIn("gg_key", db.ALLOWED_SETTINGS)
         src = open(os.path.join(ROOT, "main.py"), encoding="utf8").read()
         for k in ("async def dream_list", "async def dream_add", "async def dream_refresh", "asyncio.to_thread(dream.refresh"):
             self.assertIn(k, src)

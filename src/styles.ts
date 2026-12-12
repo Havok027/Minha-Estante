@@ -1074,28 +1074,33 @@ export const CSS_DREAM = `
 .ms-dmcard { padding: 0; }
 
 /* v0.17.31 (2): cards alinhados com o nome da loja em destaque, destaque do jogo no painel e preços do widget em colunas */
-.ms-dprice { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 3; display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; border-radius: 8px;
-  background: rgba(14,16,24,.92); border: 1px solid rgba(255,255,255,.1); }
-.ms-dprow { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
-.ms-dshop { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; letter-spacing: .2px; color: #9fd3ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ms-dprow.key .ms-dshop { color: #8be8ae; }
-.ms-dprow b { flex: none; font-size: 12px; white-space: nowrap; }
-.ms-dprow.best b { color: #4ade80; }
 .ms-dcutrib { position: absolute; top: 8px; left: 8px; z-index: 3; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 5px; background: #23a55a; color: #fff; }
 .ms-dfeat-name { font-size: 14px; font-weight: 700; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ms-dfeat-price { font-size: 30px; font-weight: 800; line-height: 1.1; color: #4ade80; }
 .ms-dfeat-row { display: flex; align-items: center; gap: 8px; min-height: 20px; }
 .ms-dfeat-shop { font-size: 13px; font-weight: 800; color: #9fd3ff; }
 .ms-dfeat-cut { font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 5px; background: #23a55a; color: #fff; }
-.ms-dw-prices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; align-items: end; }
-.ms-dw-prices span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ms-dw-prices small { display: block; font-size: 11px; font-weight: 800; opacity: 1; color: #9fd3ff; overflow: hidden; text-overflow: ellipsis; }
-.ms-dw-prices .key small { color: #8be8ae; }
-.ms-dw-prices .off { color: inherit; }
-.ms-dw-prices .best { color: #4ade80; }
+.ms-dw-row { max-height: 62px; }
+
+/* v0.17.33: preço único (melhor da região) com nome da loja, alternador 6m/1 ano e alertas */
+.ms-dprice { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 3; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px;
+  background: rgba(14,16,24,.92); border: 1px solid rgba(255,255,255,.1); }
+.ms-dshop { font-size: 12px; font-weight: 800; letter-spacing: .2px; color: #9fd3ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-dprow { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.ms-dprow s { font-size: 11px; opacity: .55; white-space: nowrap; }
+.ms-dprow b { font-size: 15px; color: #4ade80; white-space: nowrap; margin-left: auto; }
+.ms-dpromo { font-size: 12px; font-weight: 700; color: #fbbf24; margin-top: 8px; }
+.ms-dw-prices { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; white-space: nowrap; }
+.ms-dw-prices .shop { font-size: 12px; font-weight: 800; color: #9fd3ff; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.ms-dw-prices .best { font-size: 14px; font-weight: 800; color: #4ade80; }
+.ms-dw-prices s { font-size: 11px; opacity: .55; overflow: hidden; text-overflow: ellipsis; }
 .ms-dw-prices em { justify-self: end; margin-left: 0; }
 .ms-dw-prices em:empty { display: none; }
-.ms-dw-row { max-height: 62px; }
+.ms-dchart-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
+.ms-drange { display: flex; gap: 6px; }
+.ms-drange .ms-own { height: 28px !important; min-height: 28px !important; min-width: 0 !important; width: auto !important; padding: 0 12px !important; font-size: 12px !important; margin: 0 !important; }
+.ms-dtarget { align-items: center; gap: 10px; }
+.ms-dtarget-f { flex: 1; min-width: 0; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK + CSS_DREAM;

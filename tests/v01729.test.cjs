@@ -5,46 +5,46 @@ const path = require("node:path");
 const L = require("../src/dreamLogic.ts");
 const src = (f) => fs.readFileSync(path.join(__dirname, "../src", f), "utf8");
 
-const item = (o) => ({ appid: 1, name: "J", added_at: 0, retail: null, keyshop: null, low_retail: null, low_keyshop: null, low6_retail: null,
-  low6_keyshop: null, steam_initial: null, steam_final: null, steam_discount: null, currency: "BRL", url: null, checked_at: 0, error: null, ...o });
+const item = (o) => ({ appid: 1, name: "J", added_at: 0, retail: null, retail_shop: null, regular: null, cut: null, low_1y: null, low_retail: null,
+  low6_retail: null, low12: null, steam_initial: null, steam_final: null, steam_discount: null, currency: "BRL", url: null, checked_at: 0, error: null, ...o });
 
-test("Meu Sonho: preços, desconto e filtros", () => {
-  const a = item({ appid: 1, retail: 199.9, keyshop: 134.5, steam_discount: 0 });
-  assert.strictEqual(L.keyshopCut(a), -33);
-  assert.strictEqual(L.bestPrice(a), 134.5);
-  assert.strictEqual(L.keyshopCut(item({ retail: 10 })), null);
-  assert.ok(L.onSale(item({ steam_discount: 20 })));
-  assert.ok(L.onSale(item({ retail: 80, steam_initial: 100 })));
-  assert.ok(!L.onSale(item({ retail: 100, steam_initial: 100 })));
-  assert.ok(L.atLow(item({ retail: 100, low_retail: 99 })));
-  assert.ok(!L.atLow(item({ retail: 150, low_retail: 99 })));
+test("Meu Sonho: preço único, desconto e filtros", () => {
+  const a = item({ appid: 1, retail: 134.5, regular: 199.9, cut: 33, retail_shop: "Eneba" });
+  assert.strictEqual(L.bestCut(a), 33);
+  assert.strictEqual(L.bestCut(item({ steam_discount: 20 })), 20);
+  assert.strictEqual(L.bestCut(item({})), 0);
+  assert.ok(L.onSale(a) && !L.onSale(item({ retail: 50 })));
+  assert.ok(L.atLow(item({ retail: 100, low_1y: 99 })));
+  assert.ok(L.atLow(item({ retail: 100, low12: 99 })));
+  assert.ok(!L.atLow(item({ retail: 150, low_1y: 99 })));
   assert.ok(!L.atLow(item({ retail: 100 })));
-  const list = [a, item({ appid: 2, retail: 50, steam_discount: 30 }), item({ appid: 3, retail: 100, low_retail: 100 })];
-  assert.deepStrictEqual(L.applyDreamFilter(list, "all").length, 3);
-  assert.deepStrictEqual(L.applyDreamFilter(list, "sale").map((x) => x.appid), [2]);
+  const list = [a, item({ appid: 2, retail: 50, cut: 30 }), item({ appid: 3, retail: 100, low_1y: 100 })];
+  assert.strictEqual(L.applyDreamFilter(list, "all").length, 3);
+  assert.deepStrictEqual(L.applyDreamFilter(list, "sale").map((x) => x.appid), [1, 2]);
   assert.deepStrictEqual(L.applyDreamFilter(list, "low").map((x) => x.appid), [3]);
-  const s = L.summary([a, item({ appid: 4, retail: 100, keyshop: 70 }), item({ appid: 5 })]);
-  assert.strictEqual(s.priced, 2);
-  assert.strictEqual(s.total, 204.5);
-  assert.strictEqual(s.savings, 95.4);
-  assert.deepStrictEqual(L.topDeals([a, item({ appid: 4, retail: 100, keyshop: 70 })], 1).map((x) => x.appid), [1]); // -33% vence -30%
+  assert.deepStrictEqual(L.topDeals([item({ appid: 2, retail: 50, cut: 30 }), a, item({ appid: 9 })], 2).map((x) => x.appid), [1, 2]); // maior desconto primeiro, sem preço fica de fora
+  assert.strictEqual(L.topDeals([a, item({ appid: 2, retail: 50, cut: 90 }), item({ appid: 4, retail: 60, cut: 5, promo: 1 })], 1)[0].appid, 4); // alerta ativo na frente
 });
 
-test("Meu Sonho: série de 6 meses com lacunas e mês atual", () => {
+test("Meu Sonho: série mensal de 6 e 12 meses com lacunas e mês atual", () => {
   const now = new Date(2026, 11, 11); // 11/12/2026
   const pts = [
-    { day: "2026-07-03", retail: 199, keyshop: 130 },
-    { day: "2026-07-20", retail: 180, keyshop: null },
-    { day: "2026-09-01", retail: 170, keyshop: 128 },
-    { day: "2026-01-01", retail: 1, keyshop: 1 }, // fora da janela
+    { day: "2026-07-03", price: 199 },
+    { day: "2026-07-20", price: 180 },
+    { day: "2026-09-01", price: 128 },
+    { day: "2025-01-01", price: 1 }, // fora da janela
   ];
-  const s = L.monthlySeries(pts, now, { retail: 190, keyshop: 134.5 });
+  const s12 = L.monthlySeries(pts, now, 134.5);
+  assert.strictEqual(s12.length, 12);
+  assert.strictEqual(s12[0].key, "2026-01");
+  assert.strictEqual(s12[11].key, "2026-12");
+  assert.strictEqual(s12[11].price, 134.5);
+  const s = s12.slice(-6);
   assert.deepStrictEqual(s.map((m) => m.key), ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
-  assert.deepStrictEqual([s[0].retail, s[0].keyshop], [180, 130]);
-  assert.deepStrictEqual([s[1].retail, s[1].keyshop], [null, null]);
-  assert.deepStrictEqual([s[5].retail, s[5].keyshop], [190, 134.5]);
+  assert.deepStrictEqual([s[0].price, s[1].price, s[2].price], [180, null, 128]);
   assert.strictEqual(L.lowOf(s), 128);
   assert.strictEqual(L.filledMonths(s), 3); // jul, set e dez
+  assert.strictEqual(L.monthlySeries(pts, now, null, 6).length, 6);
   assert.strictEqual(L.lowOf(L.monthlySeries([], now)), null);
   assert.ok(L.formatMoney(134.5, "BRL").includes("134,50"));
   assert.strictEqual(L.formatMoney(null, "BRL"), "—");
@@ -60,10 +60,11 @@ test("Meu Sonho: ligado na aba, no Painel, no jogo e no painel lateral", () => {
   const w = src("DreamWidget.tsx");
   assert.ok(w.includes('requestTab("dream")') && w.includes("DreamPriceBlock"));
   const d = src("DreamPage.tsx");
-  for (const k of ["dream_add", "dream_refresh", "dream_f_${f}", "dream_attrib", "gg.deals", "removeDream", "dream_cache_note", "dream_building"]) {
+  for (const k of ["dream_add", "dream_refresh", "dream_f_${f}", "dream_attrib_itad", "removeDream", "dream_cache_note", "dream_building"]) {
     assert.ok(d.includes(k), k);
   }
-  assert.ok(src("PriceChart.tsx").includes("C_RETAIL") && src("PriceChart.tsx").includes("C_KEYSHOP"));
+  assert.ok(!d.toLowerCase().includes("gg.deals"));
+  assert.ok(src("PriceChart.tsx").includes("C_PRICE") && !src("PriceChart.tsx").includes("C_KEYSHOP"));
   assert.ok(src("api.ts").includes('"dream_refresh"') && src("dreamStore.ts").includes('"dream_updated"'));
   assert.ok(src("store.ts").includes("disposeDream()"));
   assert.ok(src("styles.ts").includes("CSS_SHELF_LOOK + CSS_DREAM"));
