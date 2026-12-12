@@ -59,10 +59,14 @@ def genre_stats(
         mins = {g["id"]: int(g.get("playtime_min") or 0) for g in games}
     else:
         mins = _minutes(rows, f"{t.tm_year:04d}-{t.tm_mon:02d}" if period == "month" else f"{t.tm_year:04d}-")
+    log_empty = period != "all" and not mins  # sem nenhuma hora anotada no período (log vazio ou reiniciado)
+    used: Dict[int, int] = {}
     table: Dict[str, Dict[str, Any]] = {}
     total = tagged = 0
     for g in games:
         status, m = g.get("status"), mins.get(g["id"], 0)
+        if not status and g.get("hltb_dismissed"):
+            continue  # Ignorados ficam só na Biblioteca, em qualquer período (mesmo critério de libraryGroups)
         state: Optional[str] = None
         if status in stats.DONE and stats._in_period(g.get("finished_at"), period, ref):
             state = "finished"
@@ -76,6 +80,12 @@ def genre_stats(
             state = "played"
         if state is None:
             continue
+        if period != "all" and m == 0:
+            # sem horas anotadas no período: mesma base do Recap e dos cards do Painel (tempo total da Steam)
+            # concluído, desistido e Live service sempre; Jogando só quando o período inteiro está sem log
+            if state in ("finished", "dropped") or (state == "playing" and (status == "live" or log_empty)):
+                m = int(g.get("playtime_min") or 0)
+        used[g["id"]] = m
         total += 1
         names = genres_of(g)
         tagged += bool(names)
@@ -97,7 +107,7 @@ def genre_stats(
     for r in items:
         r["score"] = round(50 * r["good_min"] / top_min + 50 * (r["finished"] + r["playing"] / 2) / top_done, 1)
     items.sort(key=lambda r: (-r["score"], -r["minutes"], r["name"]))
-    return {"items": items, "mins": {g: m for g, m in mins.items() if m > 0}, "total": total, "tagged": tagged,
+    return {"items": items, "mins": {g: m for g, m in used.items() if m > 0}, "total": total, "tagged": tagged,
             "top3": [r["name"] for r in items if r["score"] > 0][:3]}
 
 
