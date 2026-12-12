@@ -41,6 +41,7 @@ class Plugin:
     _cover_slots: Optional["asyncio.Semaphore"] = None
     _hardware: Optional[str] = None
     _dream_job: Optional["asyncio.Task[Any]"] = None
+    _dream_sched: Optional["asyncio.Task[Any]"] = None
 
     # ---- infraestrutura
     def _db_path(self) -> str:
@@ -332,37 +333,30 @@ class Plugin:
     def _dream_cfg(self):
         def work(conn):
             st = db.get_settings(conn)
-            return (st.get("gg_key") or "").strip(), dream.norm_region(st.get("gg_region"))
-
-        return self._run(work)
-
-    def _itad_key(self):
-        def work(conn):
-            return (db.get_settings(conn).get("itad_key") or "").strip()
+            return (st.get("itad_key") or "").strip(), dream.norm_region(st.get("gg_region"))
 
         return self._run(work)
 
     async def dream_list(self):
         items = await self._run(dream.list_items)
         key, region = await self._dream_cfg()
-        itad = await self._itad_key()
         busy = self._dream_job is not None and not self._dream_job.done()
         last = await self._run(dream.last_ok)
-        source = "itad" if itad else ("gg" if key else None)
-        return {"items": items, "has_key": bool(itad or key), "source": source, "region": region, "busy": busy, "last_ok": last}
+        return {"items": items, "has_key": bool(key), "source": "itad" if key else None, "region": region, "busy": busy, "last_ok": last}
 
     async def dream_add(self, appid, name):
         item = await self._run(dream.add, appid, name)
         self._dream_start(False)  # o jogo novo ainda não tem preço: busca já
         return item
 
-    async def dream_test(self, key="", region="", provider="gg"):
+    async def dream_test(self, key="", region=""):
         """Testa a chave (a digitada nas configurações ou a salva) sem gravar nada."""
         saved_key, saved_region = await self._dream_cfg()
-        reg = dream.norm_region(region or saved_region)
-        if provider == "itad":
-            return await asyncio.to_thread(dream.test_itad, str(key or await self._itad_key()), reg)
-        return await asyncio.to_thread(dream.test_key, str(key or saved_key), reg)
+        return await asyncio.to_thread(dream.test_itad, str(key or saved_key), dream.norm_region(region or saved_region))
+
+    async def dream_set_target(self, appid, value=None):
+        """Preço-alvo de um jogo: o aviso chega quando o preço atingir esse valor."""
+        return await self._run(dream.set_target, appid, value)
 
     async def dream_import(self, steamid="", manual=False):
         """Traz a lista de desejos pública da Steam para o Meu Sonho (só o que falta e não foi removido)."""
@@ -412,24 +406,37 @@ class Plugin:
                 await asyncio.sleep(delay)
             key, region = await self._dream_cfg()
             path = self._db_path()
-            itad = await self._itad_key()
-            res = await asyncio.to_thread(dream.refresh, lambda: db.connect(path), key, region, force, dream.default_fetch, itad)
+            rules = dream.alert_rules(await self._run(db.get_settings))
+            res = await asyncio.to_thread(dream.refresh, lambda: db.connect(path), key, region, force, dream.default_fetch, rules)
+            alerts = res.pop("alerts", None) or []
             await decky.emit("dream_updated", res)
+            if alerts:
+                await decky.emit("dream_alert", alerts)  # um aviso só, mesmo com vários jogos
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001  (rede, banco ocupado: a lista segue com o cache)
             decky.logger.error(f"Meu Sonho: falha ao atualizar preços: {e}")
             await decky.emit("dream_updated", {"updated": 0, "error": "internal"})
 
+    async def _dream_scheduler(self) -> None:
+        try:
+            await asyncio.sleep(60)
+            while True:
+                if self._dream_start(False) and self._dream_job is not None:
+                    await asyncio.gather(self._dream_job, return_exceptions=True)
+                await asyncio.sleep(dream.TTL_S + 60)
+        except asyncio.CancelledError:
+            raise
+
     # ---- ciclo de vida
     async def _main(self):
         await asyncio.to_thread(db.init_db, self._db_path())
-        # preços vencidos (TTL de 6 h) atualizam sozinhos, sem pesar a abertura do Steam
-        self._dream_job = asyncio.create_task(self._dream_loop(False, delay=45))
+        # ~1 min depois de ligar (rede no ar) e a cada 6 h: preços vencidos + alertas de promoção
+        self._dream_sched = asyncio.create_task(self._dream_scheduler())
         decky.logger.info("Minha Estante iniciado")
 
     async def _unload(self):
-        for job in (self._job, self._tags_job, self._dream_job):
+        for job in (self._job, self._tags_job, self._dream_job, getattr(self, "_dream_sched", None)):
             if job is not None and not job.done():
                 job.cancel()
         decky.logger.info("Minha Estante descarregado")
