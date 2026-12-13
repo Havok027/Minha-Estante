@@ -59,7 +59,6 @@ def genre_stats(
         mins = {g["id"]: int(g.get("playtime_min") or 0) for g in games}
     else:
         mins = _minutes(rows, f"{t.tm_year:04d}-{t.tm_mon:02d}" if period == "month" else f"{t.tm_year:04d}-")
-    log_empty = period != "all" and not mins  # sem nenhuma hora anotada no período (log vazio ou reiniciado)
     used: Dict[int, int] = {}
     table: Dict[str, Dict[str, Any]] = {}
     total = tagged = 0
@@ -68,11 +67,12 @@ def genre_stats(
         if not status and g.get("hltb_dismissed"):
             continue  # Ignorados ficam só na Biblioteca, em qualquer período (mesmo critério de libraryGroups)
         state: Optional[str] = None
-        if status in stats.DONE and stats._in_period(g.get("finished_at"), period, ref):
+        last = g.get("last_played") or None  # concluídos e desistidos contam no mês/ano da última sessão
+        if status in stats.DONE and stats._in_period(last or g.get("finished_at"), period, ref):
             state = "finished"
         elif status in ("playing", "live") and (m > 0 or stats._in_period(g.get("last_played") or None, period, ref)):
             state = "playing"
-        elif status == "dropped" and stats._in_period(g.get("dropped_at"), period, ref):
+        elif status == "dropped" and stats._in_period(last or g.get("dropped_at"), period, ref):
             state = "dropped"
         elif status == "queue" and (period == "all" or not offset):
             state = "queue"  # "Quero zerar": interesse atual, não entra em períodos passados
@@ -80,11 +80,10 @@ def genre_stats(
             state = "played"
         if state is None:
             continue
-        if period != "all" and m == 0:
-            # sem horas anotadas no período: mesma base do Recap e dos cards do Painel (tempo total da Steam)
-            # concluído, desistido e Live service sempre; Jogando só quando o período inteiro está sem log
-            if state in ("finished", "dropped") or (state == "playing" and (status == "live" or log_empty)):
-                m = int(g.get("playtime_min") or 0)
+        if period != "all" and state in ("finished", "dropped"):
+            # Zerei, Platinei e Desisti: horas totais da Steam, no período da última sessão.
+            # Jogando e Live service ficam só com as horas das sessões gravadas (hours_log).
+            m = int(g.get("playtime_min") or 0)
         used[g["id"]] = m
         total += 1
         names = genres_of(g)
