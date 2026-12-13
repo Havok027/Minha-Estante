@@ -55,6 +55,21 @@ export function applyDreamFilter(items: DreamItem[], f: DreamFilter): DreamItem[
   return items;
 }
 
+export type DreamSort = "recent" | "price" | "cut" | "az";
+export const DREAM_SORTS: DreamSort[] = ["recent", "price", "cut", "az"];
+
+/** Ordem da grade: recentes (padrão), menor preço, maior desconto e A–Z. Sem preço vai para o fim. */
+export function sortDream(items: DreamItem[], s: DreamSort): DreamItem[] {
+  if (s === "recent") return items;
+  const name = (a: DreamItem, b: DreamItem) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  const price = (it: DreamItem) => (it.retail === null ? Infinity : it.retail);
+  const out = items.slice();
+  if (s === "az") return out.sort(name);
+  if (s === "price") return out.sort((a, b) => price(a) - price(b) || name(a, b));
+  const cut = (it: DreamItem) => (it.retail === null ? -1 : bestCut(it));
+  return out.sort((a, b) => cut(b) - cut(a) || price(a) - price(b) || name(a, b));
+}
+
 /** Melhores ofertas para o widget: maior desconto primeiro; jogos com alerta ativo na frente. */
 export function topDeals(items: DreamItem[], n = 4): DreamItem[] {
   const score = (it: DreamItem) => -(bestCut(it) + (it.promo ? 1000 : 0));

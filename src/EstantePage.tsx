@@ -12,6 +12,8 @@ import { FILTERS, SHELF_FILTERS, SHELF_STATUSES, SORTS, applyView, libraryGroups
 import { takePanelPeriod } from "./panelNav";
 import Shelf from "./Shelf";
 import DreamPage from "./DreamPage";
+import { DREAM_FILTERS, DREAM_SORTS } from "./dreamLogic";
+import type { DreamFilter, DreamSort } from "./dreamLogic";
 import { useDream } from "./dreamStore";
 import { moveGames, saveSetting, scheduleSync, takeTabRequest, useGames, useSettings, useTabRequest } from "./store";
 import { CSS_ALL } from "./styles";
@@ -23,7 +25,7 @@ import type { Period, ShelfView, SortMode, StatusFilter } from "./types";
 const BASE_TABS = DEFAULT_TABS;
 
 /** Guarda a aba e os filtros: a página do jogo é outra rota e, ao voltar, a estante reabre onde estava. */
-let memo = { tab: "overview", period: "month" as Period, sort: "manual" as SortMode, filter: "all" as StatusFilter, query: "" };
+let memo = { tab: "overview", period: "month" as Period, sort: "manual" as SortMode, filter: "all" as StatusFilter, query: "", dreamSort: "recent" as DreamSort, dreamFilter: "all" as DreamFilter };
 
 export default function EstantePage() {
   const t = useT();
@@ -39,6 +41,8 @@ export default function EstantePage() {
   const [sort, setSort] = useState<SortMode>(memo.sort);
   const [filter, setFilter] = useState<StatusFilter>(memo.filter);
   const [query, setQuery] = useState(memo.query);
+  const [dreamSort, setDreamSort] = useState<DreamSort>(memo.dreamSort);
+  const [dreamFilter, setDreamFilter] = useState<DreamFilter>(memo.dreamFilter);
 
   useEffect(() => {
     // acesso rápido: o menu rápido e os cards da visão geral pedem uma aba (e filtro) específica
@@ -52,8 +56,8 @@ export default function EstantePage() {
   }, [request]);
 
   useEffect(() => {
-    memo = { tab, period, sort, filter, query };
-  }, [tab, period, sort, filter, query]);
+    memo = { tab, period, sort, filter, query, dreamSort, dreamFilter };
+  }, [tab, period, sort, filter, query, dreamSort, dreamFilter]);
 
   useEffect(() => {
     scheduleSync(300); // sincroniza ao abrir (incremental, só grava o que mudou)
@@ -107,18 +111,21 @@ export default function EstantePage() {
 
   const labelOf = (f: StatusFilter): string =>
     f.startsWith("g_") ? t(`grp_${f.slice(2)}`) : t(f === "all" || f === "none" ? `filter_${f}` : `st_${f}`);
-  const filterLabel = t("filter") + ": " + labelOf(effFilter);
-  const sortLabel = `${t("sort")}: ${t(`sort_${sort}`)}`;
-  const nextSort = () => setSort((s) => nextOf(SORTS, s));
-  const nextFilter = () => setFilter(nextOf(filters, effFilter));
+  const isDream = active === "dream";
+  const filterLabel = t("filter") + ": " + (isDream ? t(`dream_f_${dreamFilter}`) : labelOf(effFilter));
+  const sortLabel = `${t("sort")}: ${isDream ? t(`dream_s_${dreamSort}`) : t(`sort_${sort}`)}`;
+  const nextSort = () => (isDream ? setDreamSort((s) => nextOf(DREAM_SORTS, s)) : setSort((s) => nextOf(SORTS, s)));
+  const nextFilter = () => (isDream ? setDreamFilter((f) => nextOf(DREAM_FILTERS, f)) : setFilter(nextOf(filters, effFilter)));
 
   // X (ordem), Y (filtro) e R2 (capas/lombadas) valem com o foco em qualquer ponto da página
   const pageRef = useRef<HTMLDivElement>(null);
   const footer = useShelfKeys(pageRef, {
-    enabled: active === "all" || active === "library",
+    enabled: active === "all" || active === "library" || isDream,
     sort: nextSort,
     filter: nextFilter,
-    view: () => void saveSetting("shelf_view", nextOf(SHELF_VIEWS, shelfView)),
+    view: () => {
+      if (!isDream) void saveSetting("shelf_view", nextOf(SHELF_VIEWS, shelfView));
+    },
     sortLabel,
     filterLabel,
   });
@@ -141,7 +148,7 @@ export default function EstantePage() {
       );
     }
     if (id === "decide") return <CandidateList />;
-    if (id === "dream") return <DreamPage />;
+    if (id === "dream") return <DreamPage sort={dreamSort} onSort={setDreamSort} filter={dreamFilter} onFilter={setDreamFilter} footer={footer} />;
     return (
       <Shelf
         games={view}
@@ -167,7 +174,7 @@ export default function EstantePage() {
     id,
     title: titleOf(id),
     content: contentOf(id),
-    footer: id === "overview" || id === "decide" || id === "dream" ? undefined : footer,
+    footer: id === "overview" || id === "decide" ? undefined : footer,
   }));
 
   return (

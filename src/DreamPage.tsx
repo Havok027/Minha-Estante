@@ -1,15 +1,16 @@
 import { DialogButton, Focusable, ModalRoot, Navigation, TextField, showModal } from "@decky/ui";
 import { useMemo, useState } from "react";
-import { FaBell, FaCog, FaCopy, FaDownload, FaHeart, FaMinus, FaPlus, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
+import { FaBell, FaCog, FaCopy, FaDownload, FaFilter, FaHeart, FaMinus, FaPlus, FaSortAmountDown, FaSyncAlt, FaTrashAlt } from "react-icons/fa";
 import { dreamSearch, dreamTest } from "./api";
 import DreamCover from "./DreamCover";
 import InlineDropdown from "./dropdown";
-import { DREAM_FILTERS, applyDreamFilter, atLow, bestCut, filledMonths, discordLink, formatMoney, lowOf, monthlySeries, onSale, shareUrl, topDeals } from "./dreamLogic";
-import type { ChartRange, DreamFilter, DreamItem } from "./dreamLogic";
+import { DREAM_FILTERS, DREAM_SORTS, applyDreamFilter, atLow, bestCut, filledMonths, discordLink, formatMoney, lowOf, monthlySeries, onSale, shareUrl, sortDream, topDeals } from "./dreamLogic";
+import type { ChartRange, DreamFilter, DreamItem, DreamSort } from "./dreamLogic";
 import { addDream, dreamItem, importWishlist, refreshDream, removeDream, setDreamTarget, useDream, useDreamHistory } from "./dreamStore";
 import { localeTag, t, useLang } from "./i18n";
 import PriceChart from "./PriceChart";
 import { copyText } from "./post";
+import type { FooterKeys } from "./shelfKeys";
 import { saveSetting, useSettings } from "./store";
 import { GButton, Skin } from "./ui";
 
@@ -45,11 +46,19 @@ function PriceLines({ it }: { it: DreamItem }) {
 }
 
 /** Aba "Meu Sonho": grade de capas com preços e o painel lateral (resumo, filtros e ações). */
-export default function DreamPage() {
+interface DreamPageProps {
+  sort: DreamSort;
+  onSort: (s: DreamSort) => void;
+  filter: DreamFilter;
+  onFilter: (f: DreamFilter) => void;
+  /** X (ordem) e Y (filtro) com o foco dentro da aba. */
+  footer?: FooterKeys;
+}
+
+export default function DreamPage({ sort, onSort, filter, onFilter, footer }: DreamPageProps) {
   useLang();
   const d = useDream();
-  const [filter, setFilter] = useState<DreamFilter>("all");
-  const list = useMemo(() => applyDreamFilter(d.items, filter), [d.items, filter]);
+  const list = useMemo(() => sortDream(applyDreamFilter(d.items, filter), sort), [d.items, filter, sort]);
   const [focusId, setFocusId] = useState<number | null>(null);
   const feat = list.find((x) => x.appid === focusId) ?? topDeals(list, 1)[0] ?? list[0] ?? null;
   const counts: Record<DreamFilter, number> = {
@@ -144,14 +153,22 @@ export default function DreamPage() {
         </div>
         {promoN > 0 ? <div className="ms-dpromo">🔔 {t("dream_promo_count", { n: promoN })}</div> : null}
         <div className="ms-side-rule" />
-        <div className="ms-dsub">{t("dream_filters")}</div>
-        <Focusable className="ms-dchips" {...({ "flow-children": "horizontal" } as any)}>
-          {DREAM_FILTERS.map((f) => (
-            <DialogButton key={f} className={filter === f ? "ms-own ms-dchip ms-on" : "ms-own ms-dchip"} onClick={() => setFilter(f)}>
-              {t(`dream_f_${f}`)} ({counts[f]})
-            </DialogButton>
-          ))}
-        </Focusable>
+        <div className="ms-tools">
+          <InlineDropdown
+            options={DREAM_SORTS.map((o) => ({ data: o, label: t(`dream_s_${o}`) }))}
+            selected={sort}
+            onChange={onSort}
+            icon={<FaSortAmountDown />}
+            footer={footer}
+          />
+          <InlineDropdown
+            options={DREAM_FILTERS.map((f) => ({ data: f, label: `${t(`dream_f_${f}`)} (${counts[f]})` }))}
+            selected={filter}
+            onChange={onFilter}
+            icon={<FaFilter />}
+            footer={footer}
+          />
+        </div>
         <div className="ms-dstatus">
           <span className={ggOk ? "ok" : d.has_key && !d.error ? "" : "warn"}>{ggLine}</span>
           {wlLine ? <span className={wlWarn ? "warn" : "ok"}>{wlLine}</span> : null}

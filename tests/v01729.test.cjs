@@ -53,7 +53,7 @@ test("Meu Sonho: série mensal de 6 e 12 meses com lacunas e mês atual", () => 
 test("Meu Sonho: ligado na aba, no Painel, no jogo e no painel lateral", () => {
   assert.ok(src("tabOrder.ts").includes('"dream"'));
   const page = src("EstantePage.tsx");
-  assert.ok(page.includes("<DreamPage />") && page.includes('"tab_dream"'));
+  assert.ok(page.includes("<DreamPage ") && page.includes('"tab_dream"'));
   const dash = src("DashPanel.tsx");
   assert.ok(dash.includes("<DreamWidget") && dash.includes("v: 4") && dash.includes('dream: ["4x3"'));
   assert.ok(src("GameWindow.tsx").includes("<DreamDetail"));
