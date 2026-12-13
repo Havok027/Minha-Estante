@@ -12,28 +12,32 @@ def by_name(r):
 
 
 class StylesHoursAndIgnoredTest(unittest.TestCase):
-    def test_empty_log_falls_back_to_total_time(self):
+    def test_done_and_dropped_use_total_in_last_session_period(self):
         games = [
-            game(1, "finished", ["RPG"], 600, finished_at=TS),
-            game(2, "playing", ["RPG"], 120, last_played=TS),
-            game(3, "dropped", ["RPG"], 30, dropped_at=TS),
+            game(1, "finished", ["RPG"], 600, finished_at=TS - 400 * 86400, last_played=TS),
+            game(2, "dropped", ["RPG"], 30, dropped_at=TS - 400 * 86400, last_played=TS),
+            game(3, "platinum", ["RPG"], 90, finished_at=TS),  # sem última sessão: usa a data de conclusão
         ]
+        rows = [{"day": "2026-12-01", "game_id": 1, "minutes": 10}]
         for period in ("month", "year"):
-            r = analytics.genre_stats(games, [], period, NOW)
-            self.assertEqual(by_name(r)["RPG"]["minutes"], 750)
-            self.assertEqual(r["mins"], {1: 600, 2: 120, 3: 30})
+            r = analytics.genre_stats(games, rows, period, NOW)
+            self.assertEqual(by_name(r)["RPG"]["minutes"], 720)
+            self.assertEqual(r["mins"], {1: 600, 2: 30, 3: 90})
+        past = analytics.genre_stats(games, rows, "month", NOW, -1)
+        self.assertEqual(past["items"], [])
 
-    def test_log_wins_and_playing_stays_zero_when_log_has_data(self):
-        games = [game(1, "finished", ["RPG"], 600, finished_at=TS), game(2, "playing", ["RPG"], 120, last_played=TS)]
-        rows = [{"day": "2026-12-01", "game_id": 1, "minutes": 90}]
-        r = analytics.genre_stats(games, rows, "month", NOW)
-        self.assertEqual(by_name(r)["RPG"]["minutes"], 90)
-
-    def test_finished_without_log_uses_total_even_with_other_logs(self):
-        games = [game(1, "finished", ["RPG"], 600, finished_at=TS), game(2, "playing", ["RPG"], 120, last_played=TS)]
-        rows = [{"day": "2026-12-01", "game_id": 2, "minutes": 45}]
-        r = analytics.genre_stats(games, rows, "month", NOW)
-        self.assertEqual(by_name(r)["RPG"]["minutes"], 645)
+    def test_playing_and_live_only_count_logged_sessions(self):
+        games = [
+            game(1, "playing", ["RPG"], 120, last_played=TS),
+            game(2, "live", ["RPG"], 181 * 60, last_played=TS),
+        ]
+        r = analytics.genre_stats(games, [], "month", NOW)
+        self.assertEqual(by_name(r)["RPG"]["minutes"], 0)
+        rows = [{"day": "2026-12-01", "game_id": 1, "minutes": 30}, {"day": "2026-12-02", "game_id": 2, "minutes": 45}]
+        for period in ("month", "year"):
+            r = analytics.genre_stats(games, rows, period, NOW)
+            self.assertEqual(by_name(r)["RPG"]["minutes"], 75)
+        self.assertEqual(by_name(analytics.genre_stats(games, rows, "all", NOW))["RPG"]["minutes"], 120 + 181 * 60)
 
     def test_ignored_games_never_count(self):
         games = [

@@ -38,3 +38,9 @@ test("a lógica de período e mês", () => {
   const all = { period: "all", offset: 0 };
   assert.equal(m.applyStylesKey(all, "prevMonth"), all);
 });
+
+test("nota explica o 0 h em Mês e Ano (PT/EN/ES)", () => {
+  const i = src("i18n.tsx");
+  assert.equal((i.match(/styles_note:/g) || []).length, 3);
+  assert.ok(src("StylesPage.tsx").includes('view.period !== "all" ? <span className="ms-hint">{t("styles_note")}'));
+});

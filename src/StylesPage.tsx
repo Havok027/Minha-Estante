@@ -104,6 +104,7 @@ export default function StylesPage() {
             </Focusable>
           ))}
           {data ? <span className="ms-hint">{t("styles_cover", { n: data.tagged, total: data.total })}</span> : null}
+          {view.period !== "all" ? <span className="ms-hint">{t("styles_note")}</span> : null}
         </Focusable>
         <Focusable className="ms-panel ms-sty-det" {...({ "flow-children": "vertical" } as any)}>
           {sel && rk ? (

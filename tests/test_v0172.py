@@ -12,9 +12,9 @@ def by_name(r):
 
 
 class StylesByPeriodTest(unittest.TestCase):
-    def test_month_hours_come_from_the_log_not_the_total(self):
+    def test_month_hours_finished_total_playing_from_the_log(self):
         r = by_name(analytics.genre_stats(GAMES, ROWS, "month", NOW))
-        self.assertEqual(r["RPG"]["minutes"], 90)  # só os 90 min de dezembro
+        self.assertEqual(r["RPG"]["minutes"], 600)  # platinado: total; jogando sem sessão: 0
         self.assertEqual(by_name(analytics.genre_stats(GAMES, ROWS, "all", NOW))["RPG"]["minutes"], 720)
 
     def test_past_month_drops_current_period_games(self):
