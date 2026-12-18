@@ -438,6 +438,7 @@ def evaluate_alerts(conn, rules: Dict[str, Any], now: Optional[int] = None) -> L
     """Marca os jogos que cumprem alguma regra (selo na aba) e devolve os que merecem um aviso agora: primeira vez,
     preço menor que o do último aviso, ou 7 dias depois. Saiu da promoção: zera, e a próxima avisa de novo."""
     now = int(now or time.time())
+    purge_owned(conn)
     out = []
     for r in conn.execute("SELECT * FROM dream").fetchall():
         why = _reasons(r, rules)
@@ -526,7 +527,22 @@ def _day(ts: int) -> str:
 _BEST = "CASE WHEN retail IS NULL THEN keyshop WHEN keyshop IS NULL THEN retail ELSE MIN(retail, keyshop) END"
 
 
+def purge_owned(conn) -> int:
+    """Jogo do Meu Sonho que já está na biblioteca (comprado) sai da aba, dos alertas e das atualizações de preço.
+    Fica em dream_skip para a importação da lista de desejos não trazer de volta."""
+    ids = [int(r[0]) for r in conn.execute(
+        "SELECT d.appid FROM dream d JOIN games g ON g.appid = d.appid WHERE g.platform = 'steam'").fetchall()]
+    for a in ids:
+        conn.execute("DELETE FROM dream WHERE appid=?", (a,))
+        conn.execute("DELETE FROM dream_price WHERE appid=?", (a,))
+        conn.execute("INSERT OR IGNORE INTO dream_skip(appid) VALUES(?)", (a,))
+    if ids:
+        conn.commit()
+    return len(ids)
+
+
 def list_items(conn) -> List[Dict[str, Any]]:
+    purge_owned(conn)
     since6 = _day(int(time.time()) - 183 * 86400)
     since12 = _day(int(time.time()) - 370 * 86400)
     rows = conn.execute(
@@ -575,6 +591,7 @@ def remove(conn, appid: Any) -> bool:
 
 def stale_ids(conn, force: bool, now: Optional[int] = None) -> List[int]:
     now = int(now or time.time())
+    purge_owned(conn)
     if force:
         rows = conn.execute("SELECT appid FROM dream WHERE checked_at < ?", (now - FORCE_GAP_S,)).fetchall()
     else:
@@ -855,7 +872,8 @@ def pending_ids(conn, appids: List[int], manual: bool = False) -> List[int]:
         conn.execute("DELETE FROM dream_skip")
         conn.commit()
     have = {int(r[0]) for r in conn.execute("SELECT appid FROM dream")}
-    skip = {int(r[0]) for r in conn.execute("SELECT appid FROM dream_skip")}
+    owned = {int(r[0]) for r in conn.execute("SELECT appid FROM games WHERE appid IS NOT NULL AND platform = 'steam'")}  # já comprados
+    skip = {int(r[0]) for r in conn.execute("SELECT appid FROM dream_skip")} | owned
     room = MAX_ITEMS - len(have)
     out: List[int] = []
     for a in appids:

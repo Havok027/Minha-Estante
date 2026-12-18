@@ -26,6 +26,7 @@ import media  # noqa: E402
 import dream  # noqa: E402
 import sgdb  # noqa: E402
 import stats  # noqa: E402
+import storetag  # noqa: E402
 import tagsjob  # noqa: E402
 from hltb import HltbEntry, HltbProvider, LibraryProvider  # noqa: E402
 
@@ -272,6 +273,27 @@ class Plugin:
             return await asyncio.to_thread(covers.get, self._cover_folder(), game, key)
 
     # ---- horas detalhadas, estilos e recap
+    async def _store_data(self):
+        """Tabela de risco por gênero (Mês, Ano, Tudo), gêneros dos jogos da biblioteca e idioma, para o selo da loja."""
+        def build(conn):
+            games, rows = db.list_games(conn), db.hours_rows(conn, 3660)
+            lang = str(db.get_settings(conn).get("language") or "pt")[:2]
+            return {"table": storetag.risk_table(games, rows, time.time()), "lang": lang if lang in storetag.LABELS else "pt",
+                    "genres": {int(g["appid"]): analytics.genres_of(g) for g in games if g.get("appid")}}
+        return await self._run(build)
+
+    async def _store_loop(self):
+        tagger = storetag.StoreTagger(self._store_data)
+        while True:
+            try:
+                await asyncio.sleep(5)
+                st = await self._run(db.get_settings)
+                await tagger.tick(str(st.get("store_tag", "1")) != "0")
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # nunca derruba o plugin por causa do selo
+                decky.logger.warning(f"selo da loja: {e}")
+
     async def _with_data(self, fn):
         # o recap precisa de vários anos de histórico
         return await self._run(lambda conn: fn(db.list_games(conn), db.hours_rows(conn, 3660)))
@@ -433,10 +455,11 @@ class Plugin:
         await asyncio.to_thread(db.init_db, self._db_path())
         # ~1 min depois de ligar (rede no ar) e a cada 6 h: preços vencidos + alertas de promoção
         self._dream_sched = asyncio.create_task(self._dream_scheduler())
+        self._store_task = asyncio.create_task(self._store_loop())
         decky.logger.info("Minha Estante iniciado")
 
     async def _unload(self):
-        for job in (self._job, self._tags_job, self._dream_job, getattr(self, "_dream_sched", None)):
+        for job in (self._job, self._tags_job, self._dream_job, getattr(self, "_dream_sched", None), getattr(self, "_store_task", None)):
             if job is not None and not job.done():
                 job.cancel()
         decky.logger.info("Minha Estante descarregado")

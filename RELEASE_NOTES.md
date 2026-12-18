@@ -1,3 +1,5 @@
-## v0.17.39
-- Meu Sonho: novos menus Ordem (Recentes, Menor preço, Maior desconto, A–Z) e Filtro (Todos, Em promoção, Menor histórico), no mesmo visual de Minha coleção e Baú. Jogos sem preço ficam no fim.
-- X troca a ordem e Y troca o filtro com o foco em qualquer ponto da aba Meu Sonho; o rodapé mostra a opção atual.
+## v0.17.40
+- Meu Sonho: jogo que você já tem na biblioteca (comprado) sai da aba, dos alertas e das atualizações de preço, e a importação da lista de desejos não o traz de volta.
+- Janela de preços: novo botão "Abrir na Steam", ao lado de "Abrir o site".
+- Página do jogo na loja da Steam: selo discreto abaixo do título com o risco de abandono do gênero em Mês, Ano e Tudo, na mesma conta de Estilos de jogo. Liga e desliga em Ajustes do menu rápido.
+- Menu rápido editável: em Ajustes, "Editar menu rápido" permite subir, descer, remover e adicionar itens, incluindo os widgets da Visão geral. Padrão é o menu atual; limite de 10 itens.
