@@ -23,7 +23,7 @@ import type { Dashboard, Game, Period } from "./types";
 import type { PickKey } from "./Dashboard";
 import { GButton, Skin } from "./ui";
 
-type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip" | "videos" | "styles" | "dream";
+export type WId = "goal" | "ratio" | "chart" | "hours" | "streak" | "current" | "next" | "top" | "status" | "strip" | "videos" | "styles" | "dream";
 interface Item {
   id: WId;
   size: string; // "colunas x linhas"
@@ -65,7 +65,7 @@ const DEFAULT_LAYOUT: Item[] = [
 
 const ALL_IDS = Object.keys(SIZES) as WId[];
 
-const wName = (id: WId): string =>
+export const wName = (id: WId): string =>
   ({
     goal: t("w_goal"),
     ratio: t("ratio_title"),
@@ -149,7 +149,7 @@ function AddWidgetModal({ missing, onPick, closeModal }: { missing: WId[]; onPic
   );
 }
 
-interface Ctx {
+export interface Ctx {
   d: Dashboard;
   games: Game[];
   period: Period;
@@ -160,7 +160,7 @@ interface Ctx {
   onPick: (k: PickKey) => void;
 }
 
-function renderWidget(id: WId, c: Ctx): ReactNode {
+export function renderWidget(id: WId, c: Ctx): ReactNode {
   const { d, games, period, size, refDate } = c;
   if (id === "dream") return <DreamWidget size={size} />;
   if (id === "goal") {

@@ -1103,4 +1103,16 @@ export const CSS_DREAM = `
 .ms-dtarget-f { flex: 1; min-width: 0; }
 `;
 
-export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK + CSS_DREAM;
+const CSS_QAM = `
+/* v0.17.40: menu rápido editável e widgets da Visão geral dentro do menu */
+.ms-qam .ms-qw { width: 100%; box-sizing: border-box; margin: 6px 0; min-width: 0; }
+.ms-qw .ms-chart:not(.compact) { flex-direction: column; }
+.ms-qw .ms-ratio { flex-direction: column; gap: 6px; }
+.ms-qw .ms-panel { max-width: 100%; box-sizing: border-box; min-width: 0; }
+.ms-qw .ms-goal { gap: 10px; }
+.ms-qam .ms-qe { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; }
+.ms-qam .ms-qe-name { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-qam .ms-qe .ms-own { width: 34px !important; min-width: 34px !important; flex: none !important; margin: 0 !important; padding: 0 !important; }
+`;
+
+export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK + CSS_DREAM + CSS_QAM;

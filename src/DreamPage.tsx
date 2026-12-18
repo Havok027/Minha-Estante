@@ -239,6 +239,14 @@ export function DreamDetail({ appid, closeModal }: { appid: number; closeModal?:
               {t("dream_open_itad")}
             </GButton>
           ) : null}
+          <GButton
+            onClick={() => {
+              closeModal?.();
+              openWeb(`https://store.steampowered.com/app/${it.appid}/`);
+            }}
+          >
+            {t("dream_open_steam")}
+          </GButton>
           <GButton icon={<FaCopy />} onClick={() => void copyLink(it)}>
             {copied === "ok" ? t("dream_copied") : copied === "fail" ? t("dream_copy_fail") : t("dream_copy_discord")}
           </GButton>

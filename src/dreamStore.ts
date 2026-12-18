@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { dreamAdd, dreamHistory, dreamImport, dreamList, dreamRefresh, dreamRemove, dreamSetTarget } from "./api";
 import type { DreamList } from "./api";
 import type { DreamItem, PricePoint } from "./dreamLogic";
+import { useGames } from "./store";
 
 /** Estado do Meu Sonho, compartilhado entre a aba, o widget do Painel e a janela de preços. */
 let state: DreamList = { items: [], has_key: false, source: null, region: "br", busy: false, last_ok: 0 };
@@ -59,6 +60,7 @@ export async function reloadDream(): Promise<void> {
 /** Lista e estado; na primeira vez carrega e pede os preços vencidos (TTL no backend, nada bloqueia a tela). */
 export function useDream(): DreamList & { loaded: boolean; error: string | null; wishlist: WishlistState | null } {
   const [, bump] = useState(0);
+  const games = useGames();
   useEffect(() => {
     const f = () => bump((n) => n + 1);
     subs.add(f);
@@ -72,7 +74,10 @@ export function useDream(): DreamList & { loaded: boolean; error: string | null;
       subs.delete(f);
     };
   }, []);
-  return { ...state, loaded, wishlist, error: lastError ?? state.items.find((i) => i.error)?.error ?? null };
+  // jogo que já está na biblioteca (comprado) sai da aba na hora; o backend também o remove da lista
+  const owned = new Set(games.filter((g) => g.platform === "steam" && g.appid).map((g) => g.appid));
+  const items = state.items.filter((i) => !owned.has(i.appid));
+  return { ...state, items, loaded, wishlist, error: lastError ?? items.find((i) => i.error)?.error ?? null };
 }
 
 /** SteamID64 do perfil aberto no Steam (o backend usa o do último login se vier vazio). */
