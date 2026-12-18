@@ -1,4 +1,4 @@
-## v0.17.40
+## v0.17.41
 - Menu rápido em grade de 2 colunas, como a tela inicial de um celular: cada widget é independente (Meta, Horas jogadas, Sequência, Jogo atual, Meu próximo jogo, botões de estado, Relação, Gráfico de horas, Mais jogados, Vídeos, Estilos de jogo e Meu Sonho). O antigo bloco "Resumo" foi separado nesses widgets.
 - Ajustes > "Editar menu rápido": ◀ ▶ mover, ⤢ trocar tamanho (1 ou 2 colunas), ✕ remover, Adicionar e Restaurar padrão. Padrão é o menu atual; limite de 12 itens.
 - Novo widget "Meu Sonho (gráfico)": melhor oferta com preço, desconto e mini gráfico dos últimos 6 meses (1x1, 2x1 ou 2x2). Dá para trocar Horas jogadas e Sequência por ele.
