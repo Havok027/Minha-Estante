@@ -14,7 +14,7 @@ export const QAM_ALL: string[] = [...QAM_BLOCKS, ...QAM_WIDGETS];
 
 /** Tamanhos permitidos de cada widget no menu rápido; o primeiro é o padrão. O "strip" (4 colunas) não cabe e fica de fora. */
 export const QAM_SIZES: Record<string, string[]> = {
-  goal: ["2x2", "2x1"],
+  goal: ["2x1", "2x2"],
   hours: ["1x1", "2x1"],
   streak: ["1x1", "2x1"],
   current: ["2x1"],
@@ -44,8 +44,12 @@ export const DEFAULT_QAM: QamItem[] = [
 /** Limite do painel: itens a mais deixam o menu longo e pesado. */
 export const MAX_QAM = 12;
 
-const ROW_PX = 116; // mesma altura de linha da grade em tela cheia
-const GAP_PX = 10;
+const ROW_PX = 88; // linha mais baixa que a da tela cheia (116): o menu é estreito e longo
+const GAP_PX = 8;
+
+/** Widgets que crescem conforme o conteúdo (sem altura fixa): texto e botões nunca ficam cortados. */
+const AUTO = ["goal", "hours", "streak", "current", "next", "status"];
+export const isAuto = (id: string): boolean => AUTO.includes(id);
 
 export const isBlock = (id: string): boolean => QAM_BLOCKS.includes(id);
 

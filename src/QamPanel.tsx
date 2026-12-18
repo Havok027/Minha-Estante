@@ -11,8 +11,9 @@ import { storeTagCheck } from "./api";
 import { renderWidget, wName } from "./DashPanel";
 import type { WId } from "./DashPanel";
 import { useDashboard, usePendingCount } from "./insights";
-import { DEFAULT_QAM, MAX_QAM, QAM_SIZES, addQam, colsOf, isBlock, loadQam, missingQam, moveQam, qamHeight, removeQam, resizeQam, saveQam, sizeOf } from "./qamLayout";
+import { DEFAULT_QAM, MAX_QAM, QAM_SIZES, addQam, colsOf, isAuto, isBlock, loadQam, missingQam, moveQam, qamHeight, removeQam, resizeQam, saveQam, sizeOf } from "./qamLayout";
 import type { QamItem } from "./qamLayout";
+import { setQamEditing, useQamEditing } from "./qamEdit";
 import { useRunningAppId } from "./running";
 import { requestTab, saveSetting, scheduleSync, useGames, useSettings } from "./store";
 import InlineDropdown from "./dropdown";
@@ -74,7 +75,7 @@ export default function QamPanel() {
   const runningId = useRunningAppId();
   const [period, setPeriod] = useState<Period>("month");
   const [openSettings, setOpenSettings] = useState(false);
-  const [edit, setEdit] = useState(false);
+  const [edit, setEdit] = useQamEditing();
   const [storeMsg, setStoreMsg] = useState("");
   const layout = useMemo(() => loadQam(settings.qam_layout), [settings.qam_layout]);
   const d = useDashboard(period);
@@ -147,8 +148,11 @@ export default function QamPanel() {
     </Focusable>
   );
 
+  // Em edição, B encerra a edição (e só ele, além de Concluir); fora dela o B segue o padrão do Steam.
+  const Wrap: any = edit ? Focusable : "div";
+  const wrapProps = edit ? { onCancel: () => setQamEditing(false), onCancelActionDescription: t("panel_done") } : {};
   return (
-    <div className="ms-glass-scope ms-qam">
+    <Wrap className="ms-glass-scope ms-qam" {...wrapProps}>
       <style>{CSS_ALL}</style>
       {edit ? (
         <PanelSection>
@@ -163,7 +167,7 @@ export default function QamPanel() {
             <GButton onClick={() => save(DEFAULT_QAM)}>{t("panel_reset")}</GButton>
           </PanelSectionRow>
           <PanelSectionRow>
-            <GButton on onClick={() => setEdit(false)}>
+            <GButton on onClick={() => setQamEditing(false)}>
               {t("panel_done")}
             </GButton>
           </PanelSectionRow>
@@ -187,7 +191,12 @@ export default function QamPanel() {
                   </>
                 ) : null}
                 {block ? content : (
-                  <div className="ms-w ms-qw" style={{ height: qamHeight(sizeOf(it)) }}>
+                  // em edição os botões do widget ficam inertes: só a barra de edição responde
+                  <div
+                    className={`ms-w ms-qw ${isAuto(it.id) ? "auto" : "fix"}${edit ? " ms-qinert" : ""}`}
+                    style={isAuto(it.id) ? undefined : { height: qamHeight(sizeOf(it)) }}
+                    {...(edit ? ({ inert: "" } as any) : {})}
+                  >
                     {content}
                   </div>
                 )}
@@ -265,6 +274,6 @@ export default function QamPanel() {
         ) : null}
       </PanelSection>
       <Signature className="ms-sign" />
-    </div>
+    </Wrap>
   );
 }

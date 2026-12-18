@@ -1104,23 +1104,46 @@ export const CSS_DREAM = `
 `;
 
 const CSS_QAM = `
-/* v0.17.40: menu rápido em grade de 2 colunas (como a tela inicial de um celular) */
-.ms-qam .ms-qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 10px; width: 100%; }
+/* v0.17.42: menu rápido em grade de 2 colunas (como a tela inicial de um celular) */
+.ms-qam .ms-qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; width: 100%; }
 .ms-qam .ms-qcell { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.ms-qam .ms-qw { width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
-.ms-qam .ms-qw > * { height: 100%; box-sizing: border-box; }
+.ms-qam .ms-qw { width: 100%; min-width: 0; box-sizing: border-box; }
+.ms-qam .ms-qw.fix { overflow: hidden; }
+.ms-qam .ms-qw.fix > * { height: 100%; box-sizing: border-box; }
+.ms-qam .ms-qw.auto { flex: 1 1 auto; display: flex; flex-direction: column; }
+.ms-qam .ms-qw.auto > * { flex: 1 1 auto; box-sizing: border-box; }
+.ms-qam .ms-qinert { pointer-events: none; opacity: .65; }
 .ms-qam .ms-qlist { display: flex; flex-direction: column; gap: 6px; }
 .ms-qam .ms-qe { display: flex; align-items: center; gap: 4px; }
 .ms-qam .ms-qe-name { font-size: 10px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .8; }
-.ms-qam .ms-qe .ms-own { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important; font-size: 12px !important; }
-.ms-qam .ms-dsp { display: flex; gap: 8px; padding: 10px !important; box-sizing: border-box; overflow: hidden; }
+.ms-qam .ms-qe .ms-own { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; margin: 0 !important; padding: 0 !important; font-size: 12px !important; }
+/* versão mini: texto compacto e que quebra linha em vez de ser cortado */
+.ms-qam .ms-qw .ms-panel { padding: 8px 10px !important; }
+.ms-qam .ms-mini small { font-size: 11px; }
+.ms-qam .ms-mini b { display: block; font-size: 16px; line-height: 1.2; white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; }
+.ms-qam .ms-now { gap: 8px; }
+.ms-qam .ms-now .ms-ico { font-size: 22px; }
+.ms-qam .ms-now b { font-size: 14px; white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; }
+.ms-qam .ms-now small { font-size: 11px; }
+.ms-qam .ms-goal { gap: 10px; }
+.ms-qam .ms-goal h3 { font-size: 15px; }
+.ms-qam .ms-goal p { font-size: 12px; margin-bottom: 6px; }
+.ms-qam .ms-wstatus { padding: 6px !important; }
+.ms-qam .ms-tiles { gap: 6px; }
+.ms-qam .ms-tile { padding: 6px 8px; min-width: 0; }
+.ms-qam .ms-tile small { font-size: 10px; white-space: normal; line-height: 1.15; }
+.ms-qam .ms-tile b { font-size: 18px; }
+.ms-qam .ms-tile .ms-ico { font-size: 16px; }
+.ms-qam .ms-next-view { height: 96px; }
+.ms-qam .ms-next-it { width: 56px; height: 86px; }
+.ms-qam .ms-dsp { display: flex; gap: 8px; padding: 8px 10px !important; box-sizing: border-box; overflow: hidden; }
 .ms-qam .ms-dsp.col { flex-direction: column; }
 .ms-qam .ms-dsp.row { flex-direction: row; align-items: center; }
 .ms-qam .ms-dsp-txt { min-width: 0; flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; }
-.ms-qam .ms-dsp-title { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; opacity: .75; }
-.ms-qam .ms-dsp-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-qam .ms-dsp-title { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; opacity: .75; }
+.ms-qam .ms-dsp-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-qam .ms-dsp-price { display: flex; align-items: baseline; gap: 6px; }
-.ms-qam .ms-dsp-price b { font-size: 16px; color: #6fe3a8; }
+.ms-qam .ms-dsp-price b { font-size: 15px; color: #6fe3a8; }
 .ms-qam .ms-dsp-price em { font-style: normal; font-size: 12px; font-weight: 800; color: #ffd24d; }
 .ms-qam .ms-spark { flex: 1 1 0; min-height: 0; min-width: 0; width: 100%; max-height: 100%; }
 .ms-qam .ms-dsp.row .ms-spark { flex: 0 0 42%; height: 100%; }

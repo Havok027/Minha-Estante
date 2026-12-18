@@ -47,8 +47,12 @@ test("QAM: grade de 2 colunas, 1x1 ocupa metade e o resto a largura toda", () =>
   assert.equal(Q.colsOf({ id: "hours", size: "2x1" }), 2);
   assert.equal(Q.colsOf({ id: "actions" }), 2);
   assert.equal(Q.colsOf({ id: "next" }), 2);
-  assert.equal(Q.qamHeight("2x1"), 116);
-  assert.equal(Q.qamHeight("2x3"), 3 * 116 + 2 * 10);
+  assert.equal(Q.qamHeight("2x1"), 88);
+  assert.equal(Q.qamHeight("2x3"), 3 * 88 + 2 * 8);
+  // texto e botões nunca cortados: estes crescem conforme o conteúdo
+  for (const id of ["goal", "hours", "streak", "current", "next", "status"]) assert.ok(Q.isAuto(id), id);
+  assert.ok(!Q.isAuto("chart") && !Q.isAuto("dreamspark"));
+  assert.equal(Q.sizeOf({ id: "goal" }), "2x1");
 });
 
 test("QAM: widgets da tela cheia (menos o de 4 colunas) e tamanhos só com até 2 colunas", () => {
@@ -91,4 +95,17 @@ test("Meu Sonho: botão Abrir na Steam, comprados saem da aba e selo da loja lig
   const i = src("i18n.tsx");
   for (const k of ["dream_open_steam", "store_tag_on", "store_tag_off"]) assert.equal((i.match(new RegExp(`${k}:`, "g")) || []).length, 3, k);
   assert.ok(src("QamPanel.tsx").includes('saveSetting("store_tag"'));
+});
+
+test("QAM: edição só acaba em Concluir ou B e os botões dos widgets ficam inertes", () => {
+  const edit = src("qamEdit.ts");
+  assert.ok(edit.includes("let editing = false") && edit.includes("export function setQamEditing"));
+  const p = src("QamPanel.tsx");
+  assert.ok(p.includes("useQamEditing()") && !p.includes("const [edit, setEdit] = useState"));
+  assert.ok(p.includes("onCancel: () => setQamEditing(false)"));
+  assert.ok(p.includes('inert: ""') && p.includes("ms-qinert"));
+  // nenhuma ação de layout (mover, remover, adicionar, tamanho, restaurar) encerra a edição
+  const saveFn = p.match(/const save = [^\n]+/)[0];
+  assert.ok(!saveFn.includes("setQamEditing") && !saveFn.includes("setEdit"));
+  assert.equal((p.match(/setQamEditing\(false\)/g) || []).length, 2); // Concluir e B
 });

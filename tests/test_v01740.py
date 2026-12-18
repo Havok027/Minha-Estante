@@ -90,6 +90,16 @@ class JsAndTabsTest(unittest.TestCase):
         self.assertIn("Riesgo de abandono", storetag.build_js(segs, "es"))
         self.assertIn("Risco de abandono", storetag.build_js(segs, "xx"))  # idioma desconhecido cai no português
         self.assertIn("ms-risk-tag", storetag.remove_js())
+        self.assertIn("analises", js)  # card fica acima do bloco Análises
+        self.assertIn("insertBefore(el, anchor)", js)
+        import shutil
+        import subprocess
+        if shutil.which("node"):
+            with tempfile.TemporaryDirectory() as d:
+                f = os.path.join(d, "x.js")
+                with open(f, "w", encoding="utf-8") as fh:
+                    fh.write("function f(){" + js + "}")
+                self.assertEqual(subprocess.run(["node", "--check", f], capture_output=True).returncode, 0)
 
     def test_only_store_app_pages_count(self):
         targets = [
