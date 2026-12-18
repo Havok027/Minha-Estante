@@ -75,30 +75,48 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
     data = {"lab": lab, "segs": segs}
     return """(function(D){
   var id = 'ms-risk-tag', el = document.getElementById(id);
+  function norm(s) { return (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase(); }
   function vis(e) { if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
-  var sel = ['#appHubAppName', '.apphub_AppName', '.game_title', '.page_title_area', '#game_highlights h1', 'h1'];
-  var host = null;
-  for (var k = 0; k < sel.length && !host; k++) { var c = document.querySelector(sel[k]); if (vis(c)) host = c; }
-  if (!el) { el = document.createElement('div'); el.id = id; }
+  var W = document.documentElement.clientWidth || window.innerWidth || 1;
+  var want = /^(analises|analises de usuarios|reviews|user reviews|resenas|resenas de usuarios|avaliacoes)$/;
+  var anchor = null, all = document.querySelectorAll('h1,h2,h3,h4,h5,div,span,a,b,strong');
+  for (var i = 0; i < all.length && !anchor; i++) {
+    var e = all[i];
+    if (e.children.length > 1 || e.id === id || (el && el.contains(e))) continue;
+    if (want.test(norm(e.textContent)) && vis(e)) anchor = e;
+  }
+  if (anchor) {
+    var n = anchor;
+    while (n.parentElement && n.parentElement !== document.body) {
+      if (n.getBoundingClientRect().width >= W * 0.7) break;
+      n = n.parentElement;
+    }
+    anchor = n;
+  }
   var col = {low: '#86efac', mid: '#fcd34d', high: '#fca5a5', none: '#8f98a0'};
-  el.style.cssText = host ? 'font:12px/1.5 "Motiva Sans",Arial,sans-serif;margin:4px 0 2px;color:#8f98a0;opacity:.9;'
-    : 'position:fixed;left:12px;bottom:12px;z-index:2147483647;font:12px/1.5 Arial,sans-serif;padding:4px 10px;border-radius:10px;background:rgba(10,14,24,.82);color:#8f98a0;';
+  var rank = {none: 0, low: 1, mid: 2, high: 3}, worst = 'none', g = null;
+  D.segs.forEach(function (s) { if (!g && s.genre) g = s.genre; if (rank[s.level] > rank[worst]) worst = s.level; });
+  if (!el) { el = document.createElement('div'); el.id = id; }
+  el.style.cssText = anchor
+    ? 'box-sizing:border-box;margin:10px 0;padding:10px 14px;border-radius:3px;border-left:4px solid ' + col[worst] + ';background:linear-gradient(90deg,rgba(103,193,245,.16),rgba(27,40,56,.55));font:14px/1.5 "Motiva Sans",Arial,sans-serif;color:#c6d4df;'
+    : 'position:fixed;left:12px;bottom:12px;z-index:2147483647;box-sizing:border-box;padding:8px 12px;border-radius:6px;border-left:4px solid ' + col[worst] + ';background:rgba(10,14,24,.9);font:13px/1.5 Arial,sans-serif;color:#c6d4df;';
   while (el.firstChild) el.removeChild(el.firstChild);
-  var g = null;
-  D.segs.forEach(function (s) { if (!g && s.genre) g = s.genre; });
-  var head = document.createElement('span');
-  head.textContent = D.lab.title + (g ? ' (' + g + ')' : '') + ': ';
+  var head = document.createElement('div');
+  head.style.cssText = 'font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#67c1f5;font-weight:700;margin-bottom:6px;';
+  head.textContent = D.lab.title + (g ? ' \\u00b7 ' + g : '');
   el.appendChild(head);
-  D.segs.forEach(function (s, i) {
-    var sp = document.createElement('span');
-    sp.style.color = col[s.level] || col.none;
-    sp.textContent = D.lab[s.p] + ' ' + (s.drop === null ? '\\u2014' : s.drop + '% ' + D.lab[s.level]);
-    el.appendChild(sp);
-    if (i < D.segs.length - 1) { var d = document.createElement('span'); d.textContent = ' \\u00b7 '; el.appendChild(d); }
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+  D.segs.forEach(function (s) {
+    var chip = document.createElement('span');
+    chip.style.cssText = 'padding:3px 10px;border-radius:3px;background:rgba(0,0,0,.28);font-weight:700;color:' + (col[s.level] || col.none) + ';';
+    chip.textContent = D.lab[s.p] + ': ' + (s.drop === null ? '\\u2014' : s.drop + '% ' + D.lab[s.level]);
+    row.appendChild(chip);
   });
-  if (host) { if (host.nextSibling !== el) host.parentNode.insertBefore(el, host.nextSibling); }
+  el.appendChild(row);
+  if (anchor) { if (el.nextSibling !== anchor || el.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(el, anchor); }
   else if (el.parentNode !== document.body) document.body.appendChild(el);
-  return host ? 'host' : 'fixed';
+  return anchor ? 'card' : 'fixed';
 })(""" + json.dumps(data, ensure_ascii=True) + ");"
 
 
