@@ -282,8 +282,14 @@ class Plugin:
                     "genres": {int(g["appid"]): analytics.genres_of(g) for g in games if g.get("appid")}}
         return await self._run(build)
 
+    async def store_tag_check(self):
+        """Roda um ciclo agora e devolve o diagnóstico (tela Ajustes do menu rápido)."""
+        st = await self._run(db.get_settings)
+        await self._tagger.tick(str(st.get("store_tag", "1")) != "0")
+        return self._tagger.status
+
     async def _store_loop(self):
-        tagger = storetag.StoreTagger(self._store_data)
+        tagger = self._tagger
         while True:
             try:
                 await asyncio.sleep(5)
@@ -455,6 +461,7 @@ class Plugin:
         await asyncio.to_thread(db.init_db, self._db_path())
         # ~1 min depois de ligar (rede no ar) e a cada 6 h: preços vencidos + alertas de promoção
         self._dream_sched = asyncio.create_task(self._dream_scheduler())
+        self._tagger = storetag.StoreTagger(self._store_data, log=decky.logger.info)
         self._store_task = asyncio.create_task(self._store_loop())
         decky.logger.info("Minha Estante iniciado")
 

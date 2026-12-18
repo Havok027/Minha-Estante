@@ -75,11 +75,14 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
     data = {"lab": lab, "segs": segs}
     return """(function(D){
   var id = 'ms-risk-tag', el = document.getElementById(id);
-  var host = document.getElementById('appHubAppName') || document.querySelector('.apphub_AppName') || document.querySelector('.page_title_area');
+  function vis(e) { if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  var sel = ['#appHubAppName', '.apphub_AppName', '.game_title', '.page_title_area', '#game_highlights h1', 'h1'];
+  var host = null;
+  for (var k = 0; k < sel.length && !host; k++) { var c = document.querySelector(sel[k]); if (vis(c)) host = c; }
   if (!el) { el = document.createElement('div'); el.id = id; }
   var col = {low: '#86efac', mid: '#fcd34d', high: '#fca5a5', none: '#8f98a0'};
   el.style.cssText = host ? 'font:12px/1.5 "Motiva Sans",Arial,sans-serif;margin:4px 0 2px;color:#8f98a0;opacity:.9;'
-    : 'position:fixed;right:12px;bottom:12px;z-index:99999;font:12px/1.5 Arial,sans-serif;padding:4px 10px;border-radius:10px;background:rgba(10,14,24,.78);color:#8f98a0;';
+    : 'position:fixed;left:12px;bottom:12px;z-index:2147483647;font:12px/1.5 Arial,sans-serif;padding:4px 10px;border-radius:10px;background:rgba(10,14,24,.82);color:#8f98a0;';
   while (el.firstChild) el.removeChild(el.firstChild);
   var g = null;
   D.segs.forEach(function (s) { if (!g && s.genre) g = s.genre; });
@@ -94,7 +97,8 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
     if (i < D.segs.length - 1) { var d = document.createElement('span'); d.textContent = ' \\u00b7 '; el.appendChild(d); }
   });
   if (host) { if (host.nextSibling !== el) host.parentNode.insertBefore(el, host.nextSibling); }
-  else if (!el.parentNode) document.body.appendChild(el);
+  else if (el.parentNode !== document.body) document.body.appendChild(el);
+  return host ? 'host' : 'fixed';
 })(""" + json.dumps(data, ensure_ascii=True) + ");"
 
 
@@ -105,20 +109,26 @@ def remove_js() -> str:
 def parse_tabs(targets: Any) -> List[Dict[str, Any]]:
     out = []
     for t in targets if isinstance(targets, list) else []:
-        if not isinstance(t, dict) or t.get("type") != "page" or not t.get("webSocketDebuggerUrl"):
+        if not isinstance(t, dict) or t.get("type") in ("iframe", "worker", "service_worker", "shared_worker", "browser"):
             continue
         m = APP_RE.match(str(t.get("url") or ""))
         if m:
-            out.append({"id": str(t.get("id") or ""), "url": str(t["url"]), "ws": str(t["webSocketDebuggerUrl"]), "appid": int(m.group(1))})
+            out.append({"id": str(t.get("id") or ""), "url": str(t["url"]), "ws": str(t.get("webSocketDebuggerUrl") or ""), "appid": int(m.group(1))})
     return out
 
 
-def list_tabs(url: str = CEF_URL, timeout: float = 2.0) -> List[Dict[str, Any]]:
+def scan(url: str = CEF_URL, timeout: float = 2.0) -> Dict[str, Any]:
+    """Consulta a depuração do CEF: porta acessível, quantas abas existem e quais são páginas de jogo da loja."""
     try:
         with urllib.request.urlopen(url, timeout=timeout) as r:
-            return parse_tabs(json.loads(r.read().decode("utf-8")))
-    except Exception:  # depuração desligada ou Steam ainda abrindo: tenta de novo no próximo ciclo
-        return []
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception:  # depuração desligada ou Steam ainda abrindo
+        return {"reachable": False, "targets": 0, "tabs": []}
+    return {"reachable": True, "targets": len(data) if isinstance(data, list) else 0, "tabs": parse_tabs(data)}
+
+
+def list_tabs(url: str = CEF_URL, timeout: float = 2.0) -> List[Dict[str, Any]]:
+    return scan(url, timeout)["tabs"]
 
 
 def store_genres(appid: int, fetch: Callable[[int], Optional[Dict[str, Any]]] = tagsjob.default_fetch) -> List[str]:
@@ -187,18 +197,21 @@ async def cef_eval(ws_url: str, expr: str, timeout: float = 5.0) -> Any:
 
 
 class StoreTagger:
-    """Mantém o selo nas abas da loja. `tick` é chamado a cada poucos segundos."""
+    """Mantém o selo nas abas da loja. `tick` é chamado a cada poucos segundos; `status` serve de diagnóstico."""
 
-    def __init__(self, load: Callable[[], Any], lister: Callable[[], List[Dict[str, Any]]] = list_tabs,
+    def __init__(self, load: Callable[[], Any], scanner: Callable[[], Dict[str, Any]] = scan,
                  evaluator: Callable[[str, str], Any] = cef_eval, genre_fetch: Callable[[int], List[str]] = store_genres,
-                 ttl: float = 60.0, clock: Callable[[], float] = None):
+                 ttl: float = 60.0, clock: Callable[[], float] = None, log: Callable[[str], None] = None):
         import time
-        self.load, self.lister, self.evaluator, self.genre_fetch = load, lister, evaluator, genre_fetch
+        self.load, self.scanner, self.evaluator, self.genre_fetch = load, scanner, evaluator, genre_fetch
         self.ttl = ttl
         self.clock = clock or time.time
+        self.log = log or (lambda _m: None)
         self._table: Optional[Dict[str, Any]] = None
         self._table_at = 0.0
         self._genres: Dict[int, List[str]] = {}
+        self._last = ""
+        self.status: Dict[str, Any] = {"code": "port", "targets": 0, "appid": None, "detail": ""}
 
     async def _data(self) -> Dict[str, Any]:
         now = self.clock()
@@ -207,20 +220,36 @@ class StoreTagger:
             self._table_at = now
         return self._table
 
+    def _set(self, code: str, targets: int, appid: Optional[int] = None, detail: str = "") -> None:
+        self.status = {"code": code, "targets": targets, "appid": appid, "detail": detail}
+        line = f"{code}|{appid}|{detail}"
+        if line != self._last:  # só registra mudanças, para não encher o log
+            self._last = line
+            self.log(f"selo da loja: {code} (abas vistas: {targets}, appid: {appid}) {detail}".strip())
+
     async def tick(self, enabled: bool = True) -> int:
         """Devolve quantas abas receberam o selo (ou foram limpas) neste ciclo."""
-        tabs = await asyncio.to_thread(self.lister)
+        found = await asyncio.to_thread(self.scanner)
+        if not found["reachable"]:
+            self._set("port", 0)
+            return 0
+        tabs = found["tabs"]
         if not tabs:
+            self._set("none", found["targets"])
             return 0
         n = 0
         data = await self._data()
         for tab in tabs:
+            appid = tab["appid"]
             try:
+                if not tab["ws"]:
+                    self._set("error", found["targets"], appid, "aba sem porta de depuração (outro depurador conectado?)")
+                    continue
                 if not enabled:
                     await self.evaluator(tab["ws"], remove_js())
+                    self._set("off", found["targets"], appid)
                     n += 1
                     continue
-                appid = tab["appid"]
                 genres = data["genres"].get(appid) or None  # biblioteca sem tags lidas: busca na loja
                 if genres is None:
                     if appid not in self._genres:
@@ -228,9 +257,15 @@ class StoreTagger:
                     genres = self._genres[appid]
                 if not genres:
                     await self.evaluator(tab["ws"], remove_js())
+                    self._set("nogenre", found["targets"], appid)
                 else:
-                    await self.evaluator(tab["ws"], build_js(segments(genres, data["table"]), data["lang"]))
+                    res = await self.evaluator(tab["ws"], build_js(segments(genres, data["table"]), data["lang"]))
+                    result = (res or {}).get("result", {}) if isinstance(res, dict) else {}
+                    if result.get("exceptionDetails"):
+                        self._set("error", found["targets"], appid, str(result["exceptionDetails"].get("text", "erro no script")))
+                    else:
+                        self._set("ok", found["targets"], appid, str((result.get("result") or {}).get("value", "")))
                 n += 1
-            except Exception:  # aba fechou no meio ou o CEF recusou: o próximo ciclo tenta de novo
-                continue
+            except Exception as e:  # aba fechou no meio ou o CEF recusou: o próximo ciclo tenta de novo
+                self._set("error", found["targets"], appid, f"{type(e).__name__}: {e}")
         return n
