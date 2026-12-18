@@ -100,9 +100,11 @@ class JsAndTabsTest(unittest.TestCase):
             "lixo",
         ]
         tabs = storetag.parse_tabs(targets)
-        self.assertEqual([(t["id"], t["appid"]) for t in tabs], [("A", 1222670)])
+        self.assertEqual([(t["id"], t["appid"]) for t in tabs], [("A", 1222670), ("C", 5)])  # C sem porta: entra para diagnosticar
+        self.assertEqual(tabs[1]["ws"], "")
         self.assertEqual(storetag.parse_tabs(None), [])
         self.assertEqual(storetag.list_tabs("http://127.0.0.1:9/json", 0.2), [])  # depuração fora do ar
+        self.assertEqual(storetag.scan("http://127.0.0.1:9/json", 0.2)["reachable"], False)
 
 
 class FakeCef:
@@ -154,12 +156,14 @@ class TaggerTest(unittest.TestCase):
 
         async def ev(ws, js):
             calls.append((ws, js))
+            return {"id": 1, "result": {"result": {"type": "string", "value": "host"}}}
 
         def fetch(appid):
             fetches.append(appid)
             return fetched if fetched is not None else ["RPG"]
 
-        tagger = storetag.StoreTagger(load, lambda: tabs, ev, fetch)
+        scan = tabs if isinstance(tabs, dict) else {"reachable": True, "targets": 3, "tabs": tabs}
+        tagger = storetag.StoreTagger(load, lambda: scan, ev, fetch)
         return tagger, calls, fetches
 
     TAB = [{"id": "A", "url": "https://store.steampowered.com/app/77/", "ws": "ws://x/A", "appid": 77}]
@@ -170,6 +174,7 @@ class TaggerTest(unittest.TestCase):
         self.assertEqual(fetches, [])
         self.assertIn("ms-risk-tag", calls[0][1])
         self.assertIn('"drop": 50', calls[0][1])
+        self.assertEqual(tagger.status, {"code": "ok", "targets": 3, "appid": 77, "detail": "host"})
 
     def test_fetches_unknown_game_once_and_removes_when_no_genre(self):
         tagger, calls, fetches = self.make(self.TAB)
@@ -180,10 +185,35 @@ class TaggerTest(unittest.TestCase):
         run(tagger2.tick())
         self.assertIn("removeChild", calls2[0][1])
 
+    def test_diagnostics_for_port_none_and_script_error(self):
+        t1, _, _ = self.make({"reachable": False, "targets": 0, "tabs": []})
+        self.assertEqual(run(t1.tick()), 0)
+        self.assertEqual(t1.status["code"], "port")
+        t2, _, _ = self.make({"reachable": True, "targets": 5, "tabs": []})
+        run(t2.tick())
+        self.assertEqual((t2.status["code"], t2.status["targets"]), ("none", 5))
+        logs = []
+        t3, calls, _ = self.make(self.TAB, genres_lib={77: ["RPG"]})
+        t3.log = logs.append
+
+        async def boom(ws, js):
+            raise ConnectionError("recusado")
+
+        t3.evaluator = boom
+        run(t3.tick())
+        run(t3.tick())
+        self.assertEqual(t3.status["code"], "error")
+        self.assertIn("recusado", t3.status["detail"])
+        self.assertEqual(len(logs), 1)  # só registra quando o estado muda
+        t4, _, _ = self.make([{"id": "A", "url": "https://store.steampowered.com/app/77/", "ws": "", "appid": 77}], genres_lib={77: ["RPG"]})
+        run(t4.tick())
+        self.assertEqual(t4.status["code"], "error")
+
     def test_disabled_removes_and_no_tabs_is_cheap(self):
         tagger, calls, _ = self.make(self.TAB, genres_lib={77: ["RPG"]})
         run(tagger.tick(False))
         self.assertIn("removeChild", calls[0][1])
+        self.assertEqual(tagger.status["code"], "off")
         empty, calls3, _ = self.make([])
         self.assertEqual(run(empty.tick()), 0)
         self.assertEqual(calls3, [])

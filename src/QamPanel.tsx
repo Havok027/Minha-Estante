@@ -2,15 +2,17 @@ import { DialogButton, Focusable, ModalRoot, Navigation, PanelSection, PanelSect
 import { useEffect, useMemo, useState } from "react";
 import { FaBookOpen, FaCog, FaListOl, FaPen } from "react-icons/fa";
 import { LanguagePicker, useActions } from "./Actions";
-import Dashboard from "./Dashboard";
+import DreamSpark from "./DreamSpark";
 import GameDetail from "./GameDetail";
 import Signature from "./EasterEgg";
 import HelpModal from "./HelpModal";
 import { t, useT } from "./i18n";
+import { storeTagCheck } from "./api";
 import { renderWidget, wName } from "./DashPanel";
 import type { WId } from "./DashPanel";
 import { useDashboard, usePendingCount } from "./insights";
-import { DEFAULT_QAM, MAX_QAM, QAM_SIZES, QAM_WIDGETS, addQam, hasPeriodWidget, loadQam, missingQam, moveQam, qamHeight, removeQam, saveQam } from "./qamLayout";
+import { DEFAULT_QAM, MAX_QAM, QAM_SIZES, addQam, colsOf, isBlock, loadQam, missingQam, moveQam, qamHeight, removeQam, resizeQam, saveQam, sizeOf } from "./qamLayout";
+import type { QamItem } from "./qamLayout";
 import { useRunningAppId } from "./running";
 import { requestTab, saveSetting, scheduleSync, useGames, useSettings } from "./store";
 import InlineDropdown from "./dropdown";
@@ -24,7 +26,7 @@ import type { Period } from "./types";
 const PERIODS: Period[] = ["month", "year", "all"];
 
 const blockName = (id: string): string =>
-  id === "running" ? t("qam_b_running") : id === "summary" ? t("qam_b_summary") : id === "actions" ? t("actions_title") : wName(id as WId);
+  id === "running" ? t("qam_b_running") : id === "actions" ? t("actions_title") : id === "dreamspark" ? t("qam_w_dreamspark") : wName(id as WId);
 
 function QamAddModal({ missing, onPick, closeModal }: { missing: string[]; onPick: (id: string) => void; closeModal?: () => void }) {
   useT();
@@ -73,6 +75,7 @@ export default function QamPanel() {
   const [period, setPeriod] = useState<Period>("month");
   const [openSettings, setOpenSettings] = useState(false);
   const [edit, setEdit] = useState(false);
+  const [storeMsg, setStoreMsg] = useState("");
   const layout = useMemo(() => loadQam(settings.qam_layout), [settings.qam_layout]);
   const d = useDashboard(period);
 
@@ -84,7 +87,7 @@ export default function QamPanel() {
   }, [runningId, running]);
 
   const thresholds = THRESHOLDS.map((n) => ({ data: n, label: `${n}%` }));
-  const save = (next: string[]) => void saveSetting("qam_layout", saveQam(next));
+  const save = (next: QamItem[]) => void saveSetting("qam_layout", saveQam(next));
   const missing = missingQam(layout);
   const full = layout.length >= MAX_QAM;
   const goShelf = (id?: string) => {
@@ -96,53 +99,53 @@ export default function QamPanel() {
   const nowD = new Date();
   const ref = d?.ref ?? { year: nowD.getFullYear(), month: nowD.getMonth() + 1 };
 
-  const body = (id: string): React.ReactNode => {
-    if (id === "running") {
-      if (running) {
-        return (
-          <PanelSectionRow>
-            <GameDetail game={running} />
-          </PanelSectionRow>
-        );
-      }
+  /** Conteúdo de um item. Blocos (jogo aberto, ações) têm altura livre; widgets, altura fixa da grade. */
+  const body = (it: QamItem): React.ReactNode => {
+    if (it.id === "running") {
+      if (running) return <GameDetail game={running} />;
       return edit ? <div className="ms-dmuted">{t("qam_running_hint")}</div> : null;
     }
-    if (id === "summary") {
+    if (it.id === "actions") {
       return (
-        <PanelSectionRow>
-          <Dashboard compact period={period} onPeriod={setPeriod} decideCount={pending} onPick={(k) => pick(k)} />
-        </PanelSectionRow>
-      );
-    }
-    if (id === "actions") {
-      return (
-        <>
+        <div className="ms-qlist">
           <div className="ms-topic">{t("actions_title")}</div>
-          <PanelSectionRow>
-            <GButton on icon={<FaBookOpen />} onClick={() => goShelf()}>
-              {t("open_shelf")}
-            </GButton>
-          </PanelSectionRow>
+          <GButton on icon={<FaBookOpen />} onClick={() => goShelf()}>
+            {t("open_shelf")}
+          </GButton>
           {actions
             .filter((a) => a.group !== "settings")
             .map((a) => (
-              <PanelSectionRow key={a.id}>
-                <GButton icon={a.icon} onClick={a.run}>
-                  {a.label}
-                </GButton>
-              </PanelSectionRow>
+              <GButton key={a.id} icon={a.icon} onClick={a.run}>
+                {a.label}
+              </GButton>
             ))}
-        </>
+        </div>
       );
     }
-    if (!d || !QAM_WIDGETS.includes(id)) return null;
-    const size = QAM_SIZES[id];
-    return (
-      <div className="ms-w ms-qw" style={{ height: qamHeight(size) }}>
-        {renderWidget(id as WId, { d, games, period, size, refDate: ref, decideCount: pending, offset: 0, onPick: (k) => pick(k) })}
-      </div>
-    );
+    const size = sizeOf(it);
+    if (it.id === "dreamspark") return <DreamSpark size={size} onOpen={() => goShelf("dream")} />;
+    if (!d) return null;
+    return renderWidget(it.id as WId, { d, games, period, size, refDate: ref, decideCount: pending, offset: 0, onPick: (k) => pick(k) });
   };
+
+  const bar = (it: QamItem, i: number) => (
+    <Focusable className="ms-qe" {...({ "flow-children": "horizontal" } as any)}>
+      <DialogButton className="ms-own ms-glow" aria-label={t("w_left")} disabled={i === 0} style={BTN} onClick={() => save(moveQam(layout, i, -1))}>
+        ◀
+      </DialogButton>
+      <DialogButton className="ms-own ms-glow" aria-label={t("w_right")} disabled={i === layout.length - 1} style={BTN} onClick={() => save(moveQam(layout, i, 1))}>
+        ▶
+      </DialogButton>
+      {(QAM_SIZES[it.id]?.length ?? 0) > 1 ? (
+        <DialogButton className="ms-own ms-glow" aria-label={t("qam_size")} style={BTN} onClick={() => save(resizeQam(layout, i))}>
+          ⤢
+        </DialogButton>
+      ) : null}
+      <DialogButton className="ms-own ms-glow" aria-label={t("w_remove")} style={BTN} onClick={() => save(removeQam(layout, i))}>
+        ✕
+      </DialogButton>
+    </Focusable>
+  );
 
   return (
     <div className="ms-glass-scope ms-qam">
@@ -166,36 +169,33 @@ export default function QamPanel() {
           </PanelSectionRow>
         </PanelSection>
       ) : null}
-      {hasPeriodWidget(layout) && !layout.includes("summary") ? (
-        <PanelSection>
-          <PanelSectionRow>
-            <InlineDropdown options={PERIODS.map((p) => ({ data: p, label: t(`period_${p}`) }))} selected={period} onChange={setPeriod} />
-          </PanelSectionRow>
-        </PanelSection>
-      ) : null}
-      {layout.map((id, i) => {
-        const content = body(id);
-        if (!edit && content === null) return null;
-        return (
-          <PanelSection key={id}>
-            {edit ? (
-              <Focusable className="ms-qe" {...({ "flow-children": "horizontal" } as any)}>
-                <span className="ms-qe-name">{blockName(id)}</span>
-                <DialogButton className="ms-own ms-glow" aria-label={t("qam_up")} disabled={i === 0} style={BTN} onClick={() => save(moveQam(layout, i, -1))}>
-                  ▲
-                </DialogButton>
-                <DialogButton className="ms-own ms-glow" aria-label={t("qam_down")} disabled={i === layout.length - 1} style={BTN} onClick={() => save(moveQam(layout, i, 1))}>
-                  ▼
-                </DialogButton>
-                <DialogButton className="ms-own ms-glow" aria-label={t("w_remove")} style={BTN} onClick={() => save(removeQam(layout, i))}>
-                  ✕
-                </DialogButton>
-              </Focusable>
-            ) : null}
-            {content}
-          </PanelSection>
-        );
-      })}
+      <PanelSection>
+        <PanelSectionRow>
+          <InlineDropdown options={PERIODS.map((p) => ({ data: p, label: t(`period_${p}`) }))} selected={period} onChange={setPeriod} />
+        </PanelSectionRow>
+        <div className="ms-qgrid">
+          {layout.map((it, i) => {
+            const content = body(it);
+            if (!edit && content === null) return null;
+            const block = isBlock(it.id);
+            return (
+              <div key={it.id} className={`ms-qcell${block ? " blk" : ""}`} style={{ gridColumn: `span ${colsOf(it)}` }}>
+                {edit ? (
+                  <>
+                    <div className="ms-qe-name">{blockName(it.id)}</div>
+                    {bar(it, i)}
+                  </>
+                ) : null}
+                {block ? content : (
+                  <div className="ms-w ms-qw" style={{ height: qamHeight(sizeOf(it)) }}>
+                    {content}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </PanelSection>
       {edit && layout.length === 0 ? <div className="ms-dmuted">{t("qam_none")}</div> : null}
       <PanelSection>
         <PanelSectionRow>
@@ -222,6 +222,19 @@ export default function QamPanel() {
                 {t("tabs_order")}
               </GButton>
             </PanelSectionRow>
+            <PanelSectionRow>
+              <GButton
+                onClick={() => {
+                  setStoreMsg("…");
+                  storeTagCheck()
+                    .then((r) => setStoreMsg(t(`store_chk_${r.code}`, { n: r.targets, appid: r.appid ?? "", detail: r.detail })))
+                    .catch(() => setStoreMsg(t("store_chk_error", { detail: "" })));
+                }}
+              >
+                {t("store_check")}
+              </GButton>
+            </PanelSectionRow>
+            {storeMsg ? <div className="ms-dmuted">{storeMsg}</div> : null}
             <PanelSectionRow>
               <GButton on={settings.store_tag !== "0"} onClick={() => void saveSetting("store_tag", settings.store_tag === "0" ? "1" : "0")}>
                 {settings.store_tag === "0" ? t("store_tag_off") : t("store_tag_on")}

@@ -1104,15 +1104,27 @@ export const CSS_DREAM = `
 `;
 
 const CSS_QAM = `
-/* v0.17.40: menu rápido editável e widgets da Visão geral dentro do menu */
-.ms-qam .ms-qw { width: 100%; box-sizing: border-box; margin: 6px 0; min-width: 0; }
-.ms-qw .ms-chart:not(.compact) { flex-direction: column; }
-.ms-qw .ms-ratio { flex-direction: column; gap: 6px; }
-.ms-qw .ms-panel { max-width: 100%; box-sizing: border-box; min-width: 0; }
-.ms-qw .ms-goal { gap: 10px; }
-.ms-qam .ms-qe { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; }
-.ms-qam .ms-qe-name { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ms-qam .ms-qe .ms-own { width: 34px !important; min-width: 34px !important; flex: none !important; margin: 0 !important; padding: 0 !important; }
+/* v0.17.40: menu rápido em grade de 2 colunas (como a tela inicial de um celular) */
+.ms-qam .ms-qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 10px; width: 100%; }
+.ms-qam .ms-qcell { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ms-qam .ms-qw { width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.ms-qam .ms-qw > * { height: 100%; box-sizing: border-box; }
+.ms-qam .ms-qlist { display: flex; flex-direction: column; gap: 6px; }
+.ms-qam .ms-qe { display: flex; align-items: center; gap: 4px; }
+.ms-qam .ms-qe-name { font-size: 10px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .8; }
+.ms-qam .ms-qe .ms-own { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important; font-size: 12px !important; }
+.ms-qam .ms-dsp { display: flex; gap: 8px; padding: 10px !important; box-sizing: border-box; overflow: hidden; }
+.ms-qam .ms-dsp.col { flex-direction: column; }
+.ms-qam .ms-dsp.row { flex-direction: row; align-items: center; }
+.ms-qam .ms-dsp-txt { min-width: 0; flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; }
+.ms-qam .ms-dsp-title { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; opacity: .75; }
+.ms-qam .ms-dsp-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-qam .ms-dsp-price { display: flex; align-items: baseline; gap: 6px; }
+.ms-qam .ms-dsp-price b { font-size: 16px; color: #6fe3a8; }
+.ms-qam .ms-dsp-price em { font-style: normal; font-size: 12px; font-weight: 800; color: #ffd24d; }
+.ms-qam .ms-spark { flex: 1 1 0; min-height: 0; min-width: 0; width: 100%; max-height: 100%; }
+.ms-qam .ms-dsp.row .ms-spark { flex: 0 0 42%; height: 100%; }
+.ms-qam .ms-spark-empty { opacity: .5; text-align: center; }
 `;
 
 export const CSS_ALL = CSS + CSS_DASH + CSS_CARDS + CSS_SEL + CSS_WIN + CSS_GLASS + CSS_FOCUS + CSS_GAMER + CSS_V011 + CSS_COVER + CSS_VIDEO + CSS_TABS + CSS_FIX + CSS_EGG + CSS_INSIGHT + CSS_V016 + CSS_V01711 + CSS_BATCH + CSS_SHELF_LOOK + CSS_DREAM + CSS_QAM;

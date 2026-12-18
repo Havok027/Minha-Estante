@@ -27,6 +27,13 @@ export interface DreamList {
   busy: boolean;
   last_ok: number; // hora da última resposta sem erro do GG.deals (0 = nunca)
 }
+export interface StoreTagStatus {
+  code: "port" | "none" | "ok" | "error" | "nogenre" | "off";
+  targets: number;
+  appid: number | null;
+  detail: string;
+}
+export const storeTagCheck = callable<[], StoreTagStatus>("store_tag_check");
 export const dreamList = callable<[], DreamList>("dream_list");
 export const dreamAdd = callable<[appid: number, name: string], DreamItem>("dream_add");
 export const dreamRemove = callable<[appid: number], boolean>("dream_remove");
