@@ -9,13 +9,15 @@ import { GButton, Skin } from "./ui";
 /** auto = filtro automático (muda o estado); decide = sugestões de Para decidir; all = os dois (Visão geral). */
 export type RulesScope = "auto" | "decide" | "all";
 
-const AUTO_RULES = ["playing", "newopen", "ignored", "queue", "drop_play", "drop_queue"];
+const AUTO_RULES = ["playing", "newopen", "ignored", "queue", "drop_play", "drop_queue", "live_idle", "uninstalled"];
 
 /** Filtro automático separado por tópico: cada regra com os valores que ela usa. */
 const AUTO_TOPICS = [
   { id: "playing", rules: [{ id: "playing", params: ["rule_auto_play_h", "rule_auto_play_days"] }, { id: "newopen", params: ["rule_new_days"] }, { id: "ignored", params: ["rule_ignored_h"] }] },
   { id: "queue", rules: [{ id: "queue", params: ["rule_new_days"] }] },
   { id: "drop", rules: [{ id: "drop_play", params: ["rule_auto_drop_play_days"] }, { id: "drop_queue", params: ["rule_auto_drop_queue_days"] }] },
+  { id: "live", rules: [{ id: "live_idle", params: ["rule_live_idle_days"] }] },
+  { id: "uninst", rules: [{ id: "uninstalled", params: ["rule_uninstall_drop_days"] }] },
 ];
 const DECIDE_RULES = ["finished", "ach", "dropped", "quick"];
 
@@ -36,6 +38,8 @@ export const AUTO_PARAMS: Param[] = [
   { key: "rule_auto_play_days", label: "rule_p_play_days", desc: "rule_d_play_days", unit: "d", min: 1, max: 30, step: 1, def: 7 },
   { key: "rule_ignored_h", label: "rule_p_ign_h", desc: "rule_d_ign_h", unit: "h", min: 1, max: 24, step: 1, def: 2 },
   { key: "rule_auto_drop_play_days", label: "rule_p_dropplay", desc: "rule_d_dropplay", unit: "d", min: 10, max: 365, step: 5, def: 30 },
+  { key: "rule_uninstall_drop_days", label: "rule_p_uninst", desc: "rule_d_uninst", unit: "d", min: 10, max: 365, step: 5, def: 40 },
+  { key: "rule_live_idle_days", label: "rule_p_liveidle", desc: "rule_d_liveidle", unit: "d", min: 10, max: 365, step: 5, def: 40 },
   { key: "rule_auto_drop_queue_days", label: "rule_p_dropqueue", desc: "rule_d_dropqueue", unit: "d", min: 15, max: 720, step: 15, def: 60 },
   { key: "rule_new_days", label: "rule_p_new_days", desc: "rule_d_new_days", unit: "d", min: 1, max: 90, step: 1, def: 15 },
 ];
@@ -93,7 +97,7 @@ function Section({ kind, rules, params }: SectionProps) {
     void saveSetting("auto_off", (off.includes(r) ? off.filter((x) => x !== r) : [...off, r]).join(","));
   const val = (key: string) => paramValue(PARAMS.find((p) => p.key === key) ?? PARAMS[0], settings[key]);
   const vars = {
-    h: val("rule_auto_play_h"), ih: val("rule_ignored_h"), dp: val("rule_auto_drop_play_days"), dq: val("rule_auto_drop_queue_days"), d: val("rule_auto_play_days"), n: val("rule_new_days"),
+    h: val("rule_auto_play_h"), ih: val("rule_ignored_h"), dp: val("rule_auto_drop_play_days"), dq: val("rule_auto_drop_queue_days"), li: val("rule_live_idle_days"), ud: val("rule_uninstall_drop_days"), d: val("rule_auto_play_days"), n: val("rule_new_days"),
     dn: val("rule_decide_new_days"), m: val("rule_min_min"), dd: val("rule_drop_days"), dh: val("rule_drop_h"),
   };
   // título da regra no guia; "(desligada)" quando todas as chaves dela estão desligadas
@@ -112,6 +116,8 @@ function Section({ kind, rules, params }: SectionProps) {
                 head("g_a_queue_h", ["queue"]), t("g_a_queue_w", vars), t("g_a_queue_r"),
                 head("g_a_dropplay_h", ["drop_play"]), t("g_a_dropplay_w", vars), t("g_a_dropplay_r", vars),
                 head("g_a_dropqueue_h", ["drop_queue"]), t("g_a_dropqueue_w", vars), t("g_a_dropqueue_r", vars),
+                head("g_a_liveidle_h", ["live_idle"]), t("g_a_liveidle_w", vars), t("g_a_liveidle_r"),
+                head("g_a_uninst_h", ["uninstalled"]), t("g_a_uninst_w", vars), t("g_a_uninst_r", vars),
                 `## ${t("g_a_never_h")}`, t("g_a_never_w"), t("g_a_never_r"),
               ]
             : [

@@ -10,6 +10,7 @@ let state: DreamList = { items: [], has_key: false, source: null, region: "br", 
 /** Resultado da última importação da lista de desejos da Steam (a sessão inteira). */
 export interface WishlistState {
   added: number;
+  removed?: number;
   total: number;
   error: string | null;
   running: boolean;
@@ -99,7 +100,7 @@ export async function importWishlist(manual: boolean): Promise<WishlistState> {
     wishlist = { added: 0, total: 0, error: "network", running: false };
   }
   emit();
-  if (wishlist.added > 0) await reloadDream();
+  if (wishlist.added > 0 || (wishlist.removed ?? 0) > 0) await reloadDream();
   return wishlist;
 }
 

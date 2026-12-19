@@ -219,7 +219,7 @@ export async function runSync(): Promise<SyncResult | null> {
     const items = await readSteamLibrary();
     if (!items.length) return null;
     const r = await syncSteam(items);
-    if (r.added || r.updated || r.playing || r.auto || !loaded) await refreshGames();
+    if (r.added || r.updated || r.playing || r.auto || r.removed || !loaded) await refreshGames();
     scheduleAch(1500); // conquistas dos jogos novos ou atualizados
     return r;
   } catch (e) {

@@ -116,6 +116,8 @@ export interface SteamItem {
   last_played: number;
   purchased?: number;
   recent_min?: number;
+  /** 1 = instalado neste aparelho, 0 = desinstalado, ausente = a Steam não informou. */
+  installed?: number;
 }
 
 export interface SyncResult {
@@ -124,6 +126,7 @@ export interface SyncResult {
   total: number;
   playing?: number;
   auto?: number;
+  removed?: number;
 }
 
 export const ROUTE = "/minha-estante";

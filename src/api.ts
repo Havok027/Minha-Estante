@@ -41,7 +41,7 @@ export const dreamHistory = callable<[appid: number], PricePoint[]>("dream_histo
 export const dreamSearch = callable<[term: string], { items: { appid: number; name: string }[]; error: string | null }>("dream_search");
 export const dreamTest = callable<[key: string, region: string], { ok: boolean; error: string | null; found?: boolean }>("dream_test");
 export const dreamSetTarget = callable<[appid: number, value: number | null], number | null>("dream_set_target");
-export const dreamImport = callable<[steamid: string, manual: boolean], { added: number; total: number; error: string | null }>("dream_import");
+export const dreamImport = callable<[steamid: string, manual: boolean], { added: number; total: number; removed?: number; error: string | null }>("dream_import");
 export const dreamRefresh = callable<[force: boolean], { started: boolean }>("dream_refresh");
 export const reorderGames = callable<[ids: number[]], { id: number; sort_order: number }[]>("reorder_games");
 export const resetProgress = callable<[wipeHours: boolean], number>("reset_progress");
@@ -127,6 +127,13 @@ async function discoverAppIds(): Promise<number[]> {
   return [];
 }
 
+/** Instalado neste aparelho: 1/0, ou indefinido quando a Steam não informa (nesse caso nenhuma regra age). */
+function installedOf(o: any): number | undefined {
+  const flags = [o?.local_per_client_data?.installed, o?.installed].filter((v) => typeof v === "boolean");
+  if (!flags.length) return undefined;
+  return flags.some(Boolean) ? 1 : 0;
+}
+
 /** Lê a biblioteca salva no aparelho: nome, tempo de jogo e último jogado de cada jogo da Steam. */
 export async function readSteamLibrary(): Promise<SteamItem[]> {
   const store = (window as any).appStore;
@@ -148,6 +155,7 @@ export async function readSteamLibrary(): Promise<SteamItem[]> {
         purchased: Number(o.rt_purchased_time) || 0,
         // -1 = campo ausente neste aparelho (o backend não usa o limite das duas semanas)
         recent_min: o.minutes_playtime_last_two_weeks == null ? -1 : Number(o.minutes_playtime_last_two_weeks) || 0,
+        installed: installedOf(o),
       });
     } catch {
       /* ignora jogo com dados incompletos */
