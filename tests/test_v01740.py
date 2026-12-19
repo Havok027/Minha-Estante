@@ -59,31 +59,38 @@ class RiskTest(unittest.TestCase):
         self.assertEqual(storetag.risk_of(1, 1)["level"], "high")
         self.assertEqual(storetag.risk_of(0, 0), {"level": "none", "drop": None, "closed": 0})
 
-    def test_table_and_worst_genre(self):
+    def test_average_of_the_game_tags(self):
+        # Ação 50% (1 desistido de 2) e RPG 20% (1 de 5): jogo de Ação + RPG = média 35%
         games = [
             game(1, "dropped", ["Ação"], 30, dropped_at=TS),
-            game(2, "finished", ["RPG"], 600, finished_at=TS),
+            game(2, "finished", ["Ação"], 60, finished_at=TS),
             game(3, "dropped", ["RPG"], 20, dropped_at=TS),
-            game(4, "finished", ["Ação"], 60, finished_at=TS),
-        ]
+        ] + [game(10 + i, "finished", ["RPG"], 600, finished_at=TS) for i in range(4)]
         table = storetag.risk_table(games, [], NOW)
-        self.assertEqual(table["all"]["RPG"]["drop"], 50)
-        segs = storetag.segments(["Ação", "RPG", "Casual"], table)
+        self.assertEqual((table["all"]["Ação"]["drop"], table["all"]["RPG"]["drop"]), (50, 20))
+        segs = storetag.segments(["Ação", "RPG", "Casual"], table)  # Casual sem histórico não entra
         self.assertEqual([s["p"] for s in segs], ["month", "year", "all"])
-        self.assertEqual(segs[2]["level"], "high")
-        self.assertIsNone(storetag.segments(["Casual"], table)[2]["genre"])
-        self.assertEqual(storetag.segments(["Casual"], table)[2]["level"], "none")
+        self.assertEqual((segs[2]["drop"], segs[2]["level"]), (35, "mid"))
+        self.assertEqual([(t["name"], t["drop"]) for t in segs[2]["tags"]], [("Ação", 50), ("RPG", 20)])
+        # uma tag só: é o valor dela; nenhuma com dados: sem risco
+        self.assertEqual(storetag.segments(["RPG"], table)[2]["drop"], 20)
+        none = storetag.segments(["Casual"], table)[2]
+        self.assertEqual((none["level"], none["drop"], none["tags"]), ("none", None, []))
+        # uma tag pequena e extrema não domina mais o resultado: Indie 100% com Ação 50% e RPG 20% → 57%
+        table["all"]["Indie"] = storetag.risk_of(0, 1)
+        self.assertEqual(storetag.segments(["Ação", "RPG", "Indie"], table)[2]["drop"], 57)
 
 
 class JsAndTabsTest(unittest.TestCase):
     def test_js_is_idempotent_and_data_is_json(self):
-        segs = [{"p": "month", "level": "none", "drop": None, "genre": None},
-                {"p": "year", "level": "mid", "drop": 38, "genre": "RPG"},
-                {"p": "all", "level": "high", "drop": 54, "genre": "RPG"}]
+        segs = [{"p": "month", "level": "none", "drop": None, "tags": []},
+                {"p": "year", "level": "mid", "drop": 38, "tags": [{"name": "RPG", "drop": 38, "closed": 8}]},
+                {"p": "all", "level": "high", "drop": 54, "tags": [{"name": "RPG", "drop": 54, "closed": 20}]}]
         js = storetag.build_js(segs, "pt")
         self.assertIn("ms-risk-tag", js)
         self.assertIn("getElementById(id)", js)
         self.assertIn("Risco de abandono", js)
+        self.assertIn("Com base na sua estante", js)
         payload = js[js.rindex("})(") + 3:-2]
         self.assertEqual(json.loads(payload)["segs"][2]["drop"], 54)
         self.assertIn("Drop risk", storetag.build_js(segs, "en"))

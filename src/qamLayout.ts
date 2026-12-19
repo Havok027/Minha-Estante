@@ -44,11 +44,11 @@ export const DEFAULT_QAM: QamItem[] = [
 /** Limite do painel: itens a mais deixam o menu longo e pesado. */
 export const MAX_QAM = 12;
 
-const ROW_PX = 88; // linha mais baixa que a da tela cheia (116): o menu é estreito e longo
-const GAP_PX = 8;
+const ROW_PX = 116; // mesma linha da tela cheia: lista (Meu Sonho, Mais jogados...) e gráfico não podem ser cortados
+const GAP_PX = 10;
 
 /** Widgets que crescem conforme o conteúdo (sem altura fixa): texto e botões nunca ficam cortados. */
-const AUTO = ["goal", "hours", "streak", "current", "next", "status"];
+const AUTO = ["goal", "hours", "streak", "current", "next", "status"]; // os demais têm altura fixa da grade
 export const isAuto = (id: string): boolean => AUTO.includes(id);
 
 export const isBlock = (id: string): boolean => QAM_BLOCKS.includes(id);

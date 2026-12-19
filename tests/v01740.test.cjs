@@ -47,8 +47,8 @@ test("QAM: grade de 2 colunas, 1x1 ocupa metade e o resto a largura toda", () =>
   assert.equal(Q.colsOf({ id: "hours", size: "2x1" }), 2);
   assert.equal(Q.colsOf({ id: "actions" }), 2);
   assert.equal(Q.colsOf({ id: "next" }), 2);
-  assert.equal(Q.qamHeight("2x1"), 88);
-  assert.equal(Q.qamHeight("2x3"), 3 * 88 + 2 * 8);
+  assert.equal(Q.qamHeight("2x1"), 116);
+  assert.equal(Q.qamHeight("2x3"), 3 * 116 + 2 * 10); // lista do Meu Sonho cabe inteira
   // texto e botões nunca cortados: estes crescem conforme o conteúdo
   for (const id of ["goal", "hours", "streak", "current", "next", "status"]) assert.ok(Q.isAuto(id), id);
   assert.ok(!Q.isAuto("chart") && !Q.isAuto("dreamspark"));
