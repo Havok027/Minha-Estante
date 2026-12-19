@@ -26,13 +26,17 @@ PERIODS = ("month", "year", "all")
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 LABELS = {
-    "pt": {"title": "Risco de abandono", "month": "Mês", "year": "Ano", "all": "Tudo", "none": "sem dados",
+    "pt": {"title": "Risco de abandono", "based": "Com base na sua estante", "tags": "Tags consideradas", "month": "Mês", "year": "Ano", "all": "Tudo", "none": "sem dados",
            "low": "baixo", "mid": "médio", "high": "alto"},
-    "en": {"title": "Drop risk", "month": "Month", "year": "Year", "all": "All", "none": "no data",
+    "en": {"title": "Drop risk", "based": "Based on your shelf", "tags": "Tags counted", "month": "Month", "year": "Year", "all": "All", "none": "no data",
            "low": "low", "mid": "medium", "high": "high"},
-    "es": {"title": "Riesgo de abandono", "month": "Mes", "year": "Año", "all": "Todo", "none": "sin datos",
+    "es": {"title": "Riesgo de abandono", "based": "Según tu estante", "tags": "Tags consideradas", "month": "Mes", "year": "Año", "all": "Todo", "none": "sin datos",
            "low": "bajo", "mid": "medio", "high": "alto"},
 }
+
+
+def _level(drop: int) -> str:
+    return "high" if drop >= 50 else "mid" if drop >= 30 else "low"
 
 
 def risk_of(finished: int, dropped: int) -> Dict[str, Any]:
@@ -41,11 +45,11 @@ def risk_of(finished: int, dropped: int) -> Dict[str, Any]:
     if not closed:
         return {"level": "none", "drop": None, "closed": 0}
     drop = int(100 * int(dropped) / closed + 0.5)
-    return {"level": "high" if drop >= 50 else "mid" if drop >= 30 else "low", "drop": drop, "closed": closed}
+    return {"level": _level(drop), "drop": drop, "closed": closed}
 
 
 def risk_table(games: List[Dict[str, Any]], rows: List[Dict[str, Any]], now: float) -> Dict[str, Dict[str, Dict[str, Any]]]:
-    """Por período (mês atual, ano atual, tudo), o risco de cada gênero."""
+    """Por período (mês atual, ano atual, tudo), o risco de cada gênero/tag da estante."""
     out: Dict[str, Dict[str, Dict[str, Any]]] = {}
     for p in PERIODS:
         data = analytics.genre_stats(games, rows, p, now)
@@ -53,20 +57,18 @@ def risk_table(games: List[Dict[str, Any]], rows: List[Dict[str, Any]], now: flo
     return out
 
 
-def pick(genres: List[str], table: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
-    """Gênero do jogo com o maior risco no período (empate: o de mais jogos concluídos/desistidos)."""
-    best: Optional[Dict[str, Any]] = None
-    for g in genres:
-        r = table.get(g)
-        if not r or r["level"] == "none":
-            continue
-        if best is None or (r["drop"], r["closed"]) > (best["drop"], best["closed"]):
-            best = {**r, "genre": g}
-    return best or {"level": "none", "drop": None, "genre": None, "closed": 0}
+def average(genres: List[str], table: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """Média simples do risco das tags do jogo que têm histórico na estante (ex.: Ação 50% e RPG 20% → 35%)."""
+    tags = [{"name": g, "drop": table[g]["drop"], "closed": table[g]["closed"]}
+            for g in genres if table.get(g) and table[g]["level"] != "none"]
+    if not tags:
+        return {"level": "none", "drop": None, "tags": []}
+    drop = int(sum(t["drop"] for t in tags) / len(tags) + 0.5)
+    return {"level": _level(drop), "drop": drop, "tags": tags}
 
 
 def segments(genres: List[str], table: Dict[str, Dict[str, Dict[str, Any]]]) -> List[Dict[str, Any]]:
-    return [{"p": p, **pick(genres, table.get(p, {}))} for p in PERIODS]
+    return [{"p": p, **average(genres, table.get(p, {}))} for p in PERIODS]
 
 
 def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
@@ -94,8 +96,8 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
     anchor = n;
   }
   var col = {low: '#86efac', mid: '#fcd34d', high: '#fca5a5', none: '#8f98a0'};
-  var rank = {none: 0, low: 1, mid: 2, high: 3}, worst = 'none', g = null;
-  D.segs.forEach(function (s) { if (!g && s.genre) g = s.genre; if (rank[s.level] > rank[worst]) worst = s.level; });
+  var rank = {none: 0, low: 1, mid: 2, high: 3}, worst = 'none', tagsSeg = null;
+  D.segs.forEach(function (s) { if (rank[s.level] > rank[worst]) worst = s.level; if (s.tags.length && (!tagsSeg || s.p === 'all')) tagsSeg = s; });
   if (!el) { el = document.createElement('div'); el.id = id; }
   el.style.cssText = anchor
     ? 'box-sizing:border-box;margin:10px 0;padding:10px 14px;border-radius:3px;border-left:4px solid ' + col[worst] + ';background:linear-gradient(90deg,rgba(103,193,245,.16),rgba(27,40,56,.55));font:14px/1.5 "Motiva Sans",Arial,sans-serif;color:#c6d4df;'
@@ -103,7 +105,7 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
   while (el.firstChild) el.removeChild(el.firstChild);
   var head = document.createElement('div');
   head.style.cssText = 'font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#67c1f5;font-weight:700;margin-bottom:6px;';
-  head.textContent = D.lab.title + (g ? ' \\u00b7 ' + g : '');
+  head.textContent = D.lab.title + ' \\u00b7 ' + D.lab.based;
   el.appendChild(head);
   var row = document.createElement('div');
   row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
@@ -114,6 +116,12 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
     row.appendChild(chip);
   });
   el.appendChild(row);
+  var sub = document.createElement('div');
+  sub.style.cssText = 'margin-top:6px;font-size:12px;color:#8f98a0;';
+  sub.textContent = tagsSeg
+    ? D.lab.tags + ' (' + D.lab[tagsSeg.p] + '): ' + tagsSeg.tags.map(function (t) { return t.name + ' ' + t.drop + '%'; }).join(' \\u00b7 ')
+    : D.lab.tags + ': ' + D.lab.none;
+  el.appendChild(sub);
   if (anchor) { if (el.nextSibling !== anchor || el.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(el, anchor); }
   else if (el.parentNode !== document.body) document.body.appendChild(el);
   return anchor ? 'card' : 'fixed';
