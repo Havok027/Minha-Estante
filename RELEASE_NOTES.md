@@ -1,3 +1,4 @@
-## v0.17.44
-- Loja da Steam: o card de risco de abandono agora usa a média de todas as tags do jogo com histórico na sua estante (ex.: Ação 50% e RPG 20% = 35%), em vez de mostrar o pior gênero. O texto passa a dizer "Com base na sua estante" e lista as tags consideradas com o percentual de cada uma.
-- Menu rápido: o widget Meu Sonho voltou a caber inteiro (lista, capas e "Ver todos"); widgets de lista e gráfico retomam a altura da grade, e só os cards de texto crescem conforme o conteúdo.
+## v0.17.45
+- Meu Sonho: jogo que sai da sua lista de desejos da Steam também sai da aba (junto com o histórico de preço). Jogos que você adicionou à mão ficam. Lista privada ou vazia nunca remove nada.
+- Reembolso: jogo que some da biblioteca da Steam é removido do plugin (estante, horas, HLTB e conquistas). Só depois de faltar em duas leituras seguidas, e uma leitura parcial da Steam nunca apaga a estante.
+- Filtro automático, nova regra "Jogando desinstalado": jogo em Jogando que foi desinstalado deste aparelho (confirmado em duas leituras) vai para Desisti se está há mais de 40 dias sem abrir (ajustável, 10 a 365); com menos vai para Quero zerar e segue as regras dele. Se todos os jogos aparecem desinstalados de uma vez (cartão SD fora), a leitura é ignorada. Pode ser desligada em Configurar regras.

@@ -16,7 +16,7 @@ FINAL_STATUSES = DONE_STATUSES + ("live",)
 PLATFORMS = ("steam", "switch", "playstation", "xbox", "emulator", "other")
 ALLOWED_SETTINGS = ("language", "goal_month", "goal_year", "confirm_threshold", "shelf_view", "video_music",
                     "sgdb_key", "video_name", "video_theme", "dash_layout", "auto_off",
-                    "rule_auto_play_h", "rule_auto_play_days", "rule_ignored_h", "rule_auto_drop_play_days", "rule_auto_drop_queue_days", "rule_new_days", "rule_min_min", "rule_drop_days",
+                    "rule_auto_play_h", "rule_auto_play_days", "rule_ignored_h", "rule_auto_drop_play_days", "rule_auto_drop_queue_days", "rule_live_idle_days", "rule_uninstall_drop_days", "rule_new_days", "rule_min_min", "rule_drop_days",
                     "rule_drop_h", "rule_decide_new_days", "video_music_src", "tab_order", "gg_region", "itad_key", "alert_on", "alert_min_cut", "alert_low1y", "qam_layout", "store_tag")
 TAB_IDS = ("overview", "decide", "all", "library", "dream")  # ordem padrão das abas
 RECENT_DAYS = 7
@@ -155,6 +155,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games ADD COLUMN status_at INTEGER NOT NULL DEFAULT 0")
     if "auto_status" not in cols:  # 1 = estado definido pelo filtro automático
         conn.execute("ALTER TABLE games ADD COLUMN auto_status INTEGER NOT NULL DEFAULT 0")
+    if "installed" not in cols:  # 1/0 = instalado neste aparelho; NULL = a Steam não informou
+        conn.execute("ALTER TABLE games ADD COLUMN installed INTEGER")
+    if "uninst_n" not in cols:  # leituras seguidas em que o jogo apareceu desinstalado (a regra espera 2)
+        conn.execute("ALTER TABLE games ADD COLUMN uninst_n INTEGER NOT NULL DEFAULT 0")
     hcols = {r["name"] for r in conn.execute("PRAGMA table_info(hltb)")}
     if "dismissed_at" not in hcols:  # quando o jogo foi ignorado (as horas só contam depois disso)
         conn.execute("ALTER TABLE hltb ADD COLUMN dismissed_at INTEGER NOT NULL DEFAULT 0")
@@ -323,11 +327,16 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
     existing = {
         r["appid"]: r
         for r in conn.execute(
-            "SELECT id, appid, playtime_min, last_played, purchased_at, added_at FROM games WHERE appid IS NOT NULL"
+            "SELECT id, appid, platform, playtime_min, last_played, purchased_at, added_at FROM games WHERE appid IS NOT NULL"
         )
     }
     order = _next_order(conn)
     added = updated = 0
+    present: set = set()
+    # Instalado neste aparelho. Se TODOS os jogos (5 ou mais) chegarem como desinstalados, a biblioteca provavelmente
+    # está indisponível (cartão SD fora, Steam carregando): o estado de instalação é ignorado nesta leitura.
+    flags = [it.get("installed") for it in items if it.get("installed") in (0, 1, True, False)]
+    trust_install = not (len(flags) >= 5 and not any(flags))
 
     window = estimate.rule_params(get_settings(conn))["auto_play_days"] * 86400
     for it in items:
@@ -344,6 +353,7 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
             continue
         if not name:
             continue
+        present.add(appid)
         row = existing.get(appid)
         gid = int(row["id"]) if row is not None else 0
         grew = row is not None and minutes > row["playtime_min"]
@@ -373,6 +383,12 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
                 (minutes, last, bought or row["purchased_at"], row["id"]),
             )
             updated += 1
+        inst = it.get("installed")
+        if gid and trust_install and inst in (0, 1, True, False):
+            conn.execute(
+                "UPDATE games SET installed = ?, uninst_n = CASE WHEN ? = 0 THEN MIN(uninst_n + 1, 99) ELSE 0 END WHERE id = ?",
+                (int(bool(inst)), int(bool(inst)), gid),
+            )
         # Jogo sem histórico no plugin (recém-adicionado ou depois de reiniciar) mas jogado há pouco:
         # usa o tempo das últimas duas semanas informado pela Steam como base da regra "Jogando".
         if gid and recent >= 0:
@@ -384,21 +400,51 @@ def sync_steam(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> Dict[st
                 "INSERT INTO play_log(game_id, ts, minutes) VALUES(?, ?, ?)", (gid, last, min(recent, minutes))
             )
     conn.commit()
+    removed = _remove_missing(conn, existing, present)
     before = conn.total_changes
     playing = apply_recent_playing(conn, now)
     auto = conn.execute("SELECT COUNT(*) AS c FROM games WHERE auto_status = 1 AND status_at >= ?", (now,)).fetchone()["c"] if conn.total_changes != before else 0
     total = conn.execute("SELECT COUNT(*) AS c FROM games").fetchone()["c"]
-    return {"added": added, "updated": updated, "total": int(total), "playing": len(playing), "auto": int(auto)}
+    return {"added": added, "updated": updated, "total": int(total), "playing": len(playing), "auto": int(auto), "removed": removed}
+
+
+def _remove_missing(conn: sqlite3.Connection, existing: Dict[Any, Any], present: set) -> int:
+    """Jogo da Steam que sumiu da biblioteca (reembolso) sai do plugin. Só depois de faltar em duas leituras seguidas e
+    só se faltarem poucos (leitura parcial da Steam nunca apaga a estante)."""
+    if not present:
+        return 0
+    missing = sorted(a for a, r in existing.items() if a not in present and r["platform"] == "steam")
+    row = conn.execute("SELECT value FROM settings WHERE key='lib_missing'").fetchone()
+    try:
+        prev = {int(x) for x in json.loads(row["value"])} if row else set()
+    except (ValueError, TypeError):
+        prev = set()
+    ok = len(missing) <= max(5, len(existing) // 10)
+    confirmed = [a for a in missing if a in prev] if ok else []
+    for a in confirmed:
+        gid = int(existing[a]["id"])
+        conn.execute("DELETE FROM games WHERE id = ?", (gid,))  # hltb e conquistas saem junto (ON DELETE CASCADE)
+        conn.execute("DELETE FROM hours_log WHERE game_id = ?", (gid,))
+        conn.execute("DELETE FROM play_log WHERE game_id = ?", (gid,))
+        conn.execute("DELETE FROM dream_skip WHERE appid = ?", (a,))  # se voltar à lista de desejos, o Meu Sonho aceita de novo
+    conn.execute(
+        "INSERT INTO settings(key, value) VALUES('lib_missing', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (json.dumps([a for a in missing if a not in confirmed] if ok else []),),
+    )
+    conn.commit()
+    return len(confirmed)
 
 
 def apply_recent_playing(
     conn: sqlite3.Connection, now: Optional[int] = None, days: Optional[int] = None
 ) -> List[int]:
-    """Filtro automático (só Steam; nunca mexe em Zerado, Platinado ou Live service). Devolve os que foram a Jogando.
+    """Filtro automático (só Steam; nunca mexe em Zerado ou Platinado; Live service só sai da estante pela regra de Live service parado). Devolve os que foram a Jogando.
     1) Jogando: não concluído com AUTO_PLAY_MIN ou mais nos últimos 7 dias (jogo ignorado: rule_ignored_h) (contados após a última
        definição de estado); ou novo, nunca definido e já aberto.
     2) Quero zerar: novo, nunca definido e ainda não aberto.
-    3) Desisti: Jogando sem abrir há 30 dias, ou Quero zerar sem abrir há 60 (jogo ignorado fica de fora)."""
+    3) Desisti: Jogando sem abrir há 30 dias, ou Quero zerar sem abrir há 60 (jogo ignorado fica de fora).
+    4) Ignorados: Live service sem abrir há 40 dias (rule_live_idle_days).
+    5) Jogando desinstalado: mais de 40 dias sem abrir vai a Desisti, senão a Quero zerar (rule_uninstall_drop_days)."""
     now = int(now if now is not None else time.time())
     settings = get_settings(conn)
     off = set(settings.get("auto_off", "").split(","))
@@ -424,8 +470,29 @@ def apply_recent_playing(
     row = conn.execute("SELECT value FROM settings WHERE key='auto_drop_since'").fetchone()
     drop_since = int(row["value"]) if row and str(row["value"]).isdigit() else now
     playing: List[int] = []
+    if "live_idle" not in off:
+        # Live service parado: sem abrir por N dias (contados da última abertura, da escolha do estado ou da atualização)
+        # sai da estante e vai para Ignorados no Baú. Quem decide voltar é o usuário (muda o estado).
+        for g in games:
+            if g["appid"] is None or g["status"] != "live":
+                continue
+            ref = max(int(g["last_played"] or 0), int(g["status_at"] or 0), drop_since)
+            if now - ref >= p["live_idle_days"] * 86400:
+                set_status(conn, g["id"], None)
+                dismiss_candidate(conn, g["id"])
+    moved: set = set()
+    if "uninstalled" not in off:
+        # Jogando desinstalado (confirmado em 2 leituras): sem abrir há mais de N dias vai a Desisti; senão volta a
+        # Quero zerar e segue as regras dele. Vale também para Jogando escolhido à mão.
+        for g in games:
+            if g["appid"] is None or g["status"] != "playing" or g.get("installed") != 0 or int(g.get("uninst_n") or 0) < 2:
+                continue
+            ref = max(int(g["last_played"] or 0), int(g["status_at"] or 0))
+            set_status(conn, g["id"], "dropped" if now - ref > p["uninstall_drop_days"] * 86400 else "queue")
+            conn.execute("UPDATE games SET auto_status = 1 WHERE id = ?", (g["id"],))
+            moved.add(g["id"])
     for g in games:
-        if g["appid"] is None or g["status"] in FINAL_STATUSES:
+        if g["appid"] is None or g["status"] in FINAL_STATUSES or g["id"] in moved:
             continue
         if not g["tags_read"] or g["live_hint"]:
             continue  # tags ainda não lidas, ou parece live service: quem decide é o usuário

@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS dream (
     steam_initial REAL, steam_final REAL, steam_discount INTEGER,
     currency TEXT, url TEXT,
     checked_at INTEGER NOT NULL DEFAULT 0,
-    error TEXT
+    error TEXT,
+    src TEXT
 );
 CREATE TABLE IF NOT EXISTS dream_skip (
     appid INTEGER PRIMARY KEY
@@ -508,7 +509,8 @@ def ensure(conn) -> None:
     for c, typ in (("cover", "TEXT"), ("header", "TEXT"), ("retail_shop", "TEXT"), ("keyshop_shop", "TEXT"),
                    ("itad_id", "TEXT"), ("itad_slug", "TEXT"), ("hist_at", "INTEGER NOT NULL DEFAULT 0"),
                    ("regular", "REAL"), ("cut", "INTEGER"), ("low_1y", "REAL"), ("target", "REAL"),
-                   ("promo", "INTEGER NOT NULL DEFAULT 0"), ("alert_price", "REAL"), ("alert_at", "INTEGER NOT NULL DEFAULT 0")):
+                   ("promo", "INTEGER NOT NULL DEFAULT 0"), ("alert_price", "REAL"), ("alert_at", "INTEGER NOT NULL DEFAULT 0"),
+                   ("src", "TEXT")):
         if c not in cols:  # v0.17.31+: capas reais, lojas, IsThereAnyDeal e alertas
             conn.execute(f"ALTER TABLE dream ADD COLUMN {c} {typ}")
             if c == "regular":  # preço único e 12 meses: busca o histórico de novo uma vez
@@ -885,12 +887,28 @@ def pending_ids(conn, appids: List[int], manual: bool = False) -> List[int]:
     return out
 
 
+def sync_wishlist(conn, appids: List[int]) -> int:
+    """Espelha a lista de desejos: o que veio dela e saiu da lista sai do Meu Sonho (jogos que você adicionou à mão ficam).
+    Os que já estão na lista são marcados como vindos dela. Lista vazia ou privada nunca remove nada."""
+    ids = set(clean_ids(appids))
+    if not ids:
+        return 0
+    for a in ids:
+        conn.execute("UPDATE dream SET src='w' WHERE appid=?", (a,))
+    gone = [int(r[0]) for r in conn.execute("SELECT appid FROM dream WHERE src='w'") if int(r[0]) not in ids]
+    for a in gone:
+        conn.execute("DELETE FROM dream WHERE appid=?", (a,))
+        conn.execute("DELETE FROM dream_price WHERE appid=?", (a,))
+    conn.commit()
+    return len(gone)
+
+
 def import_wishlist(conn, appids: List[int], names: Dict[int, str]) -> int:
     now = int(time.time())
     n = 0
     for a in clean_ids(appids):
         cur = conn.execute(
-            "INSERT OR IGNORE INTO dream(appid, name, added_at) VALUES(?, ?, ?)", (a, names.get(a) or f"App {a}", now - n)
+            "INSERT OR IGNORE INTO dream(appid, name, added_at, src) VALUES(?, ?, ?, 'w')", (a, names.get(a) or f"App {a}", now - n)
         )
         n += cur.rowcount
     # nomes que ficaram provisórios ("App 123") são completados quando a loja responde
