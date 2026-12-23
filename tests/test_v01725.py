@@ -77,7 +77,7 @@ class AutoDropTest(unittest.TestCase):
         db.dismiss_candidate(self.conn, ign)  # ignorar tira o estado automático; força manual:
         self.conn.execute("UPDATE games SET status='playing', auto_status=0 WHERE id=?", (ign,))
         fin = self.add(8, "finished", last_ago=100)
-        live = self.add(9, "live", last_ago=100)
+        live = self.add(9, "live", last_ago=35)  # abaixo dos 40 dias da regra de Live service parado
         man = self.add(10, "playing", last_ago=100, manual=True)
         db.apply_recent_playing(self.conn, self.now)
         self.assertEqual(self.st(ign)["status"], "playing")

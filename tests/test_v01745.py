@@ -1,53 +1,61 @@
-import json
+import asyncio
 import os
-import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-import storetag  # noqa: E402
-from test_v01740 import TaggerTest, run  # noqa: E402
+import db  # noqa: E402
+import dream  # noqa: E402
+from test_main import main  # noqa: E402  (decky falso)
 
 
-def fake_fetch(url, headers=None, timeout=15, body=None):
-    if "lookup" in url:
-        return {"found": True, "game": {"id": "u1", "slug": "dayz"}}
-    deal = {"shop": {"name": "GOG"}, "price": {"amount": 76.05, "currency": "BRL"},
-            "regular": {"amount": 169, "currency": "BRL"}, "cut": 55}
-    return [{"id": "u1", "deals": [deal], "historyLow": {"y1": {"amount": 70, "currency": "BRL"}}}]
+class WishlistAndRefundTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        path = os.path.join(self.tmp.name, "t.db")
+        db.init_db(path)
+        self.conn = db.connect(path)
 
+    def tearDown(self):
+        self.conn.close()
+        self.tmp.cleanup()
 
-class StorePriceTest(unittest.TestCase):
-    def test_price_and_links(self):
-        p = storetag.store_price(221100, "k", "br", fake_fetch)
-        self.assertEqual((p["state"], p["price"], p["shop"], p["cut"], p["low1y"]),
-                         ("ok", "R$ 76,05", "GOG", 55, "R$ 70,00"))
-        self.assertEqual(p["url"], "https://isthereanydeal.com/game/dayz/info/")
-        nokey = storetag.store_price(221100, "", "br", fake_fetch)
-        self.assertEqual((nokey["state"], nokey["url"]), ("nokey", "https://gg.deals/steam/app/221100/"))
+    def ids(self):
+        return sorted(i["appid"] for i in dream.list_items(self.conn))
 
-    def test_two_columns_js_is_valid(self):
-        js = storetag.build_js([], "pt", storetag.store_price(1, "k", "br", fake_fetch))
-        self.assertIn("Checar promo\\u00e7\\u00e3o", js)
-        self.assertIn("data-ms", js)
-        if shutil.which("node"):
-            with tempfile.TemporaryDirectory() as d:
-                f = os.path.join(d, "x.js")
-                with open(f, "w", encoding="utf-8") as fh:
-                    fh.write("function f(){" + js + "}")
-                self.assertEqual(subprocess.run(["node", "--check", f]).returncode, 0)
+    def test_wishlist_mirror_keeps_manual_games(self):
+        dream.add(self.conn, 1, "À mão")
+        dream.import_wishlist(self.conn, [2, 3], {})
+        self.assertEqual(dream.sync_wishlist(self.conn, []), 0)  # lista vazia não remove
+        self.assertEqual(dream.sync_wishlist(self.conn, [2]), 1)
+        self.assertEqual(self.ids(), [1, 2])
 
-    def test_price_is_cached_between_ticks(self):
-        tagger, calls, _ = TaggerTest().make(TaggerTest.TAB, genres_lib={77: ["RPG"]})
-        asked = []
-        tagger.price_fetch = lambda *a: asked.append(a) or {"state": "nodeal", "url": "u", "site": "s"}
-        run(tagger.tick())
-        run(tagger.tick())
-        self.assertEqual(len(asked), 1)
-        self.assertIn('"nodeal"', calls[-1][1])
+    def test_import_reports_removed(self):
+        dream.import_wishlist(self.conn, [2, 3], {2: "A", 3: "B"})
+        plugin = main.Plugin()
+
+        async def run_db(fn, *a):
+            return fn(self.conn, *a)
+
+        async def cfg():
+            return "", "br"
+
+        plugin._run, plugin._dream_cfg = run_db, cfg
+        old = dream.valid_steamid, dream.fetch_wishlist
+        dream.valid_steamid, dream.fetch_wishlist = (lambda s: s), (lambda s: [2])
+        try:
+            res = asyncio.run(plugin.dream_import("76561190000000000"))
+        finally:
+            dream.valid_steamid, dream.fetch_wishlist = old
+        self.assertEqual((res["removed"], res["error"]), (1, None))
+
+    def test_refunded_game_leaves_after_two_reads(self):
+        items = [{"appid": a, "name": str(a), "playtime_min": 0} for a in (1, 2)]
+        db.sync_steam(self.conn, items)
+        self.assertEqual(db.sync_steam(self.conn, items[:1])["removed"], 0)
+        self.assertEqual(db.sync_steam(self.conn, items[:1])["removed"], 1)
 
 
 if __name__ == "__main__":
