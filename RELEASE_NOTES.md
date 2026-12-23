@@ -1,4 +1,6 @@
-## v0.17.45
-- Loja da Steam: o card agora tem duas colunas. À esquerda, o risco de abandono; à direita, o menor preço atual, o desconto, o botão **Checar promoção**, a loja e o menor preço em 1 ano.
-- O preço usa a chave do IsThereAnyDeal e a região do Meu Sonho. Sem a chave, o botão abre o jogo no GG.deals.
-- O card deixa de ser redesenhado a cada poucos segundos, para o botão não perder o foco do controle.
+## v0.17.46
+- Loja da Steam: card em duas colunas, com o risco de abandono à esquerda e, à direita, o menor preço, o desconto, o botão **Checar promoção**, a loja e o menor preço em 1 ano. Sem chave do IsThereAnyDeal, o botão abre o GG.deals.
+- Nova regra: jogo em Jogando que foi desinstalado vai para Desisti (parado há mais de 40 dias) ou volta a Quero zerar.
+- Nova regra: Live service sem abrir há 40 dias sai da estante e vai para Ignorados.
+- Jogo reembolsado, que sumiu da biblioteca da Steam, sai do plugin.
+- Meu Sonho: o que saiu da lista de desejos da Steam também sai do Meu Sonho. Jogos adicionados à mão ficam.

@@ -399,6 +399,7 @@ class Plugin:
             ids = await asyncio.to_thread(dream.fetch_wishlist, sid)
             if not ids:
                 return {"added": 0, "total": 0, "error": "wishlist_empty"}
+            removed = await self._run(dream.sync_wishlist, ids)  # espelha o que saiu da lista de desejos
             todo = await self._run(dream.pending_ids, ids, bool(manual))
             names = await asyncio.to_thread(dream.fetch_names, todo, region) if todo else {}
             added = await self._run(dream.import_wishlist, todo, names) if todo else 0
@@ -406,7 +407,7 @@ class Plugin:
             return {"added": 0, "total": 0, "error": str(e)}
         if added:
             self._dream_start(False)  # preços dos jogos novos
-        return {"added": added, "total": len(ids), "error": None}
+        return {"added": added, "total": len(ids), "removed": removed, "error": None}
 
     async def dream_remove(self, appid):
         return await self._run(dream.remove, appid)
