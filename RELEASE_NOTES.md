@@ -1,4 +1,4 @@
 ## v0.17.45
-- Meu Sonho: jogo que sai da sua lista de desejos da Steam também sai da aba (junto com o histórico de preço). Jogos que você adicionou à mão ficam. Lista privada ou vazia nunca remove nada.
-- Reembolso: jogo que some da biblioteca da Steam é removido do plugin (estante, horas, HLTB e conquistas). Só depois de faltar em duas leituras seguidas, e uma leitura parcial da Steam nunca apaga a estante.
-- Filtro automático, nova regra "Jogando desinstalado": jogo em Jogando que foi desinstalado deste aparelho (confirmado em duas leituras) vai para Desisti se está há mais de 40 dias sem abrir (ajustável, 10 a 365); com menos vai para Quero zerar e segue as regras dele. Se todos os jogos aparecem desinstalados de uma vez (cartão SD fora), a leitura é ignorada. Pode ser desligada em Configurar regras.
+- Loja da Steam: o card agora tem duas colunas. À esquerda, o risco de abandono; à direita, o menor preço atual, o desconto, o botão **Checar promoção**, a loja e o menor preço em 1 ano.
+- O preço usa a chave do IsThereAnyDeal e a região do Meu Sonho. Sem a chave, o botão abre o jogo no GG.deals.
+- O card deixa de ser redesenhado a cada poucos segundos, para o botão não perder o foco do controle.

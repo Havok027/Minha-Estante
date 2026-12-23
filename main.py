@@ -277,8 +277,10 @@ class Plugin:
         """Tabela de risco por gênero (Mês, Ano, Tudo), gêneros dos jogos da biblioteca e idioma, para o selo da loja."""
         def build(conn):
             games, rows = db.list_games(conn), db.hours_rows(conn, 3660)
-            lang = str(db.get_settings(conn).get("language") or "pt")[:2]
-            return {"table": storetag.risk_table(games, rows, time.time()), "lang": lang if lang in storetag.LABELS else "pt",
+            st = db.get_settings(conn)
+            lang = str(st.get("language") or "pt")[:2]
+            return {"itad_key": (st.get("itad_key") or "").strip(), "region": dream.norm_region(st.get("gg_region")),
+                    "table": storetag.risk_table(games, rows, time.time()), "lang": lang if lang in storetag.LABELS else "pt",
                     "genres": {int(g["appid"]): analytics.genres_of(g) for g in games if g.get("appid")}}
         return await self._run(build)
 
@@ -397,7 +399,6 @@ class Plugin:
             ids = await asyncio.to_thread(dream.fetch_wishlist, sid)
             if not ids:
                 return {"added": 0, "total": 0, "error": "wishlist_empty"}
-            removed = await self._run(dream.sync_wishlist, ids)  # saiu da lista de desejos, sai do Meu Sonho
             todo = await self._run(dream.pending_ids, ids, bool(manual))
             names = await asyncio.to_thread(dream.fetch_names, todo, region) if todo else {}
             added = await self._run(dream.import_wishlist, todo, names) if todo else 0
@@ -405,7 +406,7 @@ class Plugin:
             return {"added": 0, "total": 0, "error": str(e)}
         if added:
             self._dream_start(False)  # preços dos jogos novos
-        return {"added": added, "total": len(ids), "removed": removed, "error": None}
+        return {"added": added, "total": len(ids), "error": None}
 
     async def dream_remove(self, appid):
         return await self._run(dream.remove, appid)
@@ -462,7 +463,7 @@ class Plugin:
         await asyncio.to_thread(db.init_db, self._db_path())
         # ~1 min depois de ligar (rede no ar) e a cada 6 h: preços vencidos + alertas de promoção
         self._dream_sched = asyncio.create_task(self._dream_scheduler())
-        self._tagger = storetag.StoreTagger(self._store_data, log=decky.logger.info)
+        self._tagger = storetag.StoreTagger(self._store_data, log=decky.logger.info, price_fetch=storetag.store_price)
         self._store_task = asyncio.create_task(self._store_loop())
         decky.logger.info("Minha Estante iniciado")
 

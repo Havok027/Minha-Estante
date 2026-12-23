@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
 import analytics
+import dream
 import tagsjob
 
 CEF_URL = "http://127.0.0.1:8080/json"
@@ -27,11 +28,17 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 LABELS = {
     "pt": {"title": "Risco de abandono", "based": "Com base na sua estante", "tags": "Tags consideradas", "month": "Mês", "year": "Ano", "all": "Tudo", "none": "sem dados",
-           "low": "baixo", "mid": "médio", "high": "alto"},
+           "low": "baixo", "mid": "médio", "high": "alto",
+           "price": "Menor preço", "see": "Checar promoção", "at": "Loja", "low1y": "Menor em 1 ano",
+           "nokey": "Sem chave do IsThereAnyDeal (Meu Sonho)", "nodeal": "Sem preço encontrado", "error": "Preço indisponível agora"},
     "en": {"title": "Drop risk", "based": "Based on your shelf", "tags": "Tags counted", "month": "Month", "year": "Year", "all": "All", "none": "no data",
-           "low": "low", "mid": "medium", "high": "high"},
+           "low": "low", "mid": "medium", "high": "high",
+           "price": "Lowest price", "see": "Check deal", "at": "Store", "low1y": "1-year low",
+           "nokey": "No IsThereAnyDeal key (My Dream)", "nodeal": "No price found", "error": "Price unavailable right now"},
     "es": {"title": "Riesgo de abandono", "based": "Según tu estante", "tags": "Tags consideradas", "month": "Mes", "year": "Año", "all": "Todo", "none": "sin datos",
-           "low": "bajo", "mid": "medio", "high": "alto"},
+           "low": "bajo", "mid": "medio", "high": "alto",
+           "price": "Precio más bajo", "see": "Ver oferta", "at": "Tienda", "low1y": "Mínimo en 1 año",
+           "nokey": "Sin clave de IsThereAnyDeal (Mi Sueño)", "nodeal": "Sin precio encontrado", "error": "Precio no disponible ahora"},
 }
 
 
@@ -71,10 +78,38 @@ def segments(genres: List[str], table: Dict[str, Dict[str, Dict[str, Any]]]) -> 
     return [{"p": p, **average(genres, table.get(p, {}))} for p in PERIODS]
 
 
-def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
+SYMBOLS = {"BRL": "R$", "USD": "US$", "EUR": "€", "GBP": "£", "CAD": "C$", "AUD": "A$"}
+
+
+def fmt_money(value: Optional[float], currency: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    cur = currency or ""
+    return f"{SYMBOLS.get(cur, cur)} {value:,.2f}".translate(str.maketrans(",.", ".,")).strip()
+
+
+def store_price(appid: int, key: str, region: str, fetch: Callable[..., Any] = dream.default_fetch) -> Dict[str, Any]:
+    """Menor preço atual (IsThereAnyDeal) e o link do jogo no site; sem chave, só o link do GG.deals."""
+    fallback = f"https://gg.deals/steam/app/{int(appid)}/"
+    out: Dict[str, Any] = {"state": "nokey", "url": fallback, "site": "GG.deals"}
+    if not key:
+        return out
+    try:
+        p = dream.fetch_itad([appid], key, region, None, fetch).get(int(appid)) or {}
+    except dream.DreamError:
+        return {**out, "state": "error"}
+    if p.get("url"):
+        out.update(url=p["url"], site="IsThereAnyDeal")
+    if p.get("retail") is None:
+        return {**out, "state": "nodeal"}
+    return {**out, "state": "ok", "price": fmt_money(p["retail"], p.get("currency")), "shop": p.get("retail_shop"),
+            "cut": p.get("cut") or 0, "low1y": fmt_money(p.get("low_1y"), p.get("currency"))}
+
+
+def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[str, Any]] = None) -> str:
     """Script que cria ou atualiza o selo (idempotente), logo abaixo do título; sem título, canto fixo da página."""
     lab = LABELS.get(lang) or LABELS["pt"]
-    data = {"lab": lab, "segs": segs}
+    data = {"lab": lab, "segs": segs, "price": price}
     return """(function(D){
   var id = 'ms-risk-tag', el = document.getElementById(id);
   function norm(s) { return (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase(); }
@@ -99,14 +134,27 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
   var rank = {none: 0, low: 1, mid: 2, high: 3}, worst = 'none', tagsSeg = null;
   D.segs.forEach(function (s) { if (rank[s.level] > rank[worst]) worst = s.level; if (s.tags.length && (!tagsSeg || s.p === 'all')) tagsSeg = s; });
   if (!el) { el = document.createElement('div'); el.id = id; }
+  var sig = JSON.stringify(D) + (anchor ? 'card' : 'fixed');
+  if (el.getAttribute('data-ms') !== sig) {
+  el.setAttribute('data-ms', sig);
   el.style.cssText = anchor
     ? 'box-sizing:border-box;margin:10px 0;padding:10px 14px;border-radius:3px;border-left:4px solid ' + col[worst] + ';background:linear-gradient(90deg,rgba(103,193,245,.16),rgba(27,40,56,.55));font:14px/1.5 "Motiva Sans",Arial,sans-serif;color:#c6d4df;'
     : 'position:fixed;left:12px;bottom:12px;z-index:2147483647;box-sizing:border-box;padding:8px 12px;border-radius:6px;border-left:4px solid ' + col[worst] + ';background:rgba(10,14,24,.9);font:13px/1.5 Arial,sans-serif;color:#c6d4df;';
   while (el.firstChild) el.removeChild(el.firstChild);
+  function add(parent, tag, css, text) {
+    var x = document.createElement(tag);
+    x.style.cssText = css;
+    if (text) x.textContent = text;
+    parent.appendChild(x);
+    return x;
+  }
+  var HEAD = 'font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#67c1f5;font-weight:700;margin-bottom:6px;';
+  var cols = add(el, 'div', 'display:flex;flex-wrap:wrap;gap:12px 24px;');
+  var left = add(cols, 'div', 'flex:3 1 300px;min-width:0;');
   var head = document.createElement('div');
-  head.style.cssText = 'font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#67c1f5;font-weight:700;margin-bottom:6px;';
+  head.style.cssText = HEAD;
   head.textContent = D.lab.title + ' \\u00b7 ' + D.lab.based;
-  el.appendChild(head);
+  left.appendChild(head);
   var row = document.createElement('div');
   row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
   D.segs.forEach(function (s) {
@@ -115,13 +163,34 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt") -> str:
     chip.textContent = D.lab[s.p] + ': ' + (s.drop === null ? '\\u2014' : s.drop + '% ' + D.lab[s.level]);
     row.appendChild(chip);
   });
-  el.appendChild(row);
+  left.appendChild(row);
   var sub = document.createElement('div');
   sub.style.cssText = 'margin-top:6px;font-size:12px;color:#8f98a0;';
   sub.textContent = tagsSeg
     ? D.lab.tags + ' (' + D.lab[tagsSeg.p] + '): ' + tagsSeg.tags.map(function (t) { return t.name + ' ' + t.drop + '%'; }).join(' \\u00b7 ')
     : D.lab.tags + ': ' + D.lab.none;
-  el.appendChild(sub);
+  left.appendChild(sub);
+  var P = D.price;
+  if (P) {
+    var right = add(cols, 'div', 'flex:2 1 220px;min-width:0;border-left:1px solid rgba(255,255,255,.14);padding-left:16px;');
+    add(right, 'div', HEAD, D.lab.price);
+    if (P.state === 'ok') {
+      var line = add(right, 'div', 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;');
+      add(line, 'span', 'font-size:24px;line-height:1.2;font-weight:700;color:#86efac;', P.price);
+      if (P.cut > 0) add(line, 'span', 'padding:1px 7px;border-radius:3px;background:#4c6b22;color:#beee11;font-weight:700;', '-' + P.cut + '%');
+    } else {
+      add(right, 'div', 'font-size:12px;color:#8f98a0;', D.lab[P.state === 'nodeal' ? 'nodeal' : P.state]);
+    }
+    var btn = add(right, 'a', 'display:block;margin-top:8px;padding:8px 14px;border-radius:3px;background:linear-gradient(90deg,#06bfff,#2d73ff);color:#fff;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;', D.lab.see);
+    btn.href = P.url;
+    btn.tabIndex = 0;
+    btn.onfocus = btn.onmouseenter = function () { btn.style.boxShadow = '0 0 0 2px #fff, 0 0 12px #67c1f5'; };
+    btn.onblur = btn.onmouseleave = function () { btn.style.boxShadow = 'none'; };
+    var info = P.shop ? D.lab.at + ': ' + P.shop : P.site;
+    add(right, 'div', 'margin-top:6px;font-size:12px;color:#c6d4df;', info);
+    if (P.low1y) add(right, 'div', 'font-size:12px;color:#8f98a0;', D.lab.low1y + ': ' + P.low1y);
+  }
+  }
   if (anchor) { if (el.nextSibling !== anchor || el.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(el, anchor); }
   else if (el.parentNode !== document.body) document.body.appendChild(el);
   return anchor ? 'card' : 'fixed';
@@ -227,7 +296,8 @@ class StoreTagger:
 
     def __init__(self, load: Callable[[], Any], scanner: Callable[[], Dict[str, Any]] = scan,
                  evaluator: Callable[[str, str], Any] = cef_eval, genre_fetch: Callable[[int], List[str]] = store_genres,
-                 ttl: float = 60.0, clock: Callable[[], float] = None, log: Callable[[str], None] = None):
+                 ttl: float = 60.0, clock: Callable[[], float] = None, log: Callable[[str], None] = None,
+                 price_fetch: Optional[Callable[[int, str, str], Dict[str, Any]]] = None):
         import time
         self.load, self.scanner, self.evaluator, self.genre_fetch = load, scanner, evaluator, genre_fetch
         self.ttl = ttl
@@ -237,6 +307,8 @@ class StoreTagger:
         self._table_at = 0.0
         self._genres: Dict[int, List[str]] = {}
         self._last = ""
+        self.price_fetch = price_fetch
+        self._prices: Dict[Any, Any] = {}  # (appid, chave, região) -> (validade, preço)
         self.status: Dict[str, Any] = {"code": "port", "targets": 0, "appid": None, "detail": ""}
 
     async def _data(self) -> Dict[str, Any]:
@@ -252,6 +324,17 @@ class StoreTagger:
         if line != self._last:  # só registra mudanças, para não encher o log
             self._last = line
             self.log(f"selo da loja: {code} (abas vistas: {targets}, appid: {appid}) {detail}".strip())
+
+    async def _price(self, appid: int, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if self.price_fetch is None:
+            return None
+        key = (appid, data.get("itad_key") or "", data.get("region") or dream.DEFAULT_REGION)
+        hit = self._prices.get(key)
+        if hit and self.clock() < hit[0]:
+            return hit[1]
+        price = await asyncio.to_thread(self.price_fetch, *key)
+        self._prices[key] = (self.clock() + (300 if price.get("state") == "error" else 3600), price)
+        return price
 
     async def tick(self, enabled: bool = True) -> int:
         """Devolve quantas abas receberam o selo (ou foram limpas) neste ciclo."""
@@ -281,11 +364,12 @@ class StoreTagger:
                     if appid not in self._genres:
                         self._genres[appid] = await asyncio.to_thread(self.genre_fetch, appid)
                     genres = self._genres[appid]
-                if not genres:
+                price = await self._price(appid, data)
+                if not genres and price is None:
                     await self.evaluator(tab["ws"], remove_js())
                     self._set("nogenre", found["targets"], appid)
                 else:
-                    res = await self.evaluator(tab["ws"], build_js(segments(genres, data["table"]), data["lang"]))
+                    res = await self.evaluator(tab["ws"], build_js(segments(genres or [], data["table"]), data["lang"], price))
                     result = (res or {}).get("result", {}) if isinstance(res, dict) else {}
                     if result.get("exceptionDetails"):
                         self._set("error", found["targets"], appid, str(result["exceptionDetails"].get("text", "erro no script")))
