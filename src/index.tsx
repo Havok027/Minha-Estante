@@ -10,6 +10,7 @@ import GameWindow from "./GameWindow";
 import { getGameId } from "./GameMenu";
 import QamPanel from "./QamPanel";
 import { formatMoney } from "./dreamLogic";
+import { watchWishlist } from "./dreamStore";
 import { localeTag, t } from "./i18n";
 import { initRunning } from "./running";
 import { disposeStore, initStore, requestTab, scheduleSync } from "./store";
@@ -44,6 +45,7 @@ function onDreamAlert(list: DreamAlert[] | undefined): void {
 
 export default definePlugin(() => {
   addEventListener<[DreamAlert[]]>("dream_alert", onDreamAlert);
+  watchWishlist(); // confere a lista de desejos de tempos em tempos
   routerHook.addRoute(ROUTE, () => <EstantePage />, { exact: true });
   routerHook.addRoute(GAME_ROUTE, () => <GameWindow id={getGameId() ?? -1} />, { exact: true });
   routerHook.addRoute(COVER_ROUTE, () => <CoverPage gameId={getGameId() ?? -1} />, { exact: true });

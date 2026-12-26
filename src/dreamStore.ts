@@ -16,7 +16,11 @@ export interface WishlistState {
   running: boolean;
 }
 let wishlist: WishlistState | null = null;
-let autoImported = false;
+/** A lista de desejos é conferida ao abrir o Meu Sonho (intervalo mínimo) e de tempos em tempos em segundo plano. */
+const WISH_MIN_GAP_MS = 60_000;
+const WISH_EVERY_MS = 10 * 60_000;
+let wishAt = 0;
+let wishTimer: ReturnType<typeof setInterval> | null = null;
 let loaded = false;
 let loading: Promise<void> | null = null;
 let lastError: string | null = null;
@@ -37,7 +41,19 @@ function listen(): void {
   addEventListener<[{ error?: string | null }]>("dream_updated", onUpdated);
 }
 
+function checkWishlist(): void {
+  if (!wishlist?.running && Date.now() - wishAt >= WISH_MIN_GAP_MS) void importWishlist(false);
+}
+
+/** Liga a conferência periódica, mesmo sem a aba aberta. */
+export function watchWishlist(): void {
+  listen();
+  if (!wishTimer) wishTimer = setInterval(checkWishlist, WISH_EVERY_MS);
+}
+
 export function disposeDream(): void {
+  if (wishTimer) clearInterval(wishTimer);
+  wishTimer = null;
   if (listening) removeEventListener("dream_updated", onUpdated);
   listening = false;
 }
@@ -67,10 +83,7 @@ export function useDream(): DreamList & { loaded: boolean; error: string | null;
     subs.add(f);
     listen();
     if (!loaded) void reloadDream().then(() => void refreshDream(false));
-    if (!autoImported) {
-      autoImported = true; // uma vez por sessão: traz o que entrou na lista de desejos desde a última vez
-      void importWishlist(false);
-    }
+    checkWishlist();
     return () => {
       subs.delete(f);
     };
@@ -91,6 +104,7 @@ function mySteamId(): string {
  * manual: também traz de volta os removidos. Lista privada ou vazia vira aviso, nunca erro na tela.
  */
 export async function importWishlist(manual: boolean): Promise<WishlistState> {
+  wishAt = Date.now();
   wishlist = { added: 0, total: 0, error: null, running: true };
   emit();
   try {
