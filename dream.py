@@ -572,7 +572,7 @@ def add(conn, appid: Any, name: Any) -> Dict[str, Any]:
     if conn.execute("SELECT COUNT(*) FROM dream").fetchone()[0] >= MAX_ITEMS:
         raise ValueError("limite")
     conn.execute(
-        "INSERT INTO dream(appid, name, added_at) VALUES(?, ?, ?) ON CONFLICT(appid) DO UPDATE SET name=excluded.name",
+        "INSERT INTO dream(appid, name, added_at, src) VALUES(?, ?, ?, 'm') ON CONFLICT(appid) DO UPDATE SET name=excluded.name",
         (ids[0], nm, int(time.time())),
     )
     conn.execute("DELETE FROM dream_skip WHERE appid=?", (ids[0],))
@@ -889,13 +889,15 @@ def pending_ids(conn, appids: List[int], manual: bool = False) -> List[int]:
 
 def sync_wishlist(conn, appids: List[int]) -> int:
     """Espelha a lista de desejos: o que veio dela e saiu da lista sai do Meu Sonho (jogos que você adicionou à mão ficam).
+    Registro antigo, sem origem gravada, conta como vindo da lista, a não ser que tenha preço-alvo.
     Os que já estão na lista são marcados como vindos dela. Lista vazia ou privada nunca remove nada."""
     ids = set(clean_ids(appids))
     if not ids:
         return 0
     for a in ids:
         conn.execute("UPDATE dream SET src='w' WHERE appid=?", (a,))
-    gone = [int(r[0]) for r in conn.execute("SELECT appid FROM dream WHERE src='w'") if int(r[0]) not in ids]
+    rows = conn.execute("SELECT appid FROM dream WHERE src='w' OR (src IS NULL AND alert_price IS NULL)")
+    gone = [int(r[0]) for r in rows if int(r[0]) not in ids]
     for a in gone:
         conn.execute("DELETE FROM dream WHERE appid=?", (a,))
         conn.execute("DELETE FROM dream_price WHERE appid=?", (a,))
