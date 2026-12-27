@@ -29,15 +29,15 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 LABELS = {
     "pt": {"title": "Risco de abandono", "based": "Com base na sua estante", "tags": "Tags consideradas", "month": "Mês", "year": "Ano", "all": "Tudo", "none": "sem dados",
            "low": "baixo", "mid": "médio", "high": "alto",
-           "price": "Menor preço", "see": "Checar promoção", "at": "Loja", "low1y": "Menor em 1 ano",
+           "price": "Menor preço", "see": "Checar promoção", "at": "Loja", "low1y": "Menor em 1 ano", "playing": "Jogando agora na Steam",
            "nokey": "Sem chave do IsThereAnyDeal (Meu Sonho)", "nodeal": "Sem preço encontrado", "error": "Preço indisponível agora"},
     "en": {"title": "Drop risk", "based": "Based on your shelf", "tags": "Tags counted", "month": "Month", "year": "Year", "all": "All", "none": "no data",
            "low": "low", "mid": "medium", "high": "high",
-           "price": "Lowest price", "see": "Check deal", "at": "Store", "low1y": "1-year low",
+           "price": "Lowest price", "see": "Check deal", "at": "Store", "low1y": "1-year low", "playing": "Playing now on Steam",
            "nokey": "No IsThereAnyDeal key (My Dream)", "nodeal": "No price found", "error": "Price unavailable right now"},
     "es": {"title": "Riesgo de abandono", "based": "Según tu estante", "tags": "Tags consideradas", "month": "Mes", "year": "Año", "all": "Todo", "none": "sin datos",
            "low": "bajo", "mid": "medio", "high": "alto",
-           "price": "Precio más bajo", "see": "Ver oferta", "at": "Tienda", "low1y": "Mínimo en 1 año",
+           "price": "Precio más bajo", "see": "Ver oferta", "at": "Tienda", "low1y": "Mínimo en 1 año", "playing": "Jugando ahora en Steam",
            "nokey": "Sin clave de IsThereAnyDeal (Mi Sueño)", "nodeal": "Sin precio encontrado", "error": "Precio no disponible ahora"},
 }
 
@@ -106,10 +106,24 @@ def store_price(appid: int, key: str, region: str, fetch: Callable[..., Any] = d
             "cut": p.get("cut") or 0, "low1y": fmt_money(p.get("low_1y"), p.get("currency"))}
 
 
-def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[str, Any]] = None) -> str:
+PLAYERS_URL = "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid="
+
+
+def store_players(appid: int, fetch: Callable[..., Any] = dream.default_fetch) -> Optional[int]:
+    """Jogadores ativos agora (API pública da Steam, a mesma contagem atual do SteamDB); None se não houver."""
+    try:
+        r = fetch(f"{PLAYERS_URL}{int(appid)}", None)["response"]
+        return int(r["player_count"]) if r.get("result") == 1 else None
+    except (dream.DreamError, KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
+def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[str, Any]] = None,
+             players: Optional[int] = None) -> str:
     """Script que cria ou atualiza o selo (idempotente), logo abaixo do título; sem título, canto fixo da página."""
     lab = LABELS.get(lang) or LABELS["pt"]
-    data = {"lab": lab, "segs": segs, "price": price}
+    count = None if players is None else f"{players:,}".replace(",", "," if lang == "en" else ".")
+    data = {"lab": lab, "segs": segs, "price": price, "count": count}
     return """(function(D){
   var id = 'ms-risk-tag', el = document.getElementById(id);
   function norm(s) { return (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase(); }
@@ -134,7 +148,7 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[
   var rank = {none: 0, low: 1, mid: 2, high: 3}, worst = 'none', tagsSeg = null;
   D.segs.forEach(function (s) { if (rank[s.level] > rank[worst]) worst = s.level; if (s.tags.length && (!tagsSeg || s.p === 'all')) tagsSeg = s; });
   if (!el) { el = document.createElement('div'); el.id = id; }
-  var sig = JSON.stringify(D) + (anchor ? 'card' : 'fixed');
+  var sig = JSON.stringify([D.lab, D.segs, D.price]) + (anchor ? 'card' : 'fixed');
   if (el.getAttribute('data-ms') !== sig) {
   el.setAttribute('data-ms', sig);
   el.style.cssText = anchor
@@ -149,7 +163,7 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[
     return x;
   }
   var HEAD = 'font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#67c1f5;font-weight:700;margin-bottom:6px;';
-  var cols = add(el, 'div', 'display:flex;flex-wrap:wrap;gap:12px 24px;');
+  var cols = add(el, 'div', 'display:flex;flex-wrap:wrap;gap:12px 24px;overflow-wrap:anywhere;');
   var left = add(cols, 'div', 'flex:3 1 300px;min-width:0;');
   var head = document.createElement('div');
   head.style.cssText = HEAD;
@@ -170,6 +184,7 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[
     ? D.lab.tags + ' (' + D.lab[tagsSeg.p] + '): ' + tagsSeg.tags.map(function (t) { return t.name + ' ' + t.drop + '%'; }).join(' \\u00b7 ')
     : D.lab.tags + ': ' + D.lab.none;
   left.appendChild(sub);
+  add(left, 'div', 'margin-top:6px;font-weight:700;color:#67c1f5;').id = 'ms-risk-players';
   var P = D.price;
   if (P) {
     var right = add(cols, 'div', 'flex:2 1 220px;min-width:0;border-left:1px solid rgba(255,255,255,.14);padding-left:16px;');
@@ -181,7 +196,7 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[
     } else {
       add(right, 'div', 'font-size:12px;color:#8f98a0;', D.lab[P.state === 'nodeal' ? 'nodeal' : P.state]);
     }
-    var btn = add(right, 'a', 'display:block;margin-top:8px;padding:8px 14px;border-radius:3px;background:linear-gradient(90deg,#06bfff,#2d73ff);color:#fff;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;', D.lab.see);
+    var btn = add(right, 'a', 'display:block;margin-top:8px;box-sizing:border-box;padding:8px 14px;white-space:normal;border-radius:3px;background:linear-gradient(90deg,#06bfff,#2d73ff);color:#fff;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;', D.lab.see);
     btn.href = P.url;
     btn.tabIndex = 0;
     btn.onfocus = btn.onmouseenter = function () { btn.style.boxShadow = '0 0 0 2px #fff, 0 0 12px #67c1f5'; };
@@ -191,8 +206,13 @@ def build_js(segs: List[Dict[str, Any]], lang: str = "pt", price: Optional[Dict[
     if (P.low1y) add(right, 'div', 'font-size:12px;color:#8f98a0;', D.lab.low1y + ': ' + P.low1y);
   }
   }
+  var pl = el.querySelector && el.querySelector('#ms-risk-players');
+  if (pl) pl.textContent = D.count ? D.lab.playing + ': ' + D.count : '';
   if (anchor) { if (el.nextSibling !== anchor || el.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(el, anchor); }
   else if (el.parentNode !== document.body) document.body.appendChild(el);
+  el.style.maxWidth = '';
+  var box = el.getBoundingClientRect();
+  if (box.right > W) el.style.maxWidth = Math.max(240, W - box.left - 8) + 'px';
   return anchor ? 'card' : 'fixed';
 })(""" + json.dumps(data, ensure_ascii=True) + ");"
 
@@ -297,7 +317,8 @@ class StoreTagger:
     def __init__(self, load: Callable[[], Any], scanner: Callable[[], Dict[str, Any]] = scan,
                  evaluator: Callable[[str, str], Any] = cef_eval, genre_fetch: Callable[[int], List[str]] = store_genres,
                  ttl: float = 60.0, clock: Callable[[], float] = None, log: Callable[[str], None] = None,
-                 price_fetch: Optional[Callable[[int, str, str], Dict[str, Any]]] = None):
+                 price_fetch: Optional[Callable[[int, str, str], Dict[str, Any]]] = None,
+                 players_fetch: Optional[Callable[[int], Optional[int]]] = None):
         import time
         self.load, self.scanner, self.evaluator, self.genre_fetch = load, scanner, evaluator, genre_fetch
         self.ttl = ttl
@@ -308,6 +329,8 @@ class StoreTagger:
         self._genres: Dict[int, List[str]] = {}
         self._last = ""
         self.price_fetch = price_fetch
+        self.players_fetch = players_fetch
+        self._players: Dict[int, Any] = {}  # appid -> (validade, jogadores)
         self._prices: Dict[Any, Any] = {}  # (appid, chave, região) -> (validade, preço)
         self.status: Dict[str, Any] = {"code": "port", "targets": 0, "appid": None, "detail": ""}
 
@@ -335,6 +358,16 @@ class StoreTagger:
         price = await asyncio.to_thread(self.price_fetch, *key)
         self._prices[key] = (self.clock() + (300 if price.get("state") == "error" else 3600), price)
         return price
+
+    async def _count(self, appid: int) -> Optional[int]:
+        if self.players_fetch is None:
+            return None
+        hit = self._players.get(appid)
+        if hit and self.clock() < hit[0]:
+            return hit[1]
+        n = await asyncio.to_thread(self.players_fetch, appid)
+        self._players[appid] = (self.clock() + 300, n)
+        return n
 
     async def tick(self, enabled: bool = True) -> int:
         """Devolve quantas abas receberam o selo (ou foram limpas) neste ciclo."""
@@ -365,11 +398,12 @@ class StoreTagger:
                         self._genres[appid] = await asyncio.to_thread(self.genre_fetch, appid)
                     genres = self._genres[appid]
                 price = await self._price(appid, data)
-                if not genres and price is None:
+                players = await self._count(appid)
+                if not genres and price is None and players is None:
                     await self.evaluator(tab["ws"], remove_js())
                     self._set("nogenre", found["targets"], appid)
                 else:
-                    res = await self.evaluator(tab["ws"], build_js(segments(genres or [], data["table"]), data["lang"], price))
+                    res = await self.evaluator(tab["ws"], build_js(segments(genres or [], data["table"]), data["lang"], price, players))
                     result = (res or {}).get("result", {}) if isinstance(res, dict) else {}
                     if result.get("exceptionDetails"):
                         self._set("error", found["targets"], appid, str(result["exceptionDetails"].get("text", "erro no script")))

@@ -464,7 +464,8 @@ class Plugin:
         await asyncio.to_thread(db.init_db, self._db_path())
         # ~1 min depois de ligar (rede no ar) e a cada 6 h: preços vencidos + alertas de promoção
         self._dream_sched = asyncio.create_task(self._dream_scheduler())
-        self._tagger = storetag.StoreTagger(self._store_data, log=decky.logger.info, price_fetch=storetag.store_price)
+        self._tagger = storetag.StoreTagger(self._store_data, log=decky.logger.info, price_fetch=storetag.store_price,
+                                          players_fetch=storetag.store_players)
         self._store_task = asyncio.create_task(self._store_loop())
         decky.logger.info("Minha Estante iniciado")
 
